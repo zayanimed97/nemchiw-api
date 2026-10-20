@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Parties\Http\FriendRequestsController;
 use Modules\Parties\Http\FriendsController;
 use Modules\Parties\Http\PartiesController;
 use Modules\Parties\Http\PartyMembersController;
@@ -22,4 +23,9 @@ Route::middleware('auth:sanctum')->group(function () use ($ulid) {
     Route::get('me/friends', [FriendsController::class, 'index']);
     Route::post('me/friends/lookup', [FriendsController::class, 'lookup']);
     Route::post('me/friends/{userId}/remove', [FriendsController::class, 'remove'])->where('userId', $ulid);
+    Route::get('me/friend-requests', [FriendRequestsController::class, 'index']);
+    Route::post('me/friend-requests', [FriendRequestsController::class, 'store']);
+    foreach (['accept', 'decline', 'cancel'] as $verb) {
+        Route::post("friend-requests/{id}/{$verb}", [FriendRequestsController::class, $verb])->where('id', $ulid);
+    }
 });

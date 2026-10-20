@@ -12,7 +12,7 @@ final class Friends
 {
     public function __construct(private readonly People $people) {}
 
-    /** @param array{kind: string, place?: string} $reason */
+    /** @param array{kind: string, place?: string} $reason kind: party, trip (with place) or added (a friend request was accepted) */
     public function add(string $a, string $b, array $reason): void
     {
         $now = now();
