@@ -216,6 +216,23 @@ it('brings a cancelled request back without a second push', function () {
     partyAs($this, $b)->getJson('/api/v1/me/friend-requests')->assertJsonPath('incoming.0.id', $id);
 });
 
+it('accepts their request even when ours to them was withdrawn', function () {
+    $a = User::factory()->create();
+    $b = User::factory()->create();
+    $mine = sendFriendRequest($this, $b, ['userId' => $a->id])->json('id');
+    partyAs($this, $b)->postJson("/api/v1/friend-requests/{$mine}/cancel")->assertNoContent();
+    $theirs = sendFriendRequest($this, $a, ['userId' => $b->id])->json('id');
+    Event::fake([FriendRequestChanged::class]);
+
+    sendFriendRequest($this, $b, ['userId' => $a->id])->assertCreated()->assertJsonPath('to.id', $a->id);
+
+    expect(FriendRequest::query()->find($theirs)->state)->toBe(FriendRequest::ACCEPTED);
+    Event::assertDispatchedTimes(FriendRequestChanged::class, 1);
+    Event::assertDispatched(FriendRequestChanged::class, fn ($e) => $e->change === 'accepted');
+    partyAs($this, $b)->getJson('/api/v1/me/friends')->assertJsonPath('data.0.person.id', $a->id);
+    partyAs($this, $b)->getJson('/api/v1/me/friend-requests')->assertJsonPath('incoming', [])->assertJsonPath('outgoing', []);
+});
+
 it('counts sends by userId against the lookup limit', function () {
     config(['parties.lookups_per_hour' => 2]);
     $a = User::factory()->create();

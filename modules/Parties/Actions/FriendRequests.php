@@ -56,6 +56,17 @@ final class FriendRequests
                 return $this->restore($fromId, $toId);
             }
 
+            // They already asked: this ask answers theirs, even if an older ask of ours was withdrawn.
+            if ($toId !== null) {
+                $reverse = FriendRequest::query()->live()->where('state', FriendRequest::PENDING)
+                    ->where('from_id', $toId)->where('to_id', $fromId)->lockForUpdate()->first();
+                if ($reverse !== null) {
+                    $this->accept($fromId, $reverse->id);
+
+                    return $reverse->refresh();
+                }
+            }
+
             // A withdrawn request comes back as it was (a declined one stays declined) and nobody is told again.
             $existing = FriendRequest::query()->recent()->where('from_id', $fromId)
                 ->when($toId !== null, fn ($q) => $q->where('to_id', $toId), fn ($q) => $q->where('contact_hash', $hash))
@@ -66,16 +77,6 @@ final class FriendRequests
                 }
 
                 return $existing;
-            }
-
-            if ($toId !== null) {
-                $reverse = FriendRequest::query()->live()->where('state', FriendRequest::PENDING)
-                    ->where('from_id', $toId)->where('to_id', $fromId)->lockForUpdate()->first();
-                if ($reverse !== null) {
-                    $this->accept($fromId, $reverse->id);
-
-                    return $reverse->refresh();
-                }
             }
 
             $request = FriendRequest::query()->create([
