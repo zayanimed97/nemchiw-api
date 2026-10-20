@@ -9,6 +9,7 @@ use Modules\Identity\Contracts\People;
 use Modules\Push\Services\Notice;
 use Modules\Push\Services\PushSender;
 use Modules\Shared\Events\ApplicationDecided;
+use Modules\Shared\Events\FriendRequestChanged;
 use Modules\Shared\Events\PartyChanged;
 use Modules\Shared\Events\ReportResolved;
 use Modules\Shared\Events\RequestChanged;
@@ -149,6 +150,19 @@ final class SendPushes
             'leader_changed' => $this->leaderChanged($event, $name($event->userId ?? $event->leaderId), $notice),
             'ended', 'auto_ended' => $this->toRemaining($event, 'party_ended', [], $notice),
             default => [], // left, and the request_* changes
+        };
+        $this->sender->send($notices);
+    }
+
+    /** Friend requests: the receiver hears a request, the sender hears the answer. Declines are silent. */
+    public function friend(FriendRequestChanged $event): void
+    {
+        $name = fn (string $id): string => (string) ($this->people->publicProfiles([$id])[$id]['firstName'] ?? '');
+
+        $notices = match (true) {
+            $event->change === 'requested' && $event->toId !== null => [new Notice($event->toId, 'friend_request', ['name' => $name($event->fromId)], data: ['type' => 'friend_request', 'requestId' => $event->requestId])],
+            $event->change === 'accepted' && $event->toId !== null => [new Notice($event->fromId, 'friend_accepted', ['name' => $name($event->toId)], data: ['type' => 'friend', 'userId' => $event->toId])],
+            default => [],
         };
         $this->sender->send($notices);
     }

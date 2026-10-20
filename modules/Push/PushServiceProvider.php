@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Event;
 use Modules\Chat\Events\MessagePosted;
 use Modules\Push\Listeners\SendPushes;
 use Modules\Shared\Events\ApplicationDecided;
+use Modules\Shared\Events\FriendRequestChanged;
 use Modules\Shared\Events\PartyChanged;
 use Modules\Shared\Events\ReportResolved;
 use Modules\Shared\Events\RequestChanged;
@@ -30,6 +31,7 @@ class PushServiceProvider extends ModuleServiceProvider
         Event::listen(ApplicationDecided::class, [SendPushes::class, 'application']);
         Event::listen(PlaceModerated::class, [SendPushes::class, 'place']);
         Event::listen(PartyChanged::class, [SendPushes::class, 'party']);
+        Event::listen(FriendRequestChanged::class, [SendPushes::class, 'friend']);
         Event::listen(ReportResolved::class, [SendPushes::class, 'report']);
     }
 }

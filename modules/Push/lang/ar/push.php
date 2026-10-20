@@ -33,4 +33,6 @@ return [
     'party_leader_changed' => ':name توّا هو اللي يقود المجموعة',
     'party_you_lead' => 'إنت الكبير متاع المجموعة توّا',
     'party_ended' => 'المجموعة سكّرت',
+    'friend_request' => ':name يحبّ يولّي صاحبك',
+    'friend_accepted' => 'إنت و:name ولّيتو صحاب',
 ];

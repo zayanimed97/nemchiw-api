@@ -33,4 +33,6 @@ return [
     'party_leader_changed' => ':name now leads the party',
     'party_you_lead' => 'You now lead the party',
     'party_ended' => 'The party has ended',
+    'friend_request' => ':name wants to be friends',
+    'friend_accepted' => 'You and :name are friends now',
 ];

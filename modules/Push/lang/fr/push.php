@@ -33,4 +33,6 @@ return [
     'party_leader_changed' => ':name dirige maintenant le groupe',
     'party_you_lead' => 'Vous dirigez maintenant le groupe',
     'party_ended' => 'Le groupe est terminé',
+    'friend_request' => ':name veut être votre ami·e',
+    'friend_accepted' => 'Vous êtes maintenant ami·es avec :name',
 ];
