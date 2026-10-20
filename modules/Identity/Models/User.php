@@ -32,6 +32,7 @@ final class User extends Authenticatable
         return [
             'birth_date' => 'date:Y-m-d',
             'phone_verified_at' => 'datetime',
+            'banned_at' => 'datetime',
             'skills' => 'array',
             'car_seats' => 'integer',
             'emergency_contact' => 'encrypted:array',

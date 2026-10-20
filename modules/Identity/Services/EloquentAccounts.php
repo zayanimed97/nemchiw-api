@@ -3,12 +3,15 @@
 namespace Modules\Identity\Services;
 
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Modules\Identity\Contracts\Accounts;
 use Modules\Identity\Http\ProfileResource;
 use Modules\Identity\Models\User;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
 use Modules\Shared\Events\ContactConfirmed;
+use Modules\Shared\Events\UserBanned;
+use Modules\Shared\Events\UserUnbanned;
 use Modules\Shared\Support\ContactHash;
 use Throwable;
 
@@ -107,9 +110,37 @@ final class EloquentAccounts implements Accounts
         }
     }
 
+    public function ban(string $userId, string $reason, string $adminId): void
+    {
+        DB::transaction(function () use ($userId, $reason) {
+            $user = User::query()->lockForUpdate()->findOrFail($userId);
+            $user->forceFill(['banned_at' => now(), 'ban_reason' => $reason])->save();
+            $user->tokens()->delete();
+            event(new UserBanned($userId));
+        });
+    }
+
+    public function unban(string $userId, string $adminId): void
+    {
+        DB::transaction(function () use ($userId) {
+            User::query()->findOrFail($userId)->forceFill(['banned_at' => null, 'ban_reason' => null])->save();
+            event(new UserUnbanned($userId));
+        });
+    }
+
+    public function isBanned(string $userId): bool
+    {
+        return User::query()->whereKey($userId)->whereNotNull('banned_at')->exists();
+    }
+
     /** @return array{token: string, profile: array<string, mixed>, isNew: bool} */
     private function respond(User $user, bool $isNew): array
     {
+        // Every sign-in (phone, provider) passes here: a banned account gets no token.
+        if ($user->banned_at !== null) {
+            throw new ApiException(ApiErrorCode::Banned, 'Account closed');
+        }
+
         return ['token' => $this->issueToken($user), 'profile' => ProfileResource::make($user)->resolve(), 'isNew' => $isNew];
     }
 

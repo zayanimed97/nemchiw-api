@@ -18,7 +18,7 @@ final class EloquentPeople implements People
     {
         $request = Request::create('/');
 
-        return User::query()->whereIn('id', array_values(array_unique($userIds)))->get()
+        return User::query()->whereIn('id', array_values(array_unique($userIds)))->whereNull('banned_at')->get()
             ->mapWithKeys(fn (User $user) => [$user->id => PublicProfileResource::make($user)->resolve($request)])
             ->all();
     }

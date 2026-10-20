@@ -53,4 +53,12 @@ interface Accounts
      * Does nothing if another account already holds it. Raises ContactConfirmed.
      */
     public function confirmEmail(string $userId, string $email): void;
+
+    /** Bans a person: every token is deleted, sign-in is refused, UserBanned is raised. */
+    public function ban(string $userId, string $reason, string $adminId): void;
+
+    /** Lifts a ban and raises UserUnbanned. */
+    public function unban(string $userId, string $adminId): void;
+
+    public function isBanned(string $userId): bool;
 }
