@@ -2,6 +2,8 @@
 
 namespace Modules\Trips\Services;
 
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Identity\Contracts\People;
 use Modules\Shared\Support\Iso;
 use Modules\Trips\Actions\RequestTransitions;
@@ -9,6 +11,8 @@ use Modules\Trips\Contracts\TripRequests;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Models\TripRequest;
 use Modules\Trips\Models\TripRequestMember;
+use Modules\Trips\Support\RequestStatus;
+use Modules\Trips\Support\TripStatus;
 
 final class EloquentTripRequests implements TripRequests
 {
@@ -157,5 +161,63 @@ final class EloquentTripRequests implements TripRequests
             });
 
         return $counts;
+    }
+
+    public function reviewable(string $tripId, string $userId): ?array
+    {
+        $trip = Trip::query()->where('status', TripStatus::FINISHED)->find(strtolower($tripId));
+        if ($trip === null || $trip->organiser_id === $userId || ! $this->scannedOn($trip->id)->where('trip_request_members.user_id', $userId)->exists()) {
+            return null;
+        }
+
+        return [
+            'tripId' => $trip->id,
+            'organiserId' => $trip->organiser_id,
+            'placeKind' => $trip->destination_kind,
+            'placeId' => $trip->destination_id,
+            'placeName' => $trip->destination['name'] ?? [],
+            'endsAt' => Iso::format($trip->ends_at),
+        ];
+    }
+
+    public function finishedEndingBetween(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $trips = Trip::query()->where('status', TripStatus::FINISHED)
+            // Bound as strings: the default binding format drops milliseconds.
+            ->where('ends_at', '>=', $from->utc()->format('Y-m-d H:i:s.v'))
+            ->where('ends_at', '<', $to->utc()->format('Y-m-d H:i:s.v'))
+            ->orderBy('ends_at')->orderBy('id')->get();
+        $names = $this->people->publicProfiles($trips->pluck('organiser_id')->unique()->values()->all());
+
+        return $trips->map(fn (Trip $trip) => [
+            'tripId' => $trip->id,
+            'organiserId' => $trip->organiser_id,
+            'organiserName' => $names[$trip->organiser_id]['firstName'] ?? null,
+            'placeName' => $trip->destination['name'] ?? [],
+            'memberIds' => $this->scannedOn($trip->id)->orderBy('trip_request_members.id')->pluck('trip_request_members.user_id')->all(),
+        ])->values()->all();
+    }
+
+    public function wentTo(string $kind, string $placeId): int
+    {
+        return TripRequestMember::query()
+            ->join('trip_requests', 'trip_requests.id', '=', 'trip_request_members.request_id')
+            ->join('trips', 'trips.id', '=', 'trip_requests.trip_id')
+            ->where('trips.status', TripStatus::FINISHED)
+            ->where('trips.destination_kind', $kind)
+            ->where('trips.destination_id', $placeId)
+            ->where('trip_requests.status', RequestStatus::JOINED)
+            ->whereNotNull('trip_request_members.scanned_at')
+            ->count();
+    }
+
+    /** @return Builder<TripRequestMember> scanned members of joined requests of the trip */
+    private function scannedOn(string $tripId): Builder
+    {
+        return TripRequestMember::query()
+            ->join('trip_requests', 'trip_requests.id', '=', 'trip_request_members.request_id')
+            ->where('trip_requests.trip_id', $tripId)
+            ->where('trip_requests.status', RequestStatus::JOINED)
+            ->whereNotNull('trip_request_members.scanned_at');
     }
 }

@@ -8,10 +8,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Identity\Contracts\CampCounts;
+use Modules\Shared\Events\UserBanned;
 use Modules\Shared\Places\PlaceModerated;
 use Modules\Shared\Providers\ModuleServiceProvider;
 use Modules\Trips\Actions\Tick;
 use Modules\Trips\Contracts\TripRequests;
+use Modules\Trips\Listeners\EndTripsOnBan;
 use Modules\Trips\Listeners\SettleDraftTrips;
 use Modules\Trips\Services\EloquentTripRequests;
 use Modules\Trips\Services\TripCampCounts;
@@ -35,6 +37,7 @@ class TripsServiceProvider extends ModuleServiceProvider
         parent::boot();
         RateLimiter::for('place-submissions', fn (Request $request) => Limit::perDay(10)->by('user:'.$request->user()?->getAuthIdentifier()));
         Event::listen(PlaceModerated::class, SettleDraftTrips::class);
+        Event::listen(UserBanned::class, EndTripsOnBan::class);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->call(fn () => app(Tick::class)())->hourly()->name('trips:tick')->withoutOverlapping(10);
         });

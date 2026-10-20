@@ -1,5 +1,6 @@
 <?php
 
+use Carbon\CarbonImmutable;
 use Modules\Identity\Models\User;
 use Modules\Parties\Models\Party;
 use Modules\Parties\Models\PartyMember;
@@ -86,6 +87,21 @@ function fakeTripRequests(): object
         public function sharedTripCounts(string $userId, array $otherIds): array
         {
             return array_fill_keys($otherIds, 0);
+        }
+
+        public function reviewable(string $tripId, string $userId): ?array
+        {
+            return null;
+        }
+
+        public function finishedEndingBetween(CarbonImmutable $from, CarbonImmutable $to): array
+        {
+            return [];
+        }
+
+        public function wentTo(string $kind, string $placeId): int
+        {
+            return 0;
         }
     };
     app()->instance(TripRequests::class, $fake);

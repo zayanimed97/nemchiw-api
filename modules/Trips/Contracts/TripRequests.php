@@ -2,6 +2,8 @@
 
 namespace Modules\Trips\Contracts;
 
+use Carbon\CarbonImmutable;
+
 /** What other modules (Chat, Push) read about requests and trips. Times are ISO strings. */
 interface TripRequests
 {
@@ -62,4 +64,22 @@ interface TripRequests
      * @return array<string, int>
      */
     public function sharedTripCounts(string $userId, array $otherIds): array;
+
+    /**
+     * The trip a person may review: it is finished, they were scanned on a joined request of it,
+     * and they are not its organiser. Null otherwise.
+     *
+     * @return array{tripId: string, organiserId: string, placeKind: string, placeId: string, placeName: array<string, string>, endsAt: string}|null
+     */
+    public function reviewable(string $tripId, string $userId): ?array;
+
+    /**
+     * Finished trips whose end is in [from, to), with their scanned members.
+     *
+     * @return list<array{tripId: string, organiserId: string, organiserName: ?string, placeName: array<string, string>, memberIds: list<string>}>
+     */
+    public function finishedEndingBetween(CarbonImmutable $from, CarbonImmutable $to): array;
+
+    /** Scanned members of finished trips to this place. */
+    public function wentTo(string $kind, string $placeId): int;
 }

@@ -10,10 +10,12 @@ use Modules\Parties\Listeners\AttachFriendPlaceholders;
 use Modules\Parties\Listeners\AttachPlaceholders;
 use Modules\Parties\Listeners\FollowPartyRequest;
 use Modules\Parties\Listeners\LeaveOnAccountDeleting;
+use Modules\Parties\Listeners\LeavePartyOnBan;
 use Modules\Parties\Services\EloquentPartyRoster;
 use Modules\Shared\Events\ContactConfirmed;
 use Modules\Shared\Events\RequestChanged;
 use Modules\Shared\Events\TripFinished;
+use Modules\Shared\Events\UserBanned;
 use Modules\Shared\Providers\ModuleServiceProvider;
 
 class PartiesServiceProvider extends ModuleServiceProvider
@@ -35,6 +37,7 @@ class PartiesServiceProvider extends ModuleServiceProvider
         Event::listen(ContactConfirmed::class, AttachPlaceholders::class);
         Event::listen(ContactConfirmed::class, AttachFriendPlaceholders::class);
         Event::listen(AccountDeleting::class, LeaveOnAccountDeleting::class);
+        Event::listen(UserBanned::class, LeavePartyOnBan::class);
         Event::listen(RequestChanged::class, [FollowPartyRequest::class, 'requestChanged']);
         Event::listen(TripFinished::class, [FollowPartyRequest::class, 'tripFinished']);
 
