@@ -6,12 +6,20 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Modules\Parties\Actions\Friends;
+use Modules\Parties\Actions\LookupFriend;
 
 final class FriendsController
 {
     public function index(Request $request, Friends $friends): JsonResponse
     {
         return new JsonResponse(['data' => $friends->listFor(PartiesController::userId($request))]);
+    }
+
+    public function lookup(Request $request, LookupFriend $lookup): JsonResponse
+    {
+        $data = $request->validate(['contact' => ['required', 'string', 'max:120']]);
+
+        return new JsonResponse($lookup->handle(PartiesController::userId($request), $data['contact']));
     }
 
     public function remove(Request $request, string $userId, Friends $friends): Response

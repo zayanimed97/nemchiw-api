@@ -36,6 +36,8 @@ enum ApiErrorCode: string
     case NotLeader = 'not_leader';
     case PartyNotReady = 'party_not_ready';
     case LookupLimited = 'lookup_limited';
+    case SelfFriend = 'self_friend';
+    case AlreadyFriends = 'already_friends';
 
     public function status(): int
     {
@@ -48,9 +50,9 @@ enum ApiErrorCode: string
             self::ProviderUnavailable => 503,
             self::Server => 500,
             self::Forbidden, self::NotLeader, self::NotCertified, self::WomenOnlyRequired => 403,
-            self::NotTripReady, self::OwnTrip, self::MessageTooLong, self::PhotoInvalid => 422,
+            self::NotTripReady, self::OwnTrip, self::SelfFriend, self::MessageTooLong, self::PhotoInvalid => 422,
             self::AlreadyRequested, self::TripLocked, self::TripNotOpen, self::TripFull, self::NotAccepted, self::ConversationClosed,
-            self::AlreadyInParty, self::PartyFull, self::PartyLocked, self::PartyNotReady => 409,
+            self::AlreadyInParty, self::PartyFull, self::PartyLocked, self::PartyNotReady, self::AlreadyFriends => 409,
         };
     }
 }

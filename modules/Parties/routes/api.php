@@ -20,5 +20,6 @@ Route::middleware('auth:sanctum')->group(function () use ($ulid) {
     Route::post('parties/{id}/members/{memberId}/remind', [PartyMembersController::class, 'remind'])->where(['id' => $ulid, 'memberId' => $ulid]);
     Route::post('parties/{id}/members/{memberId}/remove', [PartyMembersController::class, 'remove'])->where(['id' => $ulid, 'memberId' => $ulid]);
     Route::get('me/friends', [FriendsController::class, 'index']);
+    Route::post('me/friends/lookup', [FriendsController::class, 'lookup']);
     Route::post('me/friends/{userId}/remove', [FriendsController::class, 'remove'])->where('userId', $ulid);
 });
