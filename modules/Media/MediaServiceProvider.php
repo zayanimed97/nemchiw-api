@@ -11,10 +11,12 @@ use Modules\Identity\Events\AccountDeleting;
 use Modules\Media\Contracts\ChatPhotos;
 use Modules\Media\Contracts\Photos;
 use Modules\Media\Contracts\PlacePhotos;
+use Modules\Media\Contracts\ReviewPhotos;
 use Modules\Media\Listeners\ForgetPhoto;
 use Modules\Media\Services\ChatPhotoStore;
 use Modules\Media\Services\PhotoStore;
 use Modules\Media\Services\PlacePhotoStore;
+use Modules\Media\Services\ReviewPhotoStore;
 use Modules\Shared\Providers\ModuleServiceProvider;
 
 class MediaServiceProvider extends ModuleServiceProvider
@@ -32,6 +34,7 @@ class MediaServiceProvider extends ModuleServiceProvider
         $this->app->singleton(ProfilePhotos::class, fn ($app) => $app->make(PhotoStore::class));
         $this->app->singleton(PlacePhotos::class, PlacePhotoStore::class);
         $this->app->singleton(ChatPhotos::class, ChatPhotoStore::class);
+        $this->app->singleton(ReviewPhotos::class, ReviewPhotoStore::class);
     }
 
     public function boot(): void

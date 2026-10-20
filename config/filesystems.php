@@ -46,6 +46,23 @@ return [
             'report' => false,
         ],
 
+        // Review photos: private until the review is approved (admins and the author read them
+        // through the API), then copied to the public web root, named by content hash.
+        'review_photos_private' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/reviews'),
+            'serve' => false,
+            'throw' => true,
+            'visibility' => 'private',
+        ],
+
+        'review_photos' => [
+            'driver' => 'local',
+            'root' => public_path('media/reviews'),
+            'visibility' => 'public',
+            'throw' => true,
+        ],
+
         // Profile photos: private, outside the web root, served only by Media's photo route.
         'photos' => [
             'driver' => 'local',
