@@ -11,6 +11,7 @@ use Modules\Organisers\OrganisersServiceProvider;
 use Modules\Otp\OtpServiceProvider;
 use Modules\Parties\PartiesServiceProvider;
 use Modules\Push\PushServiceProvider;
+use Modules\Reviews\ReviewsServiceProvider;
 use Modules\Shared\SharedServiceProvider;
 use Modules\SocialAuth\SocialAuthServiceProvider;
 use Modules\Spots\SpotsServiceProvider;
@@ -31,6 +32,7 @@ return [
     OrganisersServiceProvider::class,
     TripsServiceProvider::class,
     PartiesServiceProvider::class,
+    ReviewsServiceProvider::class,
     ChatServiceProvider::class,
     PushServiceProvider::class,
     VerificationServiceProvider::class,
