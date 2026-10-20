@@ -14,7 +14,7 @@ it('returns live centres in the contract shape', function () {
     expect($response->json('data'))->toHaveCount(1);
     expect(array_keys($response->json('data.0')))->toEqualCanonicalizing([
         'id', 'name', 'description', 'latitude', 'longitude', 'governorate', 'amenities',
-        'priceFromTnd', 'phone', 'link', 'openMonths', 'photos', 'updatedAt',
+        'priceFromTnd', 'phone', 'link', 'openMonths', 'photos', 'rating', 'updatedAt',
     ]);
     expect($response->json('data.0.priceFromTnd'))->toBeNull();
     expect($response->json('data.0.link'))->toBeNull();
@@ -26,4 +26,11 @@ it('sends the price as a number', function () {
     Centre::factory()->create(['price_from_tnd' => 25]);
 
     expect($this->getJson('/api/v1/centres')->json('data.0.priceFromTnd'))->toEqual(25.0);
+});
+
+it('sends the rating with every place', function () {
+    Centre::factory()->create();
+    $response = $this->getJson('/api/v1/centres')->assertOk();
+
+    expect($response->json('data.0.rating'))->toBe(['average' => null, 'ratings' => 0, 'reviews' => 0, 'went' => 0]);
 });

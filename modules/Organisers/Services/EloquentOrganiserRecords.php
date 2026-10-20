@@ -4,9 +4,12 @@ namespace Modules\Organisers\Services;
 
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Organisers\Models\Organiser;
+use Modules\Reviews\Contracts\Ratings;
 
 final class EloquentOrganiserRecords implements OrganiserRecords
 {
+    public function __construct(private readonly Ratings $ratings) {}
+
     public function isCertified(string $userId): bool
     {
         return Organiser::query()->whereKey($userId)->whereNotNull('certified_at')->exists();
@@ -15,6 +18,7 @@ final class EloquentOrganiserRecords implements OrganiserRecords
     public function cards(array $userIds): array
     {
         $rows = Organiser::query()->whereIn('user_id', $userIds)->get()->keyBy('user_id');
+        $ratings = $this->ratings->for('organiser', array_values($userIds));
         $cards = [];
         foreach ($userIds as $id) {
             $row = $rows->get($id);
@@ -25,6 +29,7 @@ final class EloquentOrganiserRecords implements OrganiserRecords
                     'campersJoined' => (int) ($row->campers_joined ?? 0),
                     'cancelledTrips' => (int) ($row->cancelled_trips ?? 0),
                     'cancelledCampers' => (int) ($row->cancelled_campers ?? 0),
+                    'rating' => array_diff_key($ratings[$id], ['went' => true]),
                 ],
             ];
         }

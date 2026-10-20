@@ -9,4 +9,6 @@ return [
     'max_photos' => 6,
     // Each text (organiser, place).
     'text_max' => 1000,
+    // Public lists (reviews, camper photos) per page.
+    'page_size' => 20,
 ];

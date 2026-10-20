@@ -22,7 +22,7 @@ it('returns live trails in the contract shape', function () {
     expect(array_keys($response->json('data.0')))->toEqualCanonicalizing([
         'id', 'name', 'description', 'latitude', 'longitude', 'governorate', 'distanceKm',
         'elevationGainM', 'durationMin', 'difficulty', 'shape', 'waterOnRoute', 'coverage',
-        'permit', 'photos', 'updatedAt',
+        'permit', 'photos', 'rating', 'updatedAt',
     ]);
     expect($response->json('data.0.distanceKm'))->toBeFloat();
     expect($response->json('data.0.elevationGainM'))->toBeInt();
@@ -43,4 +43,11 @@ it('reports removed trails and resyncs on photo changes', function () {
     expect($response->json('removed'))->toBe(['a']);
     expect($response->json('data.0.id'))->toBe('b');
     expect($response->json('data.0.photos'))->toBe([$hash]);
+});
+
+it('sends the rating with every place', function () {
+    Trail::factory()->create();
+    $response = $this->getJson('/api/v1/trails')->assertOk();
+
+    expect($response->json('data.0.rating'))->toBe(['average' => null, 'ratings' => 0, 'reviews' => 0, 'went' => 0]);
 });

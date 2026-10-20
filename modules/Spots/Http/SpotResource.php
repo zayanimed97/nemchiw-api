@@ -11,7 +11,8 @@ use Modules\Spots\Models\Spot;
 final class SpotResource extends JsonResource
 {
     /** @param list<string> $photos content hashes, cover first */
-    public function __construct(Spot $resource, private readonly array $photos = [])
+    /** @param array{average: ?float, ratings: int, reviews: int, went: ?int}|null $rating */
+    public function __construct(Spot $resource, private readonly array $photos = [], private readonly ?array $rating = null)
     {
         parent::__construct($resource);
     }
@@ -31,6 +32,7 @@ final class SpotResource extends JsonResource
             'coverage' => $this->coverage,
             'permit' => $this->permit,
             'photos' => $this->photos,
+            'rating' => $this->rating ?? ['average' => null, 'ratings' => 0, 'reviews' => 0, 'went' => 0],
             'updatedAt' => Iso::format($this->updated_at),
         ];
     }

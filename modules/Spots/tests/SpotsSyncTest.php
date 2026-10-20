@@ -18,7 +18,7 @@ it('returns every spot in the contract shape', function () {
     expect(array_keys($response->json()))->toEqualCanonicalizing(['data', 'removed', 'full', 'serverTime']);
     expect(array_keys($response->json('data.0')))->toEqualCanonicalizing([
         'id', 'name', 'description', 'latitude', 'longitude', 'governorate', 'type',
-        'access', 'water', 'coverage', 'permit', 'photos', 'updatedAt',
+        'access', 'water', 'coverage', 'permit', 'photos', 'rating', 'updatedAt',
     ]);
     expect($response->json('data.0.photos'))->toBe([]);
     expect($response->json('data.0.name'))->toHaveKeys(['ar', 'fr', 'en']);
@@ -110,4 +110,10 @@ it('sends photo hashes and resyncs a spot when its photos change', function () {
     $response = $this->getJson('/api/v1/spots?updatedSince='.urlencode($since));
     expect(array_column($response->json('data'), 'id'))->toBe(['tabarka']);
     expect($response->json('data.0.photos'))->toBe([$hash]);
+});
+
+it('sends the rating with every place', function () {
+    $response = $this->getJson('/api/v1/spots')->assertOk();
+
+    expect($response->json('data.0.rating'))->toBe(['average' => null, 'ratings' => 0, 'reviews' => 0, 'went' => 0]);
 });

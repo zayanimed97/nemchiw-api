@@ -2,10 +2,15 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Reviews\Http\MyReviewController;
+use Modules\Reviews\Http\PublicReviewsController;
 use Modules\Reviews\Http\ReviewPhotoController;
 use Modules\Shared\Http\LimitBodySize;
 
 $ulid = '[0-9A-Za-z]{26}'; // Laravel stores ULIDs lowercase
+
+Route::get('organisers/{id}/reviews', [PublicReviewsController::class, 'organiser'])->where('id', $ulid);
+Route::get('places/{kind}/{id}/reviews', [PublicReviewsController::class, 'place'])->where('id', '[a-z0-9-]{1,64}');
+Route::get('places/{kind}/{id}/photos', [PublicReviewsController::class, 'photos'])->where('id', '[a-z0-9-]{1,64}');
 
 Route::middleware('auth:sanctum')->group(function () use ($ulid) {
     Route::post('trips/{id}/review', [MyReviewController::class, 'store'])->where('id', $ulid);
