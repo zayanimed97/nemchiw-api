@@ -3,6 +3,9 @@
 use Illuminate\Support\Facades\Storage;
 use Modules\Identity\Models\User;
 use Modules\Media\Testing\Images;
+use Modules\Reviews\Actions\DecideReview;
+use Modules\Reviews\Contracts\Ratings;
+use Modules\Reviews\Models\Review;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Tests\Factories\TripFactory;
 use Modules\Trips\Tests\Factories\TripRequestFactory;
@@ -44,4 +47,22 @@ function uploadReviewPhoto($test, User $user, Trip $trip, ?string $bytes = null)
 function saveReview($test, User $user, Trip $trip, array $body)
 {
     return $test->withToken(tokenFor($user))->postJson("/api/v1/trips/{$trip->id}/review", $body);
+}
+
+/** Saves and approves a review; returns its id. */
+function approvedReview($test, User $user, Trip $trip, ?int $organiserStars, ?int $placeStars, ?string $text = null, array $photos = []): string
+{
+    saveReview($test, $user, $trip, [
+        'organiser' => $organiserStars === null ? null : ['stars' => $organiserStars, 'text' => $text],
+        'place' => $placeStars === null ? null : ['stars' => $placeStars, 'text' => $text, 'photos' => $photos],
+    ])->assertOk();
+    $review = Review::query()->where('trip_id', $trip->id)->where('user_id', $user->id)->sole();
+    app(DecideReview::class)->approve($review->latest_version_id, 'admin-1');
+
+    return $review->id;
+}
+
+function ratingOf(string $type, string $id): array
+{
+    return app(Ratings::class)->for($type, [$id])[$id];
 }

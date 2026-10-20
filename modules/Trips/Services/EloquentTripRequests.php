@@ -63,6 +63,8 @@ final class EloquentTripRequests implements TripRequests
             'joined' => $trip->joinedCount(),
             'womenOnly' => $trip->women_only,
             'place' => $this->placeName($trip),
+            'placeKind' => $trip->destination_kind,
+            'placeId' => $trip->destination_id,
         ];
     }
 

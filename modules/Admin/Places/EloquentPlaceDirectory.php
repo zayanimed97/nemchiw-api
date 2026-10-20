@@ -80,4 +80,12 @@ final class EloquentPlaceDirectory implements PlaceDirectory
 
         return $id;
     }
+
+    public function touch(string $kind, string $id): void
+    {
+        $model = PlaceModels::ALL[$kind] ?? null;
+        if ($model !== null) {
+            $model::query()->whereKey($id)->first()?->touch();
+        }
+    }
 }

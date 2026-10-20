@@ -15,4 +15,7 @@ interface PlaceDirectory
      * @return string the new place id
      */
     public function submit(string $kind, array $fields, string $userId, bool $live): string;
+
+    /** Moves the place's updated_at so the sync feeds send it again (its rating changed). */
+    public function touch(string $kind, string $id): void;
 }
