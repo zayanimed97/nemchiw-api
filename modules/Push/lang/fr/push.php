@@ -39,4 +39,5 @@ return [
     'review_invite_body' => 'Raconte-nous comment ça s\'est passé.',
     'review_live' => 'Ton avis sur :place est en ligne',
     'review_rejected' => 'Ton avis sur :place n\'a pas été publié. Voir pourquoi.',
+    'notice' => 'Un message de l\'équipe Nemchiw',
 ];

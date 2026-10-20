@@ -10,6 +10,7 @@ use Modules\Push\Services\Notice;
 use Modules\Push\Services\PushSender;
 use Modules\Shared\Events\ApplicationDecided;
 use Modules\Shared\Events\FriendRequestChanged;
+use Modules\Shared\Events\NoticeIssued;
 use Modules\Shared\Events\PartyChanged;
 use Modules\Shared\Events\ReportResolved;
 use Modules\Shared\Events\RequestChanged;
@@ -134,6 +135,11 @@ final class SendPushes
     {
         $title = $event->status === 'approved' ? 'review_live' : 'review_rejected';
         $this->sender->send([new Notice($event->userId, $title, ['place' => $event->placeName], data: ['type' => 'review', 'tripId' => $event->tripId, 'status' => $event->status])]);
+    }
+
+    public function notice(NoticeIssued $event): void
+    {
+        $this->sender->send([new Notice($event->userId, 'notice', data: ['type' => 'notice', 'noticeId' => $event->noticeId])]);
     }
 
     public function report(ReportResolved $event): void

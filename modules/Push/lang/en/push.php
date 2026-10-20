@@ -39,4 +39,5 @@ return [
     'review_invite_body' => 'Tell us how it went.',
     'review_live' => 'Your review of :place is live',
     'review_rejected' => "Your review of :place wasn't published. See why.",
+    'notice' => 'A message from the Nemchiw team',
 ];

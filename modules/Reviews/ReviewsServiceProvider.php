@@ -5,9 +5,11 @@ namespace Modules\Reviews;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Modules\Reviews\Actions\SendInvites;
+use Modules\Reviews\Contracts\Moderation;
 use Modules\Reviews\Contracts\Ratings;
 use Modules\Reviews\Listeners\CountWent;
 use Modules\Reviews\Listeners\HideOnBan;
+use Modules\Reviews\Services\EloquentModeration;
 use Modules\Reviews\Services\EloquentRatings;
 use Modules\Shared\Events\TripFinished;
 use Modules\Shared\Events\UserBanned;
@@ -25,6 +27,7 @@ class ReviewsServiceProvider extends ModuleServiceProvider
     {
         parent::register();
         $this->app->singleton(Ratings::class, EloquentRatings::class);
+        $this->app->singleton(Moderation::class, EloquentModeration::class);
     }
 
     public function boot(): void

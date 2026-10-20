@@ -39,4 +39,5 @@ return [
     'review_invite_body' => 'احكيلنا كيفاش تعدّات.',
     'review_live' => 'التقييم متاعك على :place تنشر',
     'review_rejected' => 'التقييم متاعك على :place ما تنشرش. شوف علاش.',
+    'notice' => 'ميساج من فريق نمشيو',
 ];
