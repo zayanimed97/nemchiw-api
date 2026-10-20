@@ -22,7 +22,7 @@ final class FriendsController
 
     public function lookup(Request $request, LookupFriend $lookup): JsonResponse
     {
-        $data = $request->validate(['contact' => ['required', 'string', 'max:120']]);
+        $data = $request->validate(['contact' => ['required', 'string', 'max:254']]);
 
         return new JsonResponse($lookup->handle(PartiesController::userId($request), $data['contact']));
     }

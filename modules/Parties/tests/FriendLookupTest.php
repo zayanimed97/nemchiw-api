@@ -45,3 +45,11 @@ it('counts against the party lookup limit', function () {
     partyAs($this, $me)->postJson('/api/v1/me/friends/lookup', ['contact' => '22345678'])
         ->assertStatus(429)->assertJsonPath('code', 'lookup_limited');
 });
+
+it('accepts contacts as long as the party lookup and friend requests do', function () {
+    $me = User::factory()->create();
+    $long = str_repeat('a', 240).'@example.com';
+
+    partyAs($this, $me)->postJson('/api/v1/me/friends/lookup', ['contact' => $long])->assertNotFound();
+    partyAs($this, $me)->postJson('/api/v1/me/friends/lookup', ['contact' => $long.'xxxxxxxxxx'])->assertStatus(422);
+});

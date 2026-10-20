@@ -12,7 +12,10 @@ use Modules\Shared\Support\ContactHash;
 use Modules\Shared\Support\Iso;
 use Modules\Trips\Contracts\TripRequests;
 
-/** Asking someone to be friends. A decline is silent (the sender keeps seeing a waiting request); requests lapse after 30 days. */
+/**
+ * Asking someone to be friends. A decline is silent (the sender keeps seeing a waiting request); requests lapse after 30 days.
+ * Cancelling only withdraws: until the 30 days are up, asking again brings the same request back, never a new push.
+ */
 final class FriendRequests
 {
     public function __construct(
@@ -24,9 +27,7 @@ final class FriendRequests
 
     public function send(string $fromId, ?string $toId, ?string $contact): FriendRequest
     {
-        if ($toId === null) {
-            $this->limiter->hit($fromId); // asking about a contact is a lookup
-        }
+        $this->limiter->hit($fromId); // every ask counts: by contact it is a lookup, by id it may push
 
         return DB::transaction(function () use ($fromId, $toId, $contact) {
             $hash = $masked = null;
@@ -51,10 +52,19 @@ final class FriendRequests
                 throw new ApiException(ApiErrorCode::AlreadyFriends, 'Already friends');
             }
 
-            $existing = FriendRequest::query()->live()->where('from_id', $fromId)
+            if ($toId !== null && DB::table('friendships')->where('user_id', $toId)->where('friend_id', $fromId)->exists()) {
+                return $this->restore($fromId, $toId);
+            }
+
+            // A withdrawn request comes back as it was (a declined one stays declined) and nobody is told again.
+            $existing = FriendRequest::query()->recent()->where('from_id', $fromId)
                 ->when($toId !== null, fn ($q) => $q->where('to_id', $toId), fn ($q) => $q->where('contact_hash', $hash))
                 ->lockForUpdate()->first();
             if ($existing !== null) {
+                if ($existing->withdrawn_at !== null) {
+                    $existing->update(['withdrawn_at' => null]);
+                }
+
                 return $existing;
             }
 
@@ -86,7 +96,7 @@ final class FriendRequests
             $request = $this->pendingFor($userId, $id);
             $request->update(['state' => FriendRequest::ACCEPTED, 'answered_at' => now()]);
             // A leftover request the other way (e.g. one they declined earlier) is moot now: cancelled so it never lingers.
-            FriendRequest::query()->live()->where('from_id', $userId)->where('to_id', $request->from_id)
+            FriendRequest::query()->recent()->where('from_id', $userId)->where('to_id', $request->from_id)
                 ->update(['state' => FriendRequest::CANCELLED, 'answered_at' => now()]);
             $this->friends->add($request->from_id, $userId, ['kind' => 'added']);
             event(new FriendRequestChanged($request->id, $request->from_id, $userId, 'accepted'));
@@ -105,7 +115,7 @@ final class FriendRequests
     public function cancel(string $userId, string $id): void
     {
         $changed = FriendRequest::query()->live()->where('from_id', $userId)->where('id', $id)
-            ->update(['state' => FriendRequest::CANCELLED, 'answered_at' => now()]);
+            ->update(['withdrawn_at' => now()]);
         if ($changed === 0) {
             throw new ApiException(ApiErrorCode::NotFound, 'Not found');
         }
@@ -142,6 +152,22 @@ final class FriendRequests
     public function outgoing(FriendRequest $r, ?array $to): array
     {
         return ['id' => $r->id, 'to' => $to, 'contactMasked' => $r->contact_masked, 'createdAt' => Iso::format($r->created_at)];
+    }
+
+    /**
+     * They removed the asker one-way but still have them as a friend: put the missing direction back with
+     * their reason. Recorded as an accepted request (the response needs one); no push, nothing to answer.
+     */
+    private function restore(string $fromId, string $toId): FriendRequest
+    {
+        $reason = DB::table('friendships')->where('user_id', $toId)->where('friend_id', $fromId)->value('reason');
+        $this->friends->add($fromId, $toId, json_decode((string) $reason, true) ?? ['kind' => 'added']);
+        FriendRequest::query()->recent()->where('from_id', $fromId)->where('to_id', $toId)
+            ->update(['state' => FriendRequest::CANCELLED, 'answered_at' => now()]);
+
+        return FriendRequest::query()->create([
+            'from_id' => $fromId, 'to_id' => $toId, 'state' => FriendRequest::ACCEPTED, 'created_at' => now(), 'answered_at' => now(),
+        ]);
     }
 
     private function pendingFor(string $userId, string $id): FriendRequest

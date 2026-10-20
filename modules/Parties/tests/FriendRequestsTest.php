@@ -184,3 +184,60 @@ it('does not overwrite an accepted request with a decline or cancel', function (
     partyAs($this, $a)->postJson("/api/v1/friend-requests/{$id}/cancel")->assertNotFound();
     expect(FriendRequest::query()->find($id)->state)->toBe(FriendRequest::ACCEPTED);
 });
+
+it('does not reopen a declined request after a cancel', function () {
+    $a = User::factory()->create();
+    $b = User::factory()->create();
+    $id = sendFriendRequest($this, $a, ['userId' => $b->id])->json('id');
+    partyAs($this, $b)->postJson("/api/v1/friend-requests/{$id}/decline")->assertNoContent();
+    partyAs($this, $a)->postJson("/api/v1/friend-requests/{$id}/cancel")->assertNoContent();
+    Event::fake([FriendRequestChanged::class]);
+
+    sendFriendRequest($this, $a, ['userId' => $b->id])->assertCreated()->assertJsonPath('id', $id);
+
+    expect(FriendRequest::query()->count())->toBe(1);
+    Event::assertNotDispatched(FriendRequestChanged::class);
+    partyAs($this, $b)->getJson('/api/v1/me/friend-requests')->assertJsonPath('incoming', []);
+    partyAs($this, $a)->getJson('/api/v1/me/friend-requests')->assertJsonPath('outgoing.0.id', $id);
+});
+
+it('brings a cancelled request back without a second push', function () {
+    $a = User::factory()->create();
+    $b = User::factory()->create();
+    $id = sendFriendRequest($this, $a, ['userId' => $b->id])->json('id');
+    partyAs($this, $a)->postJson("/api/v1/friend-requests/{$id}/cancel")->assertNoContent();
+    Event::fake([FriendRequestChanged::class]);
+
+    $this->travel(29)->days();
+    sendFriendRequest($this, $a, ['userId' => $b->id])->assertCreated()->assertJsonPath('id', $id);
+
+    expect(FriendRequest::query()->count())->toBe(1);
+    Event::assertNotDispatched(FriendRequestChanged::class);
+    partyAs($this, $b)->getJson('/api/v1/me/friend-requests')->assertJsonPath('incoming.0.id', $id);
+});
+
+it('counts sends by userId against the lookup limit', function () {
+    config(['parties.lookups_per_hour' => 2]);
+    $a = User::factory()->create();
+    [$b, $c, $d] = User::factory()->count(3)->create()->all();
+
+    sendFriendRequest($this, $a, ['userId' => $b->id])->assertCreated();
+    sendFriendRequest($this, $a, ['userId' => $c->id])->assertCreated();
+    sendFriendRequest($this, $a, ['userId' => $d->id])->assertStatus(429)->assertJsonPath('code', 'lookup_limited');
+});
+
+it('restores a one-way friendship without a push', function () {
+    $a = User::factory()->create();
+    $b = User::factory()->create(['first_name' => 'Momen']);
+    app(Friends::class)->add($a->id, $b->id, ['kind' => 'trip', 'place' => 'Chambi']);
+    partyAs($this, $a)->postJson("/api/v1/me/friends/{$b->id}/remove")->assertNoContent();
+    Event::fake([FriendRequestChanged::class]);
+
+    sendFriendRequest($this, $a, ['userId' => $b->id])->assertCreated()->assertJsonPath('to.id', $b->id);
+
+    Event::assertNotDispatched(FriendRequestChanged::class);
+    partyAs($this, $a)->getJson('/api/v1/me/friends')->assertJsonPath('data.0.person.id', $b->id)
+        ->assertJsonPath('data.0.reason', ['kind' => 'trip', 'place' => 'Chambi']);
+    partyAs($this, $a)->getJson('/api/v1/me/friend-requests')->assertJsonPath('outgoing', []);
+    partyAs($this, $b)->getJson('/api/v1/me/friend-requests')->assertJsonPath('incoming', []);
+});

@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $state
  * @property Carbon|null $created_at
  * @property Carbon|null $answered_at
+ * @property Carbon|null $withdrawn_at
  */
 class FriendRequest extends Model
 {
@@ -34,16 +35,23 @@ class FriendRequest extends Model
 
     protected $dateFormat = 'Y-m-d H:i:s.v';
 
-    protected $fillable = ['from_id', 'to_id', 'contact_hash', 'contact_masked', 'state', 'created_at', 'answered_at'];
+    protected $fillable = ['from_id', 'to_id', 'contact_hash', 'contact_masked', 'state', 'created_at', 'answered_at', 'withdrawn_at'];
 
     protected function casts(): array
     {
-        return ['created_at' => 'datetime', 'answered_at' => 'datetime'];
+        return ['created_at' => 'datetime', 'answered_at' => 'datetime', 'withdrawn_at' => 'datetime'];
     }
 
-    /** Requests that still count: waiting (a decline is silent, so it looks waiting to the sender) and under 30 days old. */
+    /** Requests that still count: waiting (a decline is silent, so it looks waiting to the sender), not withdrawn, under 30 days old. */
     #[Scope]
     protected function live(Builder $query): void
+    {
+        $query->recent()->whereNull('withdrawn_at');
+    }
+
+    /** Live requests plus the ones the sender withdrew: until they expire they still block a fresh request (and its push). */
+    #[Scope]
+    protected function recent(Builder $query): void
     {
         $query->whereIn('state', [self::PENDING, self::DECLINED])->where('created_at', '>=', now()->subDays(30));
     }
