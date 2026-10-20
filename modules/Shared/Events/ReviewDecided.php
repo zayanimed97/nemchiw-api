@@ -12,5 +12,7 @@ final class ReviewDecided implements ShouldDispatchAfterCommit
         public readonly string $userId,
         public readonly string $tripId,
         public readonly string $status,
+        /** @var array<string, string> localized */
+        public readonly array $placeName = [],
     ) {}
 }

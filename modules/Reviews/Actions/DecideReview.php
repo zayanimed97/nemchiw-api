@@ -7,11 +7,12 @@ use Modules\Media\Contracts\ReviewPhotos;
 use Modules\Reviews\Models\Review;
 use Modules\Reviews\Models\ReviewVersion;
 use Modules\Shared\Events\ReviewDecided;
+use Modules\Shared\Places\PlaceDirectory;
 
 /** The admin's decision on a pending version (the trip reviews queue). */
 final class DecideReview
 {
-    public function __construct(private readonly ReviewPhotos $photos, private readonly Recount $recount) {}
+    public function __construct(private readonly ReviewPhotos $photos, private readonly Recount $recount, private readonly PlaceDirectory $places) {}
 
     public function approve(string $versionId, string $adminId): void
     {
@@ -29,7 +30,7 @@ final class DecideReview
                 $this->photos->unpublish($hash);
             }
             $this->recount->review($review->organiser_id, $review->place_kind, $review->place_id);
-            event(new ReviewDecided($review->id, $review->user_id, $review->trip_id, 'approved'));
+            event(new ReviewDecided($review->id, $review->user_id, $review->trip_id, 'approved', $this->placeName($review)));
         });
     }
 
@@ -38,8 +39,14 @@ final class DecideReview
         DB::transaction(function () use ($versionId, $reason, $adminId) {
             [$review, $version] = $this->pending($versionId);
             $version->forceFill(['status' => ReviewVersion::REJECTED, 'reason' => $reason, 'decided_at' => now(), 'decided_by' => $adminId])->save();
-            event(new ReviewDecided($review->id, $review->user_id, $review->trip_id, 'rejected'));
+            event(new ReviewDecided($review->id, $review->user_id, $review->trip_id, 'rejected', $this->placeName($review)));
         });
+    }
+
+    /** @return array<string, string> */
+    private function placeName(Review $review): array
+    {
+        return $this->places->find($review->place_kind, $review->place_id)['name'] ?? [];
     }
 
     /** @return array{Review, ReviewVersion} */

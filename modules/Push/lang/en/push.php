@@ -35,4 +35,8 @@ return [
     'party_ended' => 'The party has ended',
     'friend_request' => ':name wants to be friends',
     'friend_accepted' => 'You and :name are friends now',
+    'review_invite' => 'Welcome back from :place',
+    'review_invite_body' => 'Tell us how it went.',
+    'review_live' => 'Your review of :place is live',
+    'review_rejected' => "Your review of :place wasn't published. See why.",
 ];

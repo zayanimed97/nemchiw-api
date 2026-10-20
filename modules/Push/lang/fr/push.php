@@ -35,4 +35,8 @@ return [
     'party_ended' => 'Le groupe est terminé',
     'friend_request' => ':name veut être votre ami·e',
     'friend_accepted' => 'Vous êtes maintenant ami·es avec :name',
+    'review_invite' => 'Bon retour de :place',
+    'review_invite_body' => 'Raconte-nous comment ça s\'est passé.',
+    'review_live' => 'Ton avis sur :place est en ligne',
+    'review_rejected' => 'Ton avis sur :place n\'a pas été publié. Voir pourquoi.',
 ];

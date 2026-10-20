@@ -35,4 +35,8 @@ return [
     'party_ended' => 'المجموعة سكّرت',
     'friend_request' => ':name يحبّ يولّي صاحبك',
     'friend_accepted' => 'إنت و:name ولّيتو صحاب',
+    'review_invite' => 'حمد الله على السلامة من :place',
+    'review_invite_body' => 'احكيلنا كيفاش تعدّات.',
+    'review_live' => 'التقييم متاعك على :place تنشر',
+    'review_rejected' => 'التقييم متاعك على :place ما تنشرش. شوف علاش.',
 ];

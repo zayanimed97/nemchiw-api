@@ -10,6 +10,8 @@ use Modules\Shared\Events\FriendRequestChanged;
 use Modules\Shared\Events\PartyChanged;
 use Modules\Shared\Events\ReportResolved;
 use Modules\Shared\Events\RequestChanged;
+use Modules\Shared\Events\ReviewDecided;
+use Modules\Shared\Events\ReviewInviteDue;
 use Modules\Shared\Events\TripReminderDue;
 use Modules\Shared\Places\PlaceModerated;
 use Modules\Shared\Providers\ModuleServiceProvider;
@@ -33,5 +35,7 @@ class PushServiceProvider extends ModuleServiceProvider
         Event::listen(PartyChanged::class, [SendPushes::class, 'party']);
         Event::listen(FriendRequestChanged::class, [SendPushes::class, 'friend']);
         Event::listen(ReportResolved::class, [SendPushes::class, 'report']);
+        Event::listen(ReviewInviteDue::class, [SendPushes::class, 'reviewInvite']);
+        Event::listen(ReviewDecided::class, [SendPushes::class, 'reviewDecided']);
     }
 }

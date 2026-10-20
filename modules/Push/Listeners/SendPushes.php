@@ -13,6 +13,8 @@ use Modules\Shared\Events\FriendRequestChanged;
 use Modules\Shared\Events\PartyChanged;
 use Modules\Shared\Events\ReportResolved;
 use Modules\Shared\Events\RequestChanged;
+use Modules\Shared\Events\ReviewDecided;
+use Modules\Shared\Events\ReviewInviteDue;
 use Modules\Shared\Events\TripReminderDue;
 use Modules\Shared\Places\PlaceModerated;
 use Modules\Trips\Contracts\TripRequests;
@@ -121,6 +123,17 @@ final class SendPushes
         }
         $title = $event->status === 'live' ? 'place_live' : 'place_rejected';
         $this->sender->send([new Notice($event->createdBy, $title, ['place' => $event->name], data: ['type' => 'place', 'kind' => $event->kind, 'id' => $event->id])]);
+    }
+
+    public function reviewInvite(ReviewInviteDue $event): void
+    {
+        $this->sender->send([new Notice($event->userId, 'review_invite', ['place' => $event->placeName], body: 'review_invite_body', data: ['type' => 'trip_review', 'tripId' => $event->tripId])]);
+    }
+
+    public function reviewDecided(ReviewDecided $event): void
+    {
+        $title = $event->status === 'approved' ? 'review_live' : 'review_rejected';
+        $this->sender->send([new Notice($event->userId, $title, ['place' => $event->placeName], data: ['type' => 'review', 'tripId' => $event->tripId, 'status' => $event->status])]);
     }
 
     public function report(ReportResolved $event): void

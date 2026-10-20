@@ -2,7 +2,9 @@
 
 namespace Modules\Reviews;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
+use Modules\Reviews\Actions\SendInvites;
 use Modules\Reviews\Contracts\Ratings;
 use Modules\Reviews\Listeners\CountWent;
 use Modules\Reviews\Listeners\HideOnBan;
@@ -30,5 +32,9 @@ class ReviewsServiceProvider extends ModuleServiceProvider
         parent::boot();
         Event::listen(TripFinished::class, CountWent::class);
         Event::listen([UserBanned::class, UserUnbanned::class], HideOnBan::class);
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+            $schedule->call(fn () => app(SendInvites::class)())->everyFifteenMinutes()->name('reviews:invite')->withoutOverlapping(10);
+        });
     }
 }
