@@ -46,4 +46,20 @@ interface TripRequests
 
     /** The party ended: an open request is withdrawn. Does nothing to a finished one. */
     public function withdrawForParty(string $requestId): void;
+
+    /**
+     * Trips both people were scanned on (same request or two requests of one trip), newest start first.
+     * `others` = scanned people on the trip besides the two; `otherName` = first name of the lowest-id one.
+     *
+     * @return list<array{tripId: string, title: string, place: string, startsAt: string, cover: ?string, others: int, otherName: ?string}>
+     */
+    public function sharedTrips(string $a, string $b): array;
+
+    /**
+     * How many trips each of `$otherIds` shared with `$userId` (scanned both), in one query. Every id is a key.
+     *
+     * @param  list<string>  $otherIds
+     * @return array<string, int>
+     */
+    public function sharedTripCounts(string $userId, array $otherIds): array;
 }

@@ -2,6 +2,7 @@
 
 namespace Modules\Trips\Services;
 
+use Modules\Identity\Contracts\People;
 use Modules\Shared\Support\Iso;
 use Modules\Trips\Actions\RequestTransitions;
 use Modules\Trips\Contracts\TripRequests;
@@ -11,7 +12,7 @@ use Modules\Trips\Models\TripRequestMember;
 
 final class EloquentTripRequests implements TripRequests
 {
-    public function __construct(private readonly RequestTransitions $transitions) {}
+    public function __construct(private readonly RequestTransitions $transitions, private readonly People $people) {}
 
     public function context(array $requestIds): array
     {
@@ -57,8 +58,13 @@ final class EloquentTripRequests implements TripRequests
             'seats' => $trip->seats,
             'joined' => $trip->joinedCount(),
             'womenOnly' => $trip->women_only,
-            'place' => (string) ($trip->destination['name']['en'] ?? collect($trip->destination['name'] ?? [])->first() ?? $trip->title),
+            'place' => $this->placeName($trip),
         ];
+    }
+
+    private function placeName(Trip $trip): string
+    {
+        return (string) ($trip->destination['name']['en'] ?? collect($trip->destination['name'] ?? [])->first() ?? $trip->title);
     }
 
     public function requestsOfTrip(string $tripId, array $statuses): array
@@ -96,5 +102,60 @@ final class EloquentTripRequests implements TripRequests
     public function withdrawForParty(string $requestId): void
     {
         $this->transitions->withdrawForParty($requestId);
+    }
+
+    public function sharedTrips(string $a, string $b): array
+    {
+        $scanned = fn (string $user) => TripRequestMember::query()
+            ->join('trip_requests', 'trip_requests.id', '=', 'trip_request_members.request_id')
+            ->where('trip_request_members.user_id', $user)->whereNotNull('trip_request_members.scanned_at')
+            ->select('trip_requests.trip_id');
+        $trips = Trip::query()->whereIn('id', $scanned($a))->whereIn('id', $scanned($b))
+            ->orderByDesc('starts_at')->orderByDesc('id')->get();
+        if ($trips->isEmpty()) {
+            return [];
+        }
+
+        $people = TripRequestMember::query()
+            ->join('trip_requests', 'trip_requests.id', '=', 'trip_request_members.request_id')
+            ->whereIn('trip_requests.trip_id', $trips->pluck('id'))->whereNotNull('trip_request_members.scanned_at')
+            ->whereNotIn('trip_request_members.user_id', [$a, $b])
+            ->orderBy('trip_request_members.user_id')->get(['trip_requests.trip_id', 'trip_request_members.user_id'])
+            ->groupBy('trip_id')->map(fn ($rows) => $rows->pluck('user_id')->unique()->values());
+        $names = $this->people->publicProfiles($people->map(fn ($ids) => $ids->first())->unique()->values()->all());
+
+        return $trips->map(fn (Trip $t) => [
+            'tripId' => $t->id,
+            'title' => $t->title,
+            'place' => $this->placeName($t),
+            'startsAt' => Iso::format($t->starts_at),
+            'cover' => is_string($t->destination['cover'] ?? null) ? $t->destination['cover'] : null,
+            'others' => ($people[$t->id] ?? collect())->count(),
+            'otherName' => ($first = ($people[$t->id] ?? collect())->first()) === null ? null : ($names[$first]['firstName'] ?? null),
+        ])->values()->all();
+    }
+
+    public function sharedTripCounts(string $userId, array $otherIds): array
+    {
+        $counts = array_fill_keys($otherIds, 0);
+        if ($otherIds === []) {
+            return $counts;
+        }
+
+        $mine = TripRequestMember::query()
+            ->join('trip_requests', 'trip_requests.id', '=', 'trip_request_members.request_id')
+            ->where('trip_request_members.user_id', $userId)->whereNotNull('trip_request_members.scanned_at')
+            ->select('trip_requests.trip_id');
+        TripRequestMember::query()
+            ->join('trip_requests', 'trip_requests.id', '=', 'trip_request_members.request_id')
+            ->whereIn('trip_request_members.user_id', $otherIds)->whereNotNull('trip_request_members.scanned_at')
+            ->whereIn('trip_requests.trip_id', $mine)
+            ->selectRaw('trip_request_members.user_id as other, count(distinct trip_requests.trip_id) as shared')
+            ->groupBy('trip_request_members.user_id')->get()
+            ->each(function ($row) use (&$counts) {
+                $counts[(string) $row->other] = (int) $row->shared;
+            });
+
+        return $counts;
     }
 }

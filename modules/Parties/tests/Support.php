@@ -77,6 +77,16 @@ function fakeTripRequests(): object
         {
             $this->calls[] = ['withdrawForParty', [$requestId]];
         }
+
+        public function sharedTrips(string $a, string $b): array
+        {
+            return [];
+        }
+
+        public function sharedTripCounts(string $userId, array $otherIds): array
+        {
+            return array_fill_keys($otherIds, 0);
+        }
     };
     app()->instance(TripRequests::class, $fake);
 

@@ -15,6 +15,11 @@ final class FriendsController
         return new JsonResponse(['data' => $friends->listFor(PartiesController::userId($request))]);
     }
 
+    public function show(Request $request, string $userId, Friends $friends): JsonResponse
+    {
+        return new JsonResponse($friends->show(PartiesController::userId($request), strtolower($userId)));
+    }
+
     public function lookup(Request $request, LookupFriend $lookup): JsonResponse
     {
         $data = $request->validate(['contact' => ['required', 'string', 'max:120']]);

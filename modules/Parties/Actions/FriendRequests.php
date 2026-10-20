@@ -10,6 +10,7 @@ use Modules\Shared\Errors\ApiException;
 use Modules\Shared\Events\FriendRequestChanged;
 use Modules\Shared\Support\ContactHash;
 use Modules\Shared\Support\Iso;
+use Modules\Trips\Contracts\TripRequests;
 
 /** Asking someone to be friends. A decline is silent (the sender keeps seeing a waiting request); requests lapse after 30 days. */
 final class FriendRequests
@@ -18,6 +19,7 @@ final class FriendRequests
         private readonly People $people,
         private readonly LookupLimiter $limiter,
         private readonly Friends $friends,
+        private readonly TripRequests $trips,
     ) {}
 
     public function send(string $fromId, ?string $toId, ?string $contact): FriendRequest
@@ -125,9 +127,11 @@ final class FriendRequests
             $incoming->pluck('from_id')->merge($outgoing->pluck('to_id')->filter())->unique()->values()->all()
         );
 
+        $together = $this->trips->sharedTripCounts($userId, $incoming->pluck('from_id')->map(fn ($id) => (string) $id)->unique()->values()->all());
+
         return [
             'incoming' => $incoming->filter(fn ($r) => isset($people[$r->from_id]))->map(fn ($r) => [
-                'id' => $r->id, 'from' => $people[$r->from_id], 'tripsTogether' => 0, 'createdAt' => Iso::format($r->created_at),
+                'id' => $r->id, 'from' => $people[$r->from_id], 'tripsTogether' => $together[$r->from_id] ?? 0, 'createdAt' => Iso::format($r->created_at),
             ])->values()->all(),
             'outgoing' => $outgoing->map(fn ($r) => $this->outgoing($r, $r->to_id === null ? null : ($people[$r->to_id] ?? null)))->values()->all(),
         ];
