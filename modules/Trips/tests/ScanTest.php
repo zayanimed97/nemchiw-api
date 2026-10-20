@@ -1,23 +1,10 @@
 <?php
 
 use Modules\Identity\Models\User;
-use Modules\Trips\Models\TripRequest;
-use Modules\Trips\Support\JoinCode;
 use Modules\Trips\Tests\Factories\TripFactory;
 use Modules\Trips\Tests\Factories\TripRequestFactory;
 
 beforeEach(fn () => $this->travelTo('2026-10-10 10:00:00'));
-
-function codeFor(TripRequest $request, int $offsetWindows = 0): string
-{
-    return JoinCode::at(base64_decode($request->fresh()->code_secret), JoinCode::counter(now()->getTimestamp()) + $offsetWindows);
-}
-
-function scan($test, TripRequest $request, string $code, ?User $as = null)
-{
-    return $test->withToken(tokenFor($as ?? User::find($request->leader_id)))
-        ->postJson("/api/v1/requests/{$request->id}/scan", ['code' => $code]);
-}
 
 it('joins the trip with the organiser\'s current code', function () {
     $request = TripRequestFactory::new()->accepted()->create();
