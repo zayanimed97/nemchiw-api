@@ -83,6 +83,9 @@ final class FriendRequests
         DB::transaction(function () use ($userId, $id) {
             $request = $this->pendingFor($userId, $id);
             $request->update(['state' => FriendRequest::ACCEPTED, 'answered_at' => now()]);
+            // A leftover request the other way (e.g. one they declined earlier) is moot now: cancelled so it never lingers.
+            FriendRequest::query()->live()->where('from_id', $userId)->where('to_id', $request->from_id)
+                ->update(['state' => FriendRequest::CANCELLED, 'answered_at' => now()]);
             $this->friends->add($request->from_id, $userId, ['kind' => 'added']);
             event(new FriendRequestChanged($request->id, $request->from_id, $userId, 'accepted'));
         });
@@ -90,24 +93,32 @@ final class FriendRequests
 
     public function decline(string $userId, string $id): void
     {
-        $this->pendingFor($userId, $id)->update(['state' => FriendRequest::DECLINED, 'answered_at' => now()]);
+        $changed = FriendRequest::query()->live()->where('state', FriendRequest::PENDING)->where('to_id', $userId)->where('id', $id)
+            ->update(['state' => FriendRequest::DECLINED, 'answered_at' => now()]);
+        if ($changed === 0) {
+            throw new ApiException(ApiErrorCode::NotFound, 'Not found');
+        }
     }
 
     public function cancel(string $userId, string $id): void
     {
-        $request = FriendRequest::query()->live()->where('from_id', $userId)->find($id);
-        if ($request === null) {
+        $changed = FriendRequest::query()->live()->where('from_id', $userId)->where('id', $id)
+            ->update(['state' => FriendRequest::CANCELLED, 'answered_at' => now()]);
+        if ($changed === 0) {
             throw new ApiException(ApiErrorCode::NotFound, 'Not found');
         }
-        $request->update(['state' => FriendRequest::CANCELLED, 'answered_at' => now()]);
     }
 
     /** @return array{incoming: list<array<string, mixed>>, outgoing: list<array<string, mixed>>} */
     public function listFor(string $userId): array
     {
         $incoming = FriendRequest::query()->live()->where('state', FriendRequest::PENDING)->where('to_id', $userId)
+            ->whereNotExists(fn ($q) => $q->from('friendships')->where('user_id', $userId)->whereColumn('friend_id', 'friend_requests.from_id'))
             ->orderByDesc('created_at')->orderByDesc('id')->get();
         $outgoing = FriendRequest::query()->live()->where('from_id', $userId)
+            ->where(fn ($q) => $q->whereNull('to_id')->orWhereNotExists(
+                fn ($f) => $f->from('friendships')->where('user_id', $userId)->whereColumn('friend_id', 'friend_requests.to_id')
+            ))
             ->orderByDesc('created_at')->orderByDesc('id')->get();
 
         $people = $this->people->publicProfiles(

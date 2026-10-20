@@ -65,7 +65,7 @@ it('accepts the reverse request', function () {
     $b = User::factory()->create();
     $id = sendFriendRequest($this, $a, ['userId' => $b->id])->json('id');
 
-    sendFriendRequest($this, $b, ['userId' => $a->id])->assertCreated()->assertJsonPath('id', $id);
+    sendFriendRequest($this, $b, ['userId' => $a->id])->assertCreated()->assertJsonPath('id', $id)->assertJsonPath('to.id', $a->id);
 
     expect(FriendRequest::query()->count())->toBe(1)->and(FriendRequest::query()->first()->state)->toBe(FriendRequest::ACCEPTED);
     partyAs($this, $a)->getJson('/api/v1/me/friends')->assertJsonPath('data.0.person.id', $b->id);
@@ -146,4 +146,41 @@ it('needs exactly one of userId and contact', function () {
 
     sendFriendRequest($this, $a, [])->assertStatus(422);
     sendFriendRequest($this, $a, ['userId' => $b->id, 'contact' => '22345678'])->assertStatus(422);
+});
+
+it('hides a declined request once the pair become friends the other way', function () {
+    $a = User::factory()->create();
+    $b = User::factory()->create();
+    $old = sendFriendRequest($this, $a, ['userId' => $b->id])->json('id');
+    partyAs($this, $b)->postJson("/api/v1/friend-requests/{$old}/decline")->assertNoContent();
+
+    $new = sendFriendRequest($this, $b, ['userId' => $a->id])->assertCreated()->json('id');
+    expect($new)->not->toBe($old);
+    partyAs($this, $a)->postJson("/api/v1/friend-requests/{$new}/accept")->assertNoContent();
+
+    partyAs($this, $a)->getJson('/api/v1/me/friend-requests')->assertJsonPath('outgoing', [])->assertJsonPath('incoming', []);
+    partyAs($this, $b)->getJson('/api/v1/me/friend-requests')->assertJsonPath('outgoing', [])->assertJsonPath('incoming', []);
+    expect(FriendRequest::query()->find($old)->state)->toBe(FriendRequest::CANCELLED);
+});
+
+it('hides a pending request once the pair are friends by another route', function () {
+    $a = User::factory()->create();
+    $b = User::factory()->create();
+    sendFriendRequest($this, $a, ['userId' => $b->id])->assertCreated();
+
+    app(Friends::class)->add($a->id, $b->id, ['kind' => 'party']);
+
+    partyAs($this, $b)->getJson('/api/v1/me/friend-requests')->assertJsonPath('incoming', []);
+    partyAs($this, $a)->getJson('/api/v1/me/friend-requests')->assertJsonPath('outgoing', []);
+});
+
+it('does not overwrite an accepted request with a decline or cancel', function () {
+    $a = User::factory()->create();
+    $b = User::factory()->create();
+    $id = sendFriendRequest($this, $a, ['userId' => $b->id])->json('id');
+    partyAs($this, $b)->postJson("/api/v1/friend-requests/{$id}/accept")->assertNoContent();
+
+    partyAs($this, $b)->postJson("/api/v1/friend-requests/{$id}/decline")->assertNotFound();
+    partyAs($this, $a)->postJson("/api/v1/friend-requests/{$id}/cancel")->assertNotFound();
+    expect(FriendRequest::query()->find($id)->state)->toBe(FriendRequest::ACCEPTED);
 });

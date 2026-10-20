@@ -21,12 +21,14 @@ final class FriendRequestsController
             'userId' => ['required_without:contact', 'prohibits:contact', 'nullable', 'string', 'size:26'],
             'contact' => ['required_without:userId', 'prohibits:userId', 'nullable', 'string', 'max:254'],
         ]);
+        $me = PartiesController::userId($request);
         $sent = $requests->send(
-            PartiesController::userId($request),
+            $me,
             isset($data['userId']) ? strtolower($data['userId']) : null,
             $data['contact'] ?? null,
         );
-        $to = $sent->to_id === null ? null : ($people->publicProfiles([$sent->to_id])[$sent->to_id] ?? null);
+        $other = $sent->to_id === $me ? $sent->from_id : $sent->to_id; // after a reverse accept the request is theirs
+        $to = $other === null ? null : ($people->publicProfiles([$other])[$other] ?? null);
 
         return new JsonResponse($requests->outgoing($sent, $to), 201);
     }
