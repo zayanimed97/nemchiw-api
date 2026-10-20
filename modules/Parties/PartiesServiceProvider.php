@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Event;
 use Modules\Identity\Events\AccountDeleting;
 use Modules\Parties\Console\EndIdlePartiesCommand;
 use Modules\Parties\Contracts\PartyRoster;
+use Modules\Parties\Listeners\AttachFriendPlaceholders;
 use Modules\Parties\Listeners\AttachPlaceholders;
 use Modules\Parties\Listeners\FollowPartyRequest;
 use Modules\Parties\Listeners\LeaveOnAccountDeleting;
@@ -32,6 +33,7 @@ class PartiesServiceProvider extends ModuleServiceProvider
     {
         parent::boot();
         Event::listen(ContactConfirmed::class, AttachPlaceholders::class);
+        Event::listen(ContactConfirmed::class, AttachFriendPlaceholders::class);
         Event::listen(AccountDeleting::class, LeaveOnAccountDeleting::class);
         Event::listen(RequestChanged::class, [FollowPartyRequest::class, 'requestChanged']);
         Event::listen(TripFinished::class, [FollowPartyRequest::class, 'tripFinished']);
