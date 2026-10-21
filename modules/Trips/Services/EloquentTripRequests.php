@@ -222,4 +222,21 @@ final class EloquentTripRequests implements TripRequests
             ->where('trip_requests.status', RequestStatus::JOINED)
             ->whereNotNull('trip_request_members.scanned_at');
     }
+
+    public function scannedMembers(string $requestId): ?array
+    {
+        $request = TripRequest::query()->with('trip')->find($requestId);
+        if ($request === null) {
+            return null;
+        }
+
+        return [
+            'tripId' => $request->trip_id,
+            'organiserId' => $request->trip->organiser_id,
+            'priceTnd' => $request->trip->price_tnd === null ? null : (int) $request->trip->price_tnd,
+            'members' => TripRequestMember::query()->where('request_id', $requestId)->whereNotNull('scanned_at')->orderBy('id')->get()
+                ->map(fn (TripRequestMember $m) => ['userId' => $m->user_id, 'scannedAt' => Iso::format($m->scanned_at)])
+                ->values()->all(),
+        ];
+    }
 }

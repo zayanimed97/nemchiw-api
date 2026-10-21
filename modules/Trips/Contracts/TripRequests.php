@@ -82,4 +82,11 @@ interface TripRequests
 
     /** Scanned members of finished trips to this place. */
     public function wentTo(string $kind, string $placeId): int;
+
+    /**
+     * A request's scanned members (leader included) with the trip's price, for billing. Null when unknown.
+     *
+     * @return array{tripId: string, organiserId: string, priceTnd: ?int, members: list<array{userId: string, scannedAt: string}>}|null
+     */
+    public function scannedMembers(string $requestId): ?array;
 }
