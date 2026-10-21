@@ -137,3 +137,11 @@ Before relying on a package's API, confirm its installed version:
 - `modules/Parties`: parties (groups that join one trip together), invitations and their
   placeholders (keyed by `PARTIES_CONTACT_KEY`), friends (`me/friends`), and the daily
   `parties:end-idle` command. Config in `modules/Parties/config.php`.
+- `modules/Billing`: organiser billing. One `billing_lines` row per scanned person (written on
+  `RequestChanged('scanned')` at the price and rate of that moment), monthly invoices and the
+  reminder (hourly `billing:tick`), receipts and payments (`me/billing`), and
+  `Contracts\BillingStanding`, which Trips reads to keep overdue organisers out of `GET /trips`
+  and refuse new requests (`trip_not_open`). The fee rate, RIB and holder name are edited in the
+  admin (Filament "Billing"), not in config. Receipts live on `media.receipts_disk` (private).
+  When running the suite here, use `env -u AI_AGENT -u CLAUDECODE php artisan test --compact`:
+  in agent mode a fatal error in a test file prints nothing.
