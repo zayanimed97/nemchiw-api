@@ -20,6 +20,16 @@ final class WriteLines
         if ($event->change !== 'scanned') {
             return;
         }
+        // The scan is committed: a billing failure is reported, never the camper's error.
+        try {
+            $this->write($event);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    private function write(RequestChanged $event): void
+    {
         $scan = $this->requests->scannedMembers($event->requestId);
         if ($scan === null || $scan['priceTnd'] === null) {
             return;

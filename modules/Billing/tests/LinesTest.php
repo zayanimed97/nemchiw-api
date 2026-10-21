@@ -1,5 +1,8 @@
 <?php
 
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Schema;
 use Modules\Billing\Models\BillingLine;
 use Modules\Billing\Services\Settings;
 use Modules\Shared\Events\RequestChanged;
@@ -68,4 +71,14 @@ it('files a scan at 00:30 Tunis on the 1st under the new month', function () {
     scannedSolo(['price_tnd' => 60]);
 
     expect(BillingLine::query()->sole()->month)->toBe('2026-04');
+});
+
+it('never fails the scan when a line cannot be written', function () {
+    Exceptions::fake();
+    Schema::drop('billing_settings');
+    $request = TripRequestFactory::new()->forTrip(TripFactory::new()->create(['price_tnd' => 60]))->accepted()->create();
+
+    scan($this, $request, codeFor($request))->assertOk();
+
+    Exceptions::assertReported(QueryException::class);
 });

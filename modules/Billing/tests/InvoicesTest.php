@@ -103,3 +103,12 @@ it('does not remind when a payment waits', function () {
 
     expect(app(Tick::class)()['reminded'])->toBe(0);
 });
+
+it('gives a late invoice at least a week to pay', function () {
+    linesFor($this->organiser, '2026-03', 2);
+    $this->travelTo('2026-04-09 08:00:00'); // the scheduler was down since the 1st
+
+    app(Tick::class)();
+
+    expect(Invoice::query()->sole()->due_at->utc()->format('Y-m-d H:i'))->toBe('2026-04-15 23:00'); // 16 April 00:00 Tunis
+});

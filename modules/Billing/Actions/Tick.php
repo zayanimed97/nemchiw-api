@@ -51,7 +51,8 @@ final class Tick
                     'total_millimes' => (int) $lines->sum('fee_millimes'),
                     'status' => Invoice::OPEN,
                     'reference' => Reference::make($group->month),
-                    'due_at' => Months::dueAt($current),
+                    // The 8th, or a full week when issued late (the scheduler was down).
+                    'due_at' => max(Months::dueAt($current), CarbonImmutable::now(Months::TZ)->startOfDay()->addDays(7)->utc()),
                 ]);
                 BillingLine::query()->whereKey($lines->modelKeys())->update(['invoice_id' => $invoice->id]);
                 event(new InvoiceIssued($invoice->organiser_id, $invoice->id, $invoice->month, $invoice->total_millimes,
