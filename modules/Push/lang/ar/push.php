@@ -40,4 +40,13 @@ return [
     'review_live' => 'التقييم متاعك على :place تنشر',
     'review_rejected' => 'التقييم متاعك على :place ما تنشرش. شوف علاش.',
     'notice' => 'ميساج من فريق نمشيو',
+    'invoice_issued' => 'الحساب متاع :month: :amount دينار',
+    'invoice_issued_body' => 'خلّص قبل :due. اضغط باش تخلّص.',
+    'invoice_reminder' => 'باقي يومين باش تخلّص :amount دينار',
+    'invoice_reminder_body' => 'خلّص قبل :due باش الخرجات متاعك يقعدو يبانو.',
+    'payment_accepted' => 'الخلاص وصل. يعيشك.',
+    'payment_accepted_body' => ':month تخلّص.',
+    'payment_rejected' => 'ما نجّمناش نأكّدو الخلاص متاعك',
+    'payment_rejected_body' => 'شوف علاش وابعث وصل جديد.',
+    'months' => ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
 ];

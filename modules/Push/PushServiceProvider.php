@@ -7,8 +7,11 @@ use Modules\Chat\Events\MessagePosted;
 use Modules\Push\Listeners\SendPushes;
 use Modules\Shared\Events\ApplicationDecided;
 use Modules\Shared\Events\FriendRequestChanged;
+use Modules\Shared\Events\InvoiceIssued;
+use Modules\Shared\Events\InvoiceReminderDue;
 use Modules\Shared\Events\NoticeIssued;
 use Modules\Shared\Events\PartyChanged;
+use Modules\Shared\Events\PaymentDecided;
 use Modules\Shared\Events\ReportResolved;
 use Modules\Shared\Events\RequestChanged;
 use Modules\Shared\Events\ReviewDecided;
@@ -39,5 +42,7 @@ class PushServiceProvider extends ModuleServiceProvider
         Event::listen(ReviewInviteDue::class, [SendPushes::class, 'reviewInvite']);
         Event::listen(ReviewDecided::class, [SendPushes::class, 'reviewDecided']);
         Event::listen(NoticeIssued::class, [SendPushes::class, 'notice']);
+        Event::listen([InvoiceIssued::class, InvoiceReminderDue::class], [SendPushes::class, 'invoice']);
+        Event::listen(PaymentDecided::class, [SendPushes::class, 'paymentDecided']);
     }
 }

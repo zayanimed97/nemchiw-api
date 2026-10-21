@@ -40,4 +40,13 @@ return [
     'review_live' => 'Ton avis sur :place est en ligne',
     'review_rejected' => 'Ton avis sur :place n\'a pas été publié. Voir pourquoi.',
     'notice' => 'Un message de l\'équipe Nemchiw',
+    'invoice_issued' => 'Ton solde de :month : :amount TND',
+    'invoice_issued_body' => 'À régler avant le :due. Touche pour payer.',
+    'invoice_reminder' => 'Plus que 2 jours pour payer :amount TND',
+    'invoice_reminder_body' => 'Paie avant le :due pour que tes sorties restent visibles.',
+    'payment_accepted' => 'Paiement reçu. Merci.',
+    'payment_accepted_body' => ':month est réglé.',
+    'payment_rejected' => "Nous n'avons pas pu confirmer ton paiement",
+    'payment_rejected_body' => 'Regarde pourquoi et envoie un nouveau reçu.',
+    'months' => ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
 ];

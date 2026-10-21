@@ -10,8 +10,11 @@ use Modules\Push\Services\Notice;
 use Modules\Push\Services\PushSender;
 use Modules\Shared\Events\ApplicationDecided;
 use Modules\Shared\Events\FriendRequestChanged;
+use Modules\Shared\Events\InvoiceIssued;
+use Modules\Shared\Events\InvoiceReminderDue;
 use Modules\Shared\Events\NoticeIssued;
 use Modules\Shared\Events\PartyChanged;
+use Modules\Shared\Events\PaymentDecided;
 use Modules\Shared\Events\ReportResolved;
 use Modules\Shared\Events\RequestChanged;
 use Modules\Shared\Events\ReviewDecided;
@@ -135,6 +138,53 @@ final class SendPushes
     {
         $title = $event->status === 'approved' ? 'review_live' : 'review_rejected';
         $this->sender->send([new Notice($event->userId, $title, ['place' => $event->placeName], data: ['type' => 'review', 'tripId' => $event->tripId, 'status' => $event->status])]);
+    }
+
+    /** The bill on the 1st, and the reminder two days before it is due. Both open Pay now. */
+    public function invoice(InvoiceIssued|InvoiceReminderDue $event): void
+    {
+        $key = $event instanceof InvoiceIssued ? 'invoice_issued' : 'invoice_reminder';
+        $this->sender->send([new Notice($event->organiserId, $key, [
+            'month' => $this->months([$event->month]),
+            'amount' => $event->amount,
+            'due' => $this->day($event->dueAt),
+        ], body: "{$key}_body", data: ['type' => 'billing'])]);
+    }
+
+    public function paymentDecided(PaymentDecided $event): void
+    {
+        $key = $event->status === 'accepted' ? 'payment_accepted' : 'payment_rejected';
+        $this->sender->send([new Notice($event->organiserId, $key, ['month' => $this->months($event->months)], body: "{$key}_body", data: ['type' => 'billing'])]);
+    }
+
+    /**
+     * Month names in each push language, joined with " + ": ["2026-02", "2026-03"] -> "February + March".
+     *
+     * @param  list<string>  $months
+     * @return array<string, string>
+     */
+    private function months(array $months): array
+    {
+        $names = [];
+        foreach (['ar', 'fr', 'en'] as $locale) {
+            $list = (array) __('push::push.months', [], $locale);
+            $names[$locale] = implode(' + ', array_map(fn (string $m) => (string) ($list[(int) substr($m, 5, 2) - 1] ?? $m), $months));
+        }
+
+        return $names;
+    }
+
+    /** "8 April" in each push language, on the Tunis calendar. @return array<string, string> */
+    private function day(string $iso): array
+    {
+        $at = CarbonImmutable::parse($iso)->setTimezone('Africa/Tunis');
+        $names = [];
+        foreach (['ar', 'fr', 'en'] as $locale) {
+            $list = (array) __('push::push.months', [], $locale);
+            $names[$locale] = $at->day.' '.($list[$at->month - 1] ?? '');
+        }
+
+        return $names;
     }
 
     public function notice(NoticeIssued $event): void

@@ -40,4 +40,13 @@ return [
     'review_live' => 'Your review of :place is live',
     'review_rejected' => "Your review of :place wasn't published. See why.",
     'notice' => 'A message from the Nemchiw team',
+    'invoice_issued' => 'Your :month balance: :amount TND',
+    'invoice_issued_body' => 'Due by :due. Tap to pay.',
+    'invoice_reminder' => '2 days left to pay :amount TND',
+    'invoice_reminder_body' => 'Pay by :due to keep your trips listed.',
+    'payment_accepted' => 'Payment received. Thank you.',
+    'payment_accepted_body' => ':month is settled.',
+    'payment_rejected' => "We couldn't confirm your payment",
+    'payment_rejected_body' => 'See why and send a new receipt.',
+    'months' => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
 ];
