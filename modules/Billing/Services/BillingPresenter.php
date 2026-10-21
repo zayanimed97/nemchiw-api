@@ -81,6 +81,8 @@ final class BillingPresenter
             'month' => $i->month,
             'campers' => $i->campers,
             'totalMillimes' => $i->total_millimes,
+            // What the organiser took in cash for these campers (price × campers).
+            'collectedMillimes' => (int) $i->lines()->whereNull('voided_at')->sum('price_tnd') * 1000,
             'status' => $i->status,
             'dueAt' => Iso::format($i->due_at),
             'paidAt' => $i->paid_at === null ? null : Iso::format($i->paid_at),

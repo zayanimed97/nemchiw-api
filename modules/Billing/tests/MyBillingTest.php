@@ -31,7 +31,7 @@ it('is due with an open invoice before the 8th', function () {
         ->and($body['balanceMillimes'])->toBe(75000)
         ->and($body['dueAt'])->toBe('2026-04-07T23:00:00.000Z')
         ->and($body['openInvoices'][0])->toBe([
-            'id' => $invoice->id, 'month' => '2026-03', 'campers' => 15, 'totalMillimes' => 75000, 'status' => 'open',
+            'id' => $invoice->id, 'month' => '2026-03', 'campers' => 15, 'totalMillimes' => 75000, 'collectedMillimes' => 0, 'status' => 'open',
             'dueAt' => '2026-04-07T23:00:00.000Z', 'paidAt' => null, 'reference' => $invoice->reference,
         ]);
 });
@@ -106,6 +106,7 @@ it('groups invoice lines by trip', function () {
     $body = $this->withToken(tokenFor($this->organiser))->getJson("/api/v1/me/billing/invoices/{$invoice->id}")->assertOk()->json();
 
     expect($body['invoice']['totalMillimes'])->toBe(75000)
+        ->and($body['invoice']['collectedMillimes'])->toBe(750000)
         ->and(collect($body['trips'])->map(fn ($t) => [$t['title'], $t['campers'], $t['feeMillimes']])->sortBy(0)->values()->all())
         ->toBe([['El Haouaria cliffs', 6, 4500], ['Zaghouan aqueduct hike', 8, 6000]]);
 });
