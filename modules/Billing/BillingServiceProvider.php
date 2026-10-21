@@ -2,7 +2,9 @@
 
 namespace Modules\Billing;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
+use Modules\Billing\Actions\Tick;
 use Modules\Billing\Listeners\WriteLines;
 use Modules\Shared\Events\RequestChanged;
 use Modules\Shared\Providers\ModuleServiceProvider;
@@ -18,5 +20,9 @@ class BillingServiceProvider extends ModuleServiceProvider
     {
         parent::boot();
         Event::listen(RequestChanged::class, WriteLines::class);
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+            $schedule->call(fn () => app(Tick::class)())->hourly()->name('billing:tick')->withoutOverlapping(10);
+        });
     }
 }
