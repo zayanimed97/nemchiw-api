@@ -5,6 +5,7 @@ namespace Modules\Admin;
 use Illuminate\Support\Facades\Route;
 use Modules\Admin\Console\CreateAdminCommand;
 use Modules\Admin\Http\OrganiserDocumentController;
+use Modules\Admin\Http\ReceiptController;
 use Modules\Admin\Http\ReviewPhotoController;
 use Modules\Admin\Observers\RecordAdminAction;
 use Modules\Admin\Places\EloquentPlaceDirectory;
@@ -40,6 +41,10 @@ class AdminServiceProvider extends ModuleServiceProvider
             ->get('admin/review-photos/{hash}/{size}', ReviewPhotoController::class)
             ->where(['hash' => '[0-9a-f]{32}', 'size' => '480|1280'])
             ->name('admin.review-photo');
+        Route::middleware(['web', 'auth:admin'])
+            ->get('admin/receipts/{payment}', ReceiptController::class)
+            ->where('payment', '[0-9A-Za-z]{26}')
+            ->name('admin.receipt');
         $this->loadViewsFrom($this->modulePath('resources/views'), 'admin');
 
         if ($this->app->runningInConsole()) {
