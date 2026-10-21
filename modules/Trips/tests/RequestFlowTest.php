@@ -133,3 +133,20 @@ it('lets only the organiser cancel a trip, once', function () {
     $this->withToken(tokenFor(User::find($trip->organiser_id)))->postJson("/api/v1/trips/{$trip->id}/cancel")
         ->assertStatus(409)->assertJsonPath('code', 'trip_not_open');
 });
+
+it('refuses new requests to an overdue organiser', function () {
+    $trip = TripFactory::new()->create();
+    openInvoice($trip->organiser_id, '2026-09', 75000, now()->subDay()->format('Y-m-d H:i:s.v'));
+
+    $this->withToken(tokenFor(tripReady()))->postJson("/api/v1/trips/{$trip->id}/requests")
+        ->assertStatus(409)->assertJsonPath('code', 'trip_not_open');
+});
+
+it('still accepts and scans existing requests when overdue', function () {
+    $trip = TripFactory::new()->create();
+    $request = TripRequestFactory::new()->forTrip($trip)->create();
+    openInvoice($trip->organiser_id, '2026-09', 75000, now()->subDay()->format('Y-m-d H:i:s.v'));
+
+    acceptAsOrganiser($this, $request);
+    scan($this, $request, codeFor($request))->assertOk()->assertJsonPath('myRequest.status', 'joined');
+});

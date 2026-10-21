@@ -5,6 +5,7 @@ namespace Modules\Trips\Actions;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Modules\Billing\Contracts\BillingStanding;
 use Modules\Identity\Contracts\People;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Parties\Contracts\PartyRoster;
@@ -23,12 +24,12 @@ use Modules\Trips\Support\TripStatus;
  */
 final class RequestTransitions
 {
-    public function __construct(private readonly People $people, private readonly OrganiserRecords $records) {}
+    public function __construct(private readonly People $people, private readonly OrganiserRecords $records, private readonly BillingStanding $standing) {}
 
     public function ask(Trip $trip, string $userId, ?string $note): TripRequest
     {
         return $this->locked($trip, function (Trip $trip) use ($userId, $note) {
-            $this->assertOpen($trip);
+            $this->assertTakingRequests($trip);
             if ($trip->organiser_id === $userId) {
                 throw new ApiException(ApiErrorCode::OwnTrip, 'You organise this trip');
             }
@@ -63,7 +64,7 @@ final class RequestTransitions
             $roster = app(PartyRoster::class)->forAsk($partyId, $leaderId, $trip->id); // lazy: Parties depends on Trips
 
             return $this->locked($trip, function (Trip $trip) use ($roster, $leaderId, $partyId, $note) {
-                $this->assertOpen($trip);
+                $this->assertTakingRequests($trip);
                 $memberIds = $roster['memberIds'];
                 $taken = $this->blockingRequests($trip->id, $memberIds)->exists();
                 if ($roster['blockers'] !== [] || $taken || in_array($trip->organiser_id, $memberIds, true)) {
@@ -206,6 +207,15 @@ final class RequestTransitions
         return TripRequest::query()->where('trip_id', $tripId)
             ->whereIn('id', TripRequestMember::query()->whereIn('user_id', $userIds)->select('request_id'))
             ->whereNotIn('status', RequestStatus::MAY_REQUEST_AGAIN);
+    }
+
+    /** Open, and its organiser isn't overdue (the refusal says nothing about billing). */
+    private function assertTakingRequests(Trip $trip): void
+    {
+        $this->assertOpen($trip);
+        if ($this->standing->isOverdue($trip->organiser_id)) {
+            throw new ApiException(ApiErrorCode::TripNotOpen, 'This trip is not taking requests');
+        }
     }
 
     public function assertOpen(Trip $trip): void

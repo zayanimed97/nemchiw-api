@@ -308,3 +308,10 @@ it('after the organiser cancels, readiness and the ask agree: already_requested'
         ->toBe([$leader->id => 'already_requested', $members[0]->id => 'already_requested']);
     askAsParty($this, $leader, $party, $trip)->assertStatus(409)->assertJsonPath('code', 'party_not_ready');
 });
+
+it('refuses a party ask to an overdue organiser', function () {
+    [$leader, $party, , $trip] = readyPartyOf($this, 2);
+    openInvoice($trip->organiser_id, '2026-09', 75000, now()->subDay()->format('Y-m-d H:i:s.v'));
+
+    askAsParty($this, $leader, $party, $trip)->assertStatus(409)->assertJsonPath('code', 'trip_not_open');
+});

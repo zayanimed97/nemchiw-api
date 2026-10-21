@@ -5,7 +5,9 @@ namespace Modules\Billing;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Modules\Billing\Actions\Tick;
+use Modules\Billing\Contracts\BillingStanding;
 use Modules\Billing\Listeners\WriteLines;
+use Modules\Billing\Services\EloquentStanding;
 use Modules\Shared\Events\RequestChanged;
 use Modules\Shared\Providers\ModuleServiceProvider;
 
@@ -14,6 +16,12 @@ class BillingServiceProvider extends ModuleServiceProvider
     protected function module(): string
     {
         return 'Billing';
+    }
+
+    public function register(): void
+    {
+        parent::register();
+        $this->app->singleton(BillingStanding::class, EloquentStanding::class);
     }
 
     public function boot(): void

@@ -103,6 +103,11 @@ function fakeTripRequests(): object
         {
             return 0;
         }
+
+        public function scannedMembers(string $requestId): ?array
+        {
+            return null;
+        }
     };
     app()->instance(TripRequests::class, $fake);
 
