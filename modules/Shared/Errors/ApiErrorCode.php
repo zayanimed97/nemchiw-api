@@ -41,6 +41,7 @@ enum ApiErrorCode: string
     case Banned = 'banned';
     case ReviewClosed = 'review_closed';
     case ReviewRemoved = 'review_removed';
+    case NothingOwed = 'nothing_owed';
 
     public function status(): int
     {
@@ -55,7 +56,7 @@ enum ApiErrorCode: string
             self::Forbidden, self::Banned, self::NotLeader, self::NotCertified, self::WomenOnlyRequired => 403,
             self::NotTripReady, self::ReviewClosed, self::OwnTrip, self::SelfFriend, self::MessageTooLong, self::PhotoInvalid => 422,
             self::AlreadyRequested, self::TripLocked, self::TripNotOpen, self::TripFull, self::NotAccepted, self::ConversationClosed,
-            self::AlreadyInParty, self::PartyFull, self::PartyLocked, self::PartyNotReady, self::AlreadyFriends, self::ReviewRemoved => 409,
+            self::AlreadyInParty, self::PartyFull, self::PartyLocked, self::PartyNotReady, self::AlreadyFriends, self::ReviewRemoved, self::NothingOwed => 409,
         };
     }
 }
