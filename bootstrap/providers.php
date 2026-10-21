@@ -3,6 +3,7 @@
 use App\Providers\AppServiceProvider;
 use Modules\Admin\AdminServiceProvider;
 use Modules\Admin\Filament\AdminPanelProvider;
+use Modules\Billing\BillingServiceProvider;
 use Modules\Centres\CentresServiceProvider;
 use Modules\Chat\ChatServiceProvider;
 use Modules\Identity\IdentityServiceProvider;
@@ -34,6 +35,7 @@ return [
     TripsServiceProvider::class,
     PartiesServiceProvider::class,
     ReviewsServiceProvider::class,
+    BillingServiceProvider::class,
     ReportsServiceProvider::class,
     ChatServiceProvider::class,
     PushServiceProvider::class,
