@@ -5,6 +5,8 @@ namespace Modules\Billing\Services;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Modules\Billing\Contracts\BillingStanding;
+use Modules\Bookings\Contracts\Stays;
+use Modules\Centres\Contracts\CentreManagers;
 use Modules\Billing\Models\BillingLine;
 use Modules\Billing\Models\Invoice;
 use Modules\Billing\Models\Payment;
@@ -19,6 +21,8 @@ final class BillingPresenter
         private readonly BillingStanding $standing,
         private readonly Settings $settings,
         private readonly TripRequests $trips,
+        private readonly CentreManagers $centres,
+        private readonly Stays $stays,
     ) {}
 
     /** @return array<string, mixed> */
@@ -37,6 +41,8 @@ final class BillingPresenter
         $current = Months::of(now());
 
         return [
+            // A centre manager is billed exactly like an organiser; the app words lines as stays.
+            'kind' => $this->centres->isManager($organiserId) ? 'centre' : 'organiser',
             'status' => $status,
             'balanceMillimes' => (int) $open->sum('total_millimes'),
             'dueAt' => $open->isEmpty() ? null : Iso::format($open->min('due_at')),
@@ -55,9 +61,22 @@ final class BillingPresenter
     /** @return array{invoice: array<string, mixed>, trips: list<array<string, mixed>>} */
     public function detail(Invoice $invoice): array
     {
-        $groups = $invoice->lines()->whereNull('voided_at')->get()->groupBy(fn (BillingLine $l) => $l->trip_id.'|'.$l->fee_millimes);
+        $groups = $invoice->lines()->whereNull('voided_at')->get()->groupBy(fn (BillingLine $l) => ($l->trip_id ?? $l->booking_id).'|'.$l->fee_millimes);
         $trips = $groups->map(function (Collection $lines) {
             $first = $lines->first();
+            if ($first->booking_id !== null) {
+                $stay = $this->stays->billingLabel($first->booking_id);
+
+                return [
+                    'tripId' => null,
+                    'bookingId' => $first->booking_id,
+                    'title' => $stay['title'] ?? '',
+                    'startsAt' => $stay['startsAt'] ?? null,
+                    'endsAt' => $stay['endsAt'] ?? null,
+                    'campers' => $lines->count(),
+                    'feeMillimes' => $first->fee_millimes,
+                ];
+            }
             $trip = $this->trips->trip($first->trip_id);
 
             return [

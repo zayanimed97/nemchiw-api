@@ -31,4 +31,14 @@ interface Stays
      * @return array{centreName: string, startsAt: string, leaderId: string, memberIds: list<string>, checkOut: string}|null
      */
     public function conversationContext(string $bookingId): ?array;
+
+    /**
+     * A scanned stay as billing needs it: who owns the centre now, the accepted total, when.
+     *
+     * @return array{centreId: string, ownerId: ?string, leaderId: string, totalTnd: int, scannedAt: string}|null
+     */
+    public function scanned(string $bookingId): ?array;
+
+    /** How an invoice names a stay: the booker, the group, the dates. @return array{title: string, startsAt: string, endsAt: string}|null */
+    public function billingLabel(string $bookingId): ?array;
 }

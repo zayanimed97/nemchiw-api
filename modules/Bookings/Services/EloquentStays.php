@@ -8,6 +8,7 @@ use Modules\Bookings\Models\Booking;
 use Modules\Bookings\Models\BookingMember;
 use Modules\Bookings\Support\BookingStatus;
 use Modules\Centres\Contracts\CentreListing;
+use Modules\Centres\Contracts\CentreManagers;
 use Modules\Identity\Contracts\People;
 use Modules\Trips\Contracts\TripRequests;
 
@@ -112,6 +113,38 @@ final class EloquentStays implements Stays
             'leaderId' => $booking->leader_id,
             'memberIds' => $booking->members->pluck('user_id')->all(),
             'checkOut' => $booking->check_in->addDays($booking->nights)->format('Y-m-d'),
+        ];
+    }
+
+    public function scanned(string $bookingId): ?array
+    {
+        $booking = Booking::query()->with('members')->find($bookingId);
+        $at = $booking?->members->pluck('scanned_at')->filter()->min();
+        if ($booking === null || $at === null) {
+            return null;
+        }
+
+        return [
+            'centreId' => $booking->centre_id,
+            'ownerId' => app(CentreManagers::class)->ownerOf($booking->centre_id),
+            'leaderId' => $booking->leader_id,
+            'totalTnd' => (int) $booking->total_tnd,
+            'scannedAt' => $at->toIso8601String(),
+        ];
+    }
+
+    public function billingLabel(string $bookingId): ?array
+    {
+        $booking = Booking::query()->find($bookingId);
+        if ($booking === null) {
+            return null;
+        }
+        $name = $this->people->publicProfiles([$booking->leader_id])[$booking->leader_id]['firstName'] ?? '';
+
+        return [
+            'title' => trim("{$name} · {$booking->people}", ' ·'),
+            'startsAt' => $booking->check_in->format('Y-m-d'),
+            'endsAt' => $booking->check_in->addDays($booking->nights)->format('Y-m-d'),
         ];
     }
 }
