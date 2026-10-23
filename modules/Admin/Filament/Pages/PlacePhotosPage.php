@@ -43,7 +43,7 @@ abstract class PlacePhotosPage extends Page
         return [
             Action::make('upload')
                 ->label('Add photo')
-                ->disabled(fn () => count($this->photos()) >= PlacePhotos::MAX)
+                ->disabled(fn () => count($this->photos()) >= ($this->kind() === \Modules\Shared\Places\PlaceKind::CENTRE ? PlacePhotos::MAX_CENTRE : PlacePhotos::MAX))
                 ->schema([FileUpload::make('photo')->image()->required()->maxSize(10240)->disk('local')->directory('admin-uploads')])
                 ->action(function (array $data) {
                     $bytes = (string) Storage::disk('local')->get($data['photo']);

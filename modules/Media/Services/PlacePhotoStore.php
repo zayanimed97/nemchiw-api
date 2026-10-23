@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use Modules\Media\Contracts\PlacePhotos;
 use Modules\Media\Events\PlacePhotosChanged;
 use Modules\Media\Images\Reencoder;
+use Modules\Shared\Places\PlaceKind;
 use Modules\Media\Models\PlacePhoto;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
@@ -49,8 +50,9 @@ final class PlacePhotoStore implements PlacePhotos
                 if ($rows->contains('hash', $hash)) {
                     return;
                 }
-                if ($rows->count() >= self::MAX) {
-                    throw new ApiException(ApiErrorCode::Validation, 'A place has at most '.self::MAX.' photos');
+                $max = $kind === PlaceKind::CENTRE ? self::MAX_CENTRE : self::MAX;
+                if ($rows->count() >= $max) {
+                    throw new ApiException(ApiErrorCode::Validation, 'A place has at most '.$max.' photos');
                 }
                 PlacePhoto::query()->create([
                     'kind' => $kind,

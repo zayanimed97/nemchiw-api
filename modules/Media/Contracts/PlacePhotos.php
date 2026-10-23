@@ -7,6 +7,9 @@ interface PlacePhotos
 {
     public const MAX = 6;
 
+    /** Centres read like listings, so they get more. */
+    public const MAX_CENTRE = 12;
+
     /** @param list<string> $placeIds @return array<string, list<string>> place id → hashes, cover first */
     public function hashesFor(string $kind, array $placeIds): array;
 

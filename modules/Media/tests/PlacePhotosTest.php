@@ -47,11 +47,11 @@ it('ignores the same image added twice to one place', function () {
 
 it('refuses a seventh photo and leaves no file behind', function () {
     foreach (range(1, 6) as $i) {
-        $this->photos->add('centre', 'ain-soltane', Images::jpeg(400 + $i, 300));
+        $this->photos->add('trail', 'zaghouan', Images::jpeg(400 + $i, 300));
     }
     $before = Storage::disk('place_photos')->allFiles();
 
-    expect(fn () => $this->photos->add('centre', 'ain-soltane', Images::jpeg(999, 300)))->toThrow(ApiException::class);
+    expect(fn () => $this->photos->add('trail', 'zaghouan', Images::jpeg(999, 300)))->toThrow(ApiException::class);
     expect(Storage::disk('place_photos')->allFiles())->toEqualCanonicalizing($before);
 });
 
