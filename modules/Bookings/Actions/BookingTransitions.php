@@ -5,6 +5,7 @@ namespace Modules\Bookings\Actions;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\DB;
+use Modules\Bookings\Contracts\Stays;
 use Modules\Bookings\Models\Booking;
 use Modules\Bookings\Models\BookingMember;
 use Modules\Bookings\Support\BookingStatus;
@@ -45,6 +46,9 @@ final class BookingTransitions
             $now = CarbonImmutable::now(self::TZ);
             if ($input['checkIn'] === $now->format('Y-m-d') && $now->hour >= (int) config('bookings.today_closes_hour')) {
                 throw new ApiException(ApiErrorCode::TooLateForToday, 'Tonight closed to requests at 13:00');
+            }
+            if ($partyId !== null && app(Stays::class)->partyBusy($partyId)) {
+                throw new ApiException(ApiErrorCode::PartyBusy, 'The party already has a centre booking open');
             }
             if ($this->overlapping($centreId, [$userId, ...$memberIds], $input['checkIn'], $input['nights'])) {
                 throw new ApiException(ApiErrorCode::AlreadyBooked, 'You already asked this centre for these nights');
@@ -113,7 +117,7 @@ final class BookingTransitions
                 'status' => BookingStatus::ACCEPTED, 'accepted_at' => now(), 'after_changes' => $changed,
                 'total_tnd' => self::total($booking), 'code_secret' => base64_encode(random_bytes(32)),
             ])->save();
-            $this->announce($booking, 'accepted', 'centre');
+            $this->announce($booking, 'accepted', 'centre', $changed ? 'changes' : null);
         });
     }
 

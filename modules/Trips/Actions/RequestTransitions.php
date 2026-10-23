@@ -2,6 +2,7 @@
 
 namespace Modules\Trips\Actions;
 
+use Modules\Bookings\Contracts\Stays;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +62,9 @@ final class RequestTransitions
     public function askAsParty(Trip $trip, string $leaderId, string $partyId, ?string $note): TripRequest
     {
         return DB::transaction(function () use ($trip, $leaderId, $partyId, $note) {
+            if (app(Stays::class)->partyBusy($partyId)) {
+                throw new ApiException(ApiErrorCode::PartyBusy, 'The party has a centre booking open');
+            }
             $roster = app(PartyRoster::class)->forAsk($partyId, $leaderId, $trip->id); // lazy: Parties depends on Trips
 
             return $this->locked($trip, function (Trip $trip) use ($roster, $leaderId, $partyId, $note) {

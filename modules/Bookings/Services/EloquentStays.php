@@ -7,6 +7,7 @@ use Modules\Bookings\Contracts\Stays;
 use Modules\Bookings\Models\Booking;
 use Modules\Bookings\Models\BookingMember;
 use Modules\Bookings\Support\BookingStatus;
+use Modules\Centres\Contracts\CentreListing;
 use Modules\Identity\Contracts\People;
 use Modules\Trips\Contracts\TripRequests;
 
@@ -89,5 +90,28 @@ final class EloquentStays implements Stays
         $until = $b->check_in->addDays($b->nights + (int) config('bookings.details_days'))->format('Y-m-d');
 
         return $scanned && $until > CarbonImmutable::now('Africa/Tunis')->format('Y-m-d');
+    }
+
+    public function partyBusy(string $partyId): bool
+    {
+        return Booking::query()->where('party_id', $partyId)->whereIn('status', BookingStatus::OPEN)->exists();
+    }
+
+    public function conversationContext(string $bookingId): ?array
+    {
+        $booking = Booking::query()->with('members')->find($bookingId);
+        if ($booking === null) {
+            return null;
+        }
+        $centre = app(CentreListing::class)->listing($booking->centre_id);
+        $from = $centre['checkinFrom'] ?? '14:00';
+
+        return [
+            'centreName' => (string) ($centre['name']['en'] ?? $centre['name']['fr'] ?? $centre['name']['ar'] ?? ''),
+            'startsAt' => CarbonImmutable::parse($booking->check_in->format('Y-m-d').' '.$from, 'Africa/Tunis')->utc()->toIso8601String(),
+            'leaderId' => $booking->leader_id,
+            'memberIds' => $booking->members->pluck('user_id')->all(),
+            'checkOut' => $booking->check_in->addDays($booking->nights)->format('Y-m-d'),
+        ];
     }
 }

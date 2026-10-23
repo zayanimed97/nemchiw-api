@@ -21,4 +21,14 @@ interface Stays
 
     /** @return array{staysHosted: int, campersHosted: int, cancelled: int} */
     public function recordFor(string $centreId): array;
+
+    /** Whether a party has an open booking: it can't ask for a trip or another stay meanwhile. */
+    public function partyBusy(string $partyId): bool;
+
+    /**
+     * What a booking's conversation needs when it opens.
+     *
+     * @return array{centreName: string, startsAt: string, leaderId: string, memberIds: list<string>, checkOut: string}|null
+     */
+    public function conversationContext(string $bookingId): ?array;
 }

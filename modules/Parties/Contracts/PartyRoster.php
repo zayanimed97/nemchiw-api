@@ -18,4 +18,12 @@ interface PartyRoster
      * created the request, while `forAsk`'s party lock is still held.
      */
     public function markAsking(string $partyId, string $requestId): void;
+
+    /**
+     * The members a leader books a centre stay for. Refuses someone who isn't the leader and a
+     * party that is already asking for or on a trip. No readiness check: only the booker must be ready.
+     *
+     * @return array{memberIds: list<string>}
+     */
+    public function forStay(string $partyId, string $leaderId): array;
 }

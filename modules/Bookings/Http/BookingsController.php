@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Modules\Bookings\Actions\BookingTransitions;
 use Modules\Bookings\Actions\ScanCode;
 use Modules\Centres\Contracts\CentreListing;
+use Modules\Parties\Contracts\PartyRoster;
 use Modules\Bookings\Models\Booking;
 use Modules\Bookings\Services\StayPresenter;
 
@@ -16,7 +17,10 @@ final class BookingsController
 
     public function store(AskRequest $request, string $id): JsonResponse
     {
-        $booking = $this->transitions->ask($id, $this->userId($request), $request->validated());
+        $input = $request->validated();
+        $partyId = isset($input['partyId']) ? strtolower($input['partyId']) : null;
+        $memberIds = $partyId === null ? [] : app(PartyRoster::class)->forStay($partyId, $this->userId($request))['memberIds'];
+        $booking = $this->transitions->ask($id, $this->userId($request), $input, $partyId, $memberIds);
 
         return $this->answer($booking);
     }

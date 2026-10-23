@@ -26,7 +26,7 @@ class Conversation extends Model
 
     protected $dateFormat = 'Y-m-d H:i:s.v';
 
-    protected $fillable = ['request_id', 'trip_id', 'camper_id', 'organiser_id', 'trip_title', 'trip_kind', 'trip_starts_at', 'last_message_at', 'closes_at'];
+    protected $fillable = ['request_id', 'booking_id', 'trip_id', 'camper_id', 'organiser_id', 'trip_title', 'trip_kind', 'trip_starts_at', 'last_message_at', 'closes_at'];
 
     protected function casts(): array
     {

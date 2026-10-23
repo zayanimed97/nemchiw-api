@@ -44,4 +44,19 @@ final class EloquentPartyRoster implements PartyRoster
             ];
         });
     }
+
+    public function forStay(string $partyId, string $leaderId): array
+    {
+        return DB::transaction(function () use ($partyId, $leaderId) {
+            $party = Parties::lockedOrFail($partyId);
+            if ($party->leader_id !== $leaderId) {
+                throw new ApiException(ApiErrorCode::NotLeader, 'Only the leader can do this');
+            }
+            if ($party->state !== Party::FORMING) {
+                throw new ApiException(ApiErrorCode::PartyBusy, 'The party is already asking for a trip');
+            }
+
+            return ['memberIds' => $party->memberIds()];
+        });
+    }
 }

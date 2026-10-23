@@ -8,6 +8,7 @@ use Modules\Centres\Models\CentreMember;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
+use Modules\Shared\Events\CentreManagerChanged;
 
 /**
  * The team gives a person a centre to run. Never an organiser, one centre per person, one
@@ -32,6 +33,7 @@ final class LinkManager
             }
             CentreMember::query()->create(['centre_id' => $centreId, 'user_id' => $userId, 'role' => CentreMember::OWNER]);
             $centre->touch();
+            event(new CentreManagerChanged($centreId, $userId));
         });
     }
 
@@ -41,6 +43,7 @@ final class LinkManager
             $centre = Centre::query()->whereKey($centreId)->lockForUpdate()->firstOrFail();
             CentreMember::query()->where('centre_id', $centreId)->delete();
             $centre->touch();
+            event(new CentreManagerChanged($centreId, null));
         });
     }
 }
