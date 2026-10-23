@@ -67,9 +67,9 @@ it('tells the organiser about each camper\'s history', function () {
 
 it('gives a joined camper the organiser\'s phone', function () {
     $trip = TripFactory::new()->create();
-    User::find($trip->organiser_id)->forceFill(['phone' => '+21620000099'])->save();
+    User::find($trip->organiser_id)->forceFill(['phone' => '+21650000099'])->save();
     $request = TripRequestFactory::new()->joined()->forTrip($trip)->create();
 
     $this->withToken(tokenFor(User::find($request->leader_id)))->getJson('/api/v1/me/trips')
-        ->assertJsonPath('going.0.contact.phone', '+21620000099');
+        ->assertJsonPath('going.0.contact.phone', '+21650000099');
 });
