@@ -42,7 +42,9 @@ final class BillingPresenter
 
         return [
             // A centre manager is billed exactly like an organiser; the app words lines as stays.
-            'kind' => $this->centres->isManager($organiserId) ? 'centre' : 'organiser',
+            // Read from the lines, so a former manager still sees their stays as stays.
+            'kind' => $this->centres->isManager($organiserId) || BillingLine::query()->where('organiser_id', $organiserId)->whereNotNull('booking_id')->exists()
+                ? 'centre' : 'organiser',
             'status' => $status,
             'balanceMillimes' => (int) $open->sum('total_millimes'),
             'dueAt' => $open->isEmpty() ? null : Iso::format($open->min('due_at')),

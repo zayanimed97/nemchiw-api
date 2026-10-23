@@ -129,6 +129,7 @@ final class BookingTransitions
     public function withdraw(Booking $booking, string $actorId): Booking
     {
         return $this->onBooking($booking, $actorId, 'camper', BookingStatus::OPEN, function (Booking $booking) {
+            $this->assertNotOver($booking);
             $booking->withdrawn_from = $booking->status;
             $this->end($booking, BookingStatus::WITHDRAWN, 'camper');
         });
@@ -136,7 +137,10 @@ final class BookingTransitions
 
     public function cancel(Booking $booking, string $actorId): Booking
     {
-        return $this->onBooking($booking, $actorId, 'centre', BookingStatus::HOLDING, fn (Booking $b) => $this->end($b, BookingStatus::CANCELLED, 'centre'));
+        return $this->onBooking($booking, $actorId, 'centre', BookingStatus::HOLDING, function (Booking $b) {
+            $this->assertNotOver($b);
+            $this->end($b, BookingStatus::CANCELLED, 'centre');
+        });
     }
 
     /** The team took the centre off bookings: pending requests are declined, with no record for anyone. */
@@ -146,6 +150,15 @@ final class BookingTransitions
             Booking::query()->where('centre_id', $centreId)->where('status', BookingStatus::PENDING)->get()
                 ->each(fn (Booking $b) => $this->end($b, BookingStatus::DECLINED, 'admin'));
         });
+    }
+
+    /** From the check-out day a stay has happened: it can't be withdrawn or cancelled any more. */
+    private function assertNotOver(Booking $booking): void
+    {
+        $checkOut = $booking->check_in->addDays($booking->nights)->format('Y-m-d');
+        if (CarbonImmutable::now(self::TZ)->format('Y-m-d') >= $checkOut) {
+            throw new ApiException(ApiErrorCode::NotAccepted, 'This stay is over');
+        }
     }
 
     /** Ends a booking that is already locked: the status, who ended it, the code gone, the event. */
@@ -257,13 +270,26 @@ final class BookingTransitions
     private function assertRoom(string $centreId, string $checkIn, int $nights, array $lines, array $extras): void
     {
         $left = $this->listing->left($centreId, $checkIn, $nights);
+        // Summed per id: the same option twice must not pass twice against one "left".
+        $asked = [];
         foreach ($lines as $line) {
-            if ($line['quantity'] > ($left['options'][$line['option_id']] ?? 0)) {
+            $asked[$line['option_id']] = ($asked[$line['option_id']] ?? 0) + $line['quantity'];
+        }
+        foreach ($asked as $id => $quantity) {
+            if ($quantity > ($left['options'][$id] ?? 0)) {
                 throw new ApiException(ApiErrorCode::NoRoom, 'Not enough room left for these nights');
             }
         }
+        $extrasAsked = [];
         foreach ($extras as $extra) {
-            if ($extra['limited'] && $extra['quantity'] > ($left['extras'][$extra['extra_id']] ?? 0)) {
+            if ($extra['limited']) {
+                $extrasAsked[$extra['extra_id']] = ($extrasAsked[$extra['extra_id']] ?? 0) + $extra['quantity'];
+            }
+        }
+        foreach ($extrasAsked as $id => $quantity) {
+            // An extra the centre has since made unlimited (null) has no cap.
+            $room = array_key_exists($id, $left['extras']) ? $left['extras'][$id] : 0;
+            if ($room !== null && $quantity > $room) {
                 throw new ApiException(ApiErrorCode::NoRoom, 'Not enough of an extra left for these nights');
             }
         }

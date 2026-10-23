@@ -5,8 +5,10 @@ namespace Modules\Bookings;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Modules\Bookings\Actions\Tick;
+use Modules\Bookings\Listeners\CloseOnBan;
 use Modules\Bookings\Listeners\FollowManager;
 use Modules\Shared\Events\CentreManagerChanged;
+use Modules\Shared\Events\UserBanned;
 use Modules\Bookings\Contracts\Stays;
 use Modules\Bookings\Services\EloquentHeldPlaces;
 use Modules\Bookings\Services\EloquentStays;
@@ -35,6 +37,7 @@ class BookingsServiceProvider extends ModuleServiceProvider
     {
         parent::boot();
         Event::listen(CentreManagerChanged::class, FollowManager::class);
+        Event::listen(UserBanned::class, CloseOnBan::class);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->call(fn () => app(Tick::class)())->everyFifteenMinutes()->name('bookings:tick')->withoutOverlapping(10);
         });

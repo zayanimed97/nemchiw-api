@@ -61,3 +61,12 @@ it('tells a centre manager their billing is a centre’s', function () {
     $this->withToken(tokenFor($hedi))->getJson('/api/v1/me/billing')->assertOk()
         ->assertJsonPath('kind', 'centre')->assertJsonPath('month.campers', 1)->assertJsonPath('month.feeMillimes', 60000);
 });
+
+it('keeps billing a former manager as a centre', function () {
+    [, , $hedi] = scannedStay($this);
+
+    app(\Modules\Centres\Actions\LinkManager::class)->unlink('pins-de-tabarka');
+
+    $this->withToken(tokenFor($hedi))->getJson('/api/v1/me/billing')->assertOk()
+        ->assertJsonPath('kind', 'centre')->assertJsonPath('month.feeMillimes', 60000);
+});

@@ -18,10 +18,10 @@ final class AskRequest extends FormRequest
             'note' => ['nullable', 'string', 'max:500'],
             'partyId' => ['nullable', 'string', 'size:26'],
             'lines' => ['required', 'array', 'min:1', 'max:10'],
-            'lines.*.optionId' => ['required', 'string'],
+            'lines.*.optionId' => ['required', 'string', 'distinct'],
             'lines.*.quantity' => ['required', 'integer', 'between:0,100'],
             'extras' => ['present', 'array', 'max:30'],
-            'extras.*.extraId' => ['required', 'string'],
+            'extras.*.extraId' => ['required', 'string', 'distinct'],
             'extras.*.quantity' => ['required', 'integer', 'between:1,100'],
         ];
     }

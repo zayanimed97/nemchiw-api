@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Modules\Bookings\Models\Booking;
 use Modules\Bookings\Models\BookingMember;
 use Modules\Bookings\Support\BookingStatus;
+use Modules\Centres\Contracts\CentreManagers;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
 use Modules\Shared\Support\JoinCode;
@@ -17,7 +18,7 @@ use Modules\Shared\Support\JoinCode;
  */
 final class ScanCode
 {
-    public function __construct(private readonly BookingTransitions $transitions) {}
+    public function __construct(private readonly BookingTransitions $transitions, private readonly CentreManagers $managers) {}
 
     public function __invoke(string $bookingId, string $userId, string $code): Booking
     {
@@ -35,6 +36,9 @@ final class ScanCode
             }
             if ($booking->status !== BookingStatus::ACCEPTED) {
                 throw new ApiException(ApiErrorCode::NotAccepted, 'This booking is no longer open');
+            }
+            if ($this->managers->ownerOf($booking->centre_id) === null) {
+                throw new ApiException(ApiErrorCode::NotBookable, 'This centre has no manager right now');
             }
             $today = CarbonImmutable::now('Africa/Tunis')->format('Y-m-d');
             if ($today > $booking->check_in->format('Y-m-d')) {

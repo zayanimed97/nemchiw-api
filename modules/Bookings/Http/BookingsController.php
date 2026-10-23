@@ -10,6 +10,8 @@ use Modules\Bookings\Models\BookingReport;
 use Modules\Bookings\Actions\ScanCode;
 use Modules\Centres\Contracts\CentreListing;
 use Modules\Parties\Contracts\PartyRoster;
+use Modules\Shared\Errors\ApiErrorCode;
+use Modules\Shared\Errors\ApiException;
 use Modules\Bookings\Models\Booking;
 use Modules\Bookings\Services\StayPresenter;
 
@@ -22,6 +24,10 @@ final class BookingsController
         $input = $request->validated();
         $partyId = isset($input['partyId']) ? strtolower($input['partyId']) : null;
         $memberIds = $partyId === null ? [] : app(PartyRoster::class)->forStay($partyId, $this->userId($request))['memberIds'];
+        // A party books for everyone in it: the head count covers the leader and every member.
+        if (count(array_unique([$this->userId($request), ...$memberIds])) > (int) $input['people']) {
+            throw new ApiException(ApiErrorCode::GroupDoesNotFit, 'The party has more people than this booking');
+        }
         $booking = $this->transitions->ask($id, $this->userId($request), $input, $partyId, $memberIds);
 
         return $this->answer($booking);
