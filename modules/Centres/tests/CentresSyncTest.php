@@ -15,6 +15,7 @@ it('returns live centres in the contract shape', function () {
     expect(array_keys($response->json('data.0')))->toEqualCanonicalizing([
         'id', 'name', 'description', 'latitude', 'longitude', 'governorate', 'amenities',
         'priceFromTnd', 'phone', 'link', 'openMonths', 'photos', 'rating', 'updatedAt',
+        'activities', 'ownActivities', 'rules', 'checkinFrom', 'checkoutBy', 'bookable', 'options', 'extras',
     ]);
     expect($response->json('data.0.priceFromTnd'))->toBeNull();
     expect($response->json('data.0.link'))->toBeNull();

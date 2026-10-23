@@ -1,11 +1,13 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Centres\Http\AvailabilityController;
 use Modules\Centres\Http\CentresController;
 use Modules\Centres\Http\MyCentreController;
 use Modules\Shared\Http\LimitBodySize;
 
 Route::get('centres', CentresController::class)->middleware('cache.headers:public;max_age=300;etag');
+Route::get('centres/{id}/availability', AvailabilityController::class)->where('id', '[a-z0-9-]{1,64}')->middleware('throttle:60,1');
 
 // POST only for writes: the host's firewall bans IPs that send PATCH or DELETE.
 Route::middleware('auth:sanctum')->prefix('me/centre')->controller(MyCentreController::class)->group(function () {
