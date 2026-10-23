@@ -2,6 +2,7 @@
 
 namespace Modules\Trips\Services;
 
+use Modules\Bookings\Contracts\Stays;
 use Modules\Identity\Contracts\People;
 use Modules\Shared\Support\Iso;
 use Modules\Trips\Models\Trip;
@@ -57,18 +58,24 @@ final class HostedRequests
         ])->values()->all();
     }
 
-    /** @return array{tripsJoined: int, withdrawals: array{pending: int, accepted: int, joined: int}} */
+    /**
+     * One record for trips and stays: what an organiser or a centre sees of a camper.
+     *
+     * @return array{tripsJoined: int, staysJoined: int, withdrawals: array{pending: int, accepted: int, joined: int}}
+     */
     public function history(string $userId): array
     {
         $withdrawals = TripRequest::query()->where('leader_id', $userId)->where('status', RequestStatus::WITHDRAWN)
             ->groupBy('withdrawn_from')->selectRaw('withdrawn_from, count(*) as n')->pluck('n', 'withdrawn_from');
+        $stays = app(Stays::class)->historyOf($userId); // lazy: Bookings reads this history back
 
         return [
             'tripsJoined' => TripRequest::query()->where('leader_id', $userId)->where('status', RequestStatus::JOINED)->count(),
+            'staysJoined' => $stays['staysJoined'],
             'withdrawals' => [
-                'pending' => (int) ($withdrawals['pending'] ?? 0),
-                'accepted' => (int) ($withdrawals['accepted'] ?? 0),
-                'joined' => (int) ($withdrawals['joined'] ?? 0),
+                'pending' => (int) ($withdrawals['pending'] ?? 0) + $stays['withdrawals']['pending'],
+                'accepted' => (int) ($withdrawals['accepted'] ?? 0) + $stays['withdrawals']['accepted'],
+                'joined' => (int) ($withdrawals['joined'] ?? 0) + $stays['withdrawals']['joined'],
             ],
         ];
     }

@@ -1,0 +1,93 @@
+<?php
+
+namespace Modules\Bookings\Services;
+
+use Carbon\CarbonImmutable;
+use Modules\Bookings\Contracts\Stays;
+use Modules\Bookings\Models\Booking;
+use Modules\Bookings\Models\BookingMember;
+use Modules\Bookings\Support\BookingStatus;
+use Modules\Identity\Contracts\People;
+use Modules\Trips\Contracts\TripRequests;
+
+final class EloquentStays implements Stays
+{
+    public function __construct(private readonly StayPresenter $presenter, private readonly People $people) {}
+
+    public function historyOf(string $userId): array
+    {
+        $withdrawals = Booking::query()->where('leader_id', $userId)->where('status', BookingStatus::WITHDRAWN)
+            ->where('after_changes', false)
+            ->groupBy('withdrawn_from')->selectRaw('withdrawn_from, count(*) as n')->pluck('n', 'withdrawn_from');
+
+        return [
+            'staysJoined' => BookingMember::query()->where('user_id', $userId)->whereNotNull('scanned_at')->count(),
+            'withdrawals' => [
+                'pending' => (int) ($withdrawals['pending'] ?? 0),
+                'accepted' => (int) ($withdrawals['accepted'] ?? 0),
+                'joined' => (int) ($withdrawals['joined'] ?? 0),
+            ],
+        ];
+    }
+
+    public function campsOf(string $userId): int
+    {
+        return Booking::query()->where('status', BookingStatus::JOINED)
+            ->whereHas('members', fn ($q) => $q->where('user_id', $userId)->whereNotNull('scanned_at'))
+            ->get(['check_in', 'nights'])
+            ->filter(fn (Booking $b) => self::checkedOut($b))
+            ->count();
+    }
+
+    public function hostedFor(string $centreId): array
+    {
+        $since = now()->subDays((int) config('bookings.details_days'));
+        $bookings = Booking::query()->where('centre_id', $centreId)
+            ->where(fn ($q) => $q->whereIn('status', BookingStatus::OPEN)->orWhere('ended_at', '>=', $since))
+            ->with(['lines', 'extras', 'members'])->orderBy('check_in')->orderBy('created_at')->get();
+        $userIds = $bookings->flatMap(fn (Booking $b) => $b->members->pluck('user_id'))->unique()->values()->all();
+        $profiles = $this->people->publicProfiles($userIds);
+        $scannedLeaders = $bookings->filter(fn (Booking $b) => $this->detailsVisible($b))->pluck('leader_id')->unique()->values()->all();
+        $details = $scannedLeaders === [] ? [] : $this->people->participantDetailsFor($scannedLeaders);
+
+        return $bookings->map(function (Booking $b) use ($profiles, $details) {
+            $private = $this->detailsVisible($b) ? ($details[$b->leader_id] ?? null) : null;
+
+            return [
+                ...$this->presenter->booking($b),
+                'camper' => $profiles[$b->leader_id] ?? null,
+                'members' => $b->members->where('user_id', '!=', $b->leader_id)->map(fn ($m) => $profiles[$m->user_id] ?? null)->filter()->values()->all(),
+                'history' => app(TripRequests::class)->camperHistory($b->leader_id),
+                'codeSecret' => $b->status === BookingStatus::ACCEPTED ? $b->code_secret : null,
+                // The booker's private details, not medical info, until 14 days after check-out.
+                'bookerDetails' => $private === null ? null : array_diff_key($private, ['medicalInfo' => true]),
+            ];
+        })->values()->all();
+    }
+
+    public function recordFor(string $centreId): array
+    {
+        $finished = Booking::query()->where('centre_id', $centreId)->where('status', BookingStatus::JOINED)->get(['check_in', 'nights', 'people'])
+            ->filter(fn (Booking $b) => self::checkedOut($b));
+
+        return [
+            'staysHosted' => $finished->count(),
+            'campersHosted' => (int) $finished->sum('people'),
+            'cancelled' => Booking::query()->where('centre_id', $centreId)->where('status', BookingStatus::CANCELLED)->where('ended_by', 'centre')->count(),
+        ];
+    }
+
+    /** Check-out day reached, in Tunis calendar days (dates compared as dates, not instants). */
+    public static function checkedOut(Booking $b): bool
+    {
+        return $b->check_in->addDays($b->nights)->format('Y-m-d') <= CarbonImmutable::now('Africa/Tunis')->format('Y-m-d');
+    }
+
+    private function detailsVisible(Booking $b): bool
+    {
+        $scanned = $b->members->contains(fn ($m) => $m->scanned_at !== null);
+        $until = $b->check_in->addDays($b->nights + (int) config('bookings.details_days'))->format('Y-m-d');
+
+        return $scanned && $until > CarbonImmutable::now('Africa/Tunis')->format('Y-m-d');
+    }
+}

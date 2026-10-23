@@ -89,4 +89,11 @@ interface TripRequests
      * @return array{tripId: string, organiserId: string, priceTnd: ?int, members: list<array{userId: string, scannedAt: string}>}|null
      */
     public function scannedMembers(string $requestId): ?array;
+
+    /**
+     * What an organiser or a centre sees of a camper: trips and stays joined, withdrawals by stage.
+     *
+     * @return array{tripsJoined: int, staysJoined: int, withdrawals: array{pending: int, accepted: int, joined: int}}
+     */
+    public function camperHistory(string $userId): array;
 }

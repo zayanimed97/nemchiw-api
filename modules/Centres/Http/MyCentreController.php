@@ -2,6 +2,7 @@
 
 namespace Modules\Centres\Http;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Centres\Actions\EditListing;
@@ -10,6 +11,7 @@ use Modules\Centres\Models\AllocationRule;
 use Modules\Centres\Models\Centre;
 use Modules\Centres\Models\CentreExtra;
 use Modules\Centres\Models\StayOption;
+use Modules\Centres\Services\Availability;
 use Modules\Centres\Services\ManagedCentrePresenter;
 use Modules\Media\Contracts\PlacePhotos;
 use Modules\Shared\Errors\ApiErrorCode;
@@ -34,6 +36,17 @@ final class MyCentreController
         $centre = $centreId === null ? null : Centre::query()->find($centreId);
 
         return new JsonResponse(['centre' => $centre === null ? null : $this->presenter->present($centre), 'serverTime' => Iso::format(now())]);
+    }
+
+    public function nights(Request $request, Availability $availability): JsonResponse
+    {
+        $centre = $this->centre($request);
+        $input = $request->validate(['from' => ['required', 'date_format:Y-m-d'], 'days' => ['required', 'integer', 'between:1,62']]);
+
+        return new JsonResponse([
+            'from' => $input['from'],
+            'days' => $availability->nights($centre->id, CarbonImmutable::parse($input['from']), (int) $input['days']),
+        ]);
     }
 
     public function listing(ListingRequest $request): JsonResponse

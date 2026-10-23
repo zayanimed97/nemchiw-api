@@ -13,6 +13,7 @@ Route::get('centres/{id}/availability', AvailabilityController::class)->where('i
 Route::middleware('auth:sanctum')->prefix('me/centre')->controller(MyCentreController::class)->group(function () {
     $ulid = '[0-9A-Za-z]{26}';
     Route::get('/', 'show');
+    Route::get('nights', 'nights');
     Route::post('listing', 'listing');
     Route::post('options/{id?}', 'option')->where('id', $ulid);
     Route::post('extras/{id?}', 'extra')->where('id', $ulid);

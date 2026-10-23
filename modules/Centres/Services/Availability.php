@@ -47,6 +47,37 @@ final class Availability
         return ['options' => $options, 'extras' => $extras];
     }
 
+    /**
+     * The nights ahead as the manager's grid: per night and option, the allocation, what's held,
+     * and whether an exception rule set it.
+     *
+     * @return list<array{date: string, options: array<string, array{allocation: int, held: int, exception: bool}>}>
+     */
+    public function nights(string $centreId, CarbonImmutable $from, int $days): array
+    {
+        $first = $from->startOfDay();
+        $last = $first->addDays($days - 1);
+        $rules = $this->rules($centreId, $first, $last);
+        $held = $this->held->held($centreId, $first, $last);
+        $options = StayOption::query()->where('centre_id', $centreId)->orderBy('position')->get();
+        $out = [];
+        for ($i = 0; $i < $days; $i++) {
+            $night = $first->addDays($i);
+            $date = $night->format('Y-m-d');
+            $row = [];
+            foreach ($options as $option) {
+                $row[$option->id] = [
+                    'allocation' => $this->forNight($option, $night, $rules),
+                    'held' => $held[$date][$option->id] ?? 0,
+                    'exception' => $this->ruleFor($option, $night, $rules) !== null,
+                ];
+            }
+            $out[] = ['date' => $date, 'options' => $row];
+        }
+
+        return $out;
+    }
+
     /** @param  array<string, array<string, int>>  $held */
     private function tightest(CarbonImmutable $first, int $nights, array $held, string $id, \Closure $allocation): int
     {
@@ -62,16 +93,17 @@ final class Availability
     /** @param  Collection<int, AllocationRule>  $rules  newest first */
     private function forNight(StayOption $option, CarbonImmutable $night, Collection $rules): int
     {
-        $date = $night->format('Y-m-d');
-        foreach ($rules as $rule) {
-            if ($rule->starts_on->format('Y-m-d') <= $date && $rule->ends_on->format('Y-m-d') >= $date
-                && ($rule->weekdays === null || in_array($night->dayOfWeekIso, $rule->weekdays, true))
-                && ($rule->option_ids === null || in_array($option->id, $rule->option_ids, true))) {
-                return $rule->places;
-            }
-        }
+        return $this->ruleFor($option, $night, $rules)?->places ?? $option->default_allocation;
+    }
 
-        return $option->default_allocation;
+    /** @param  Collection<int, AllocationRule>  $rules  newest first */
+    private function ruleFor(StayOption $option, CarbonImmutable $night, Collection $rules): ?AllocationRule
+    {
+        $date = $night->format('Y-m-d');
+
+        return $rules->first(fn (AllocationRule $rule) => $rule->starts_on->format('Y-m-d') <= $date && $rule->ends_on->format('Y-m-d') >= $date
+            && ($rule->weekdays === null || in_array($night->dayOfWeekIso, $rule->weekdays, true))
+            && ($rule->option_ids === null || in_array($option->id, $rule->option_ids, true)));
     }
 
     /** @return Collection<int, AllocationRule> */

@@ -2,6 +2,7 @@
 
 namespace Modules\Centres\Services;
 
+use Modules\Bookings\Contracts\Stays;
 use Modules\Centres\Contracts\CentreListing;
 use Modules\Centres\Models\AllocationRule;
 use Modules\Centres\Models\Centre;
@@ -19,6 +20,7 @@ final class ManagedCentrePresenter
         private readonly PlacePhotos $photos,
         private readonly Ratings $ratings,
         private readonly CentreListing $listing,
+        private readonly Stays $stays,
     ) {}
 
     public function present(Centre $centre): array
@@ -40,6 +42,8 @@ final class ManagedCentrePresenter
                 ])->all(),
             'bookable' => $this->listing->bookable($centre->id),
             'bookingsOff' => $centre->bookings_off_at !== null,
+            'bookings' => $this->stays->hostedFor($centre->id),
+            'record' => $this->stays->recordFor($centre->id),
         ];
     }
 

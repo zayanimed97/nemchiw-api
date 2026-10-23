@@ -239,4 +239,9 @@ final class EloquentTripRequests implements TripRequests
                 ->values()->all(),
         ];
     }
+
+    public function camperHistory(string $userId): array
+    {
+        return app(HostedRequests::class)->history($userId);
+    }
 }

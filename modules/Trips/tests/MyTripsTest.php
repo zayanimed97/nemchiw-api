@@ -62,7 +62,7 @@ it('tells the organiser about each camper\'s history', function () {
 
     $history = $this->withToken(tokenFor(User::find($trip->organiser_id)))->getJson('/api/v1/me/trips')->json('hosting.0.requests.0.history');
 
-    expect($history)->toBe(['tripsJoined' => 1, 'withdrawals' => ['pending' => 1, 'accepted' => 0, 'joined' => 1]]);
+    expect($history)->toBe(['tripsJoined' => 1, 'staysJoined' => 0, 'withdrawals' => ['pending' => 1, 'accepted' => 0, 'joined' => 1]]);
 });
 
 it('gives a joined camper the organiser\'s phone', function () {

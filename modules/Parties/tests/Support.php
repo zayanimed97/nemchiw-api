@@ -108,6 +108,11 @@ function fakeTripRequests(): object
         {
             return null;
         }
+
+        public function camperHistory(string $userId): array
+        {
+            return ['tripsJoined' => 0, 'staysJoined' => 0, 'withdrawals' => ['pending' => 0, 'accepted' => 0, 'joined' => 0]];
+        }
     };
     app()->instance(TripRequests::class, $fake);
 
