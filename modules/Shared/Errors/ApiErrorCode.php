@@ -47,6 +47,13 @@ enum ApiErrorCode: string
     case CentreHasManager = 'centre_has_manager';
     case CentreManager = 'centre_manager';
     case NotCentreManager = 'not_centre_manager';
+    case NotBookable = 'not_bookable';
+    case TooLateForToday = 'too_late_for_today';
+    case AlreadyBooked = 'already_booked';
+    case GroupDoesNotFit = 'group_does_not_fit';
+    case NoRoom = 'no_room';
+    case PartyBusy = 'party_busy';
+    case ScanWindowOver = 'scan_window_over';
 
     public function status(): int
     {
@@ -62,7 +69,9 @@ enum ApiErrorCode: string
             self::NotTripReady, self::ReviewClosed, self::OwnTrip, self::SelfFriend, self::MessageTooLong, self::PhotoInvalid => 422,
             self::AlreadyRequested, self::TripLocked, self::TripNotOpen, self::TripFull, self::NotAccepted, self::ConversationClosed,
             self::AlreadyInParty, self::PartyFull, self::PartyLocked, self::PartyNotReady, self::AlreadyFriends, self::ReviewRemoved, self::NothingOwed,
-            self::OrganiserAccount, self::AlreadyManaging, self::CentreHasManager, self::CentreManager => 409,
+            self::OrganiserAccount, self::AlreadyManaging, self::CentreHasManager, self::CentreManager,
+            self::NotBookable, self::TooLateForToday, self::AlreadyBooked, self::NoRoom, self::PartyBusy, self::ScanWindowOver => 409,
+            self::GroupDoesNotFit => 422,
         };
     }
 }

@@ -10,7 +10,7 @@ final class BookingMember extends Model
 
     protected $dateFormat = 'Y-m-d H:i:s.v';
 
-    protected $fillable = ['user_id', 'scanned_at'];
+    protected $fillable = ['booking_id', 'user_id', 'scanned_at'];
 
     protected function casts(): array
     {

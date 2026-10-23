@@ -1,0 +1,43 @@
+<?php
+
+namespace Modules\Bookings\Http;
+
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Modules\Bookings\Actions\BookingTransitions;
+use Modules\Bookings\Models\Booking;
+use Modules\Bookings\Services\StayPresenter;
+
+final class BookingsController
+{
+    public function __construct(private readonly BookingTransitions $transitions, private readonly StayPresenter $presenter) {}
+
+    public function store(AskRequest $request, string $id): JsonResponse
+    {
+        $booking = $this->transitions->ask($id, $this->userId($request), $request->validated());
+
+        return $this->answer($booking);
+    }
+
+    public function accept(AcceptRequest $request, string $id): JsonResponse
+    {
+        return $this->answer($this->transitions->accept(Booking::query()->findOrFail($id), $this->userId($request), $request->validated()));
+    }
+
+    public function transition(Request $request, string $id, string $action): JsonResponse
+    {
+        $booking = Booking::query()->findOrFail($id);
+
+        return $this->answer($this->transitions->{$action}($booking, $this->userId($request)));
+    }
+
+    private function answer(Booking $booking): JsonResponse
+    {
+        return new JsonResponse(['booking' => $this->presenter->booking($booking->fresh())]);
+    }
+
+    private function userId(Request $request): string
+    {
+        return (string) $request->user()->getAuthIdentifier();
+    }
+}
