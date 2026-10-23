@@ -85,6 +85,7 @@ final class ChatPresenter
             'id' => $c->id,
             'requestId' => $c->request_id,
             'tripId' => $c->trip_id,
+            'bookingId' => $c->booking_id,
             'trip' => ['title' => $c->trip_title, 'kind' => $c->trip_kind, 'startsAt' => Iso::format($c->trip_starts_at)],
             'role' => $viewerId === $c->organiser_id ? 'organiser' : ($viewerId === $c->camper_id ? 'camper' : 'member'),
             'party' => $party($c),
