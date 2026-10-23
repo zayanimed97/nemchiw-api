@@ -4,12 +4,15 @@ namespace Modules\Organisers\Http;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Centres\Contracts\CentreManagers;
 use Modules\Organisers\Actions\SaveApplication;
 use Modules\Organisers\Actions\StoreDocument;
 use Modules\Organisers\Actions\SubmitApplication;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Organisers\Models\OrganiserApplication;
 use Modules\Organisers\Support\DocumentType;
+use Modules\Shared\Errors\ApiErrorCode;
+use Modules\Shared\Errors\ApiException;
 
 final class ApplicationController
 {
@@ -23,8 +26,11 @@ final class ApplicationController
             : ApplicationResource::make($application)->resolve($request));
     }
 
-    public function update(ApplicationFieldsRequest $request, SaveApplication $save): JsonResponse
+    public function update(ApplicationFieldsRequest $request, SaveApplication $save, CentreManagers $centres): JsonResponse
     {
+        if ($centres->isManager((string) $request->user()->getAuthIdentifier())) {
+            throw new ApiException(ApiErrorCode::CentreManager, 'Centre managers cannot become organisers');
+        }
         $application = $save((string) $request->user()->getAuthIdentifier(), $request->validated());
 
         return new JsonResponse(ApplicationResource::make($application)->resolve($request));

@@ -9,6 +9,9 @@ interface OrganiserRecords
 
     public function isCertified(string $userId): bool;
 
+    /** Certified, or an application drafted, submitted or approved: such a person can't run a centre. */
+    public function hasOrganiserAccount(string $userId): bool;
+
     /**
      * @param  list<string>  $userIds
      * @return array<string, array{certified: bool, record: array{tripsRun: int, campersJoined: int, cancelledTrips: int, cancelledCampers: int}>>

@@ -17,7 +17,13 @@ final class Centre extends Model
     /** @use HasFactory<CentreFactory> */
     use HasFactory, Prunable, SoftDeletes;
 
-    public const AMENITIES = ['water', 'showers', 'toilets', 'electricity', 'restaurant', 'tentRental', 'parking', 'shade'];
+    public const AMENITIES = [
+        'water', 'showers', 'toilets', 'electricity', 'restaurant', 'tentRental', 'parking', 'shade',
+        'campfireWood', 'firePits', 'bbq', 'kitchen', 'drinkingWater', 'lighting', 'guard', 'wifi',
+        'prayerSpace', 'familyFriendly', 'petsAllowed', 'pool', 'beachAccess',
+    ];
+
+    public const ACTIVITIES = ['hiking', 'swimming', 'kayak', 'horseRiding', 'mountainBiking', 'archery', 'stargazing', 'fishing', 'gamesArea'];
 
     public $incrementing = false;
 
@@ -28,6 +34,7 @@ final class Centre extends Model
     protected $fillable = [
         'name', 'description', 'latitude', 'longitude', 'governorate', 'amenities',
         'price_from_tnd', 'phone', 'link', 'open_months', 'status', 'rejection_reason',
+        'checkin_from', 'checkout_by', 'rules', 'activities', 'own_activities', 'bookings_off_at',
     ];
 
     protected function casts(): array
@@ -40,6 +47,10 @@ final class Centre extends Model
             'latitude' => 'float',
             'longitude' => 'float',
             'price_from_tnd' => 'float',
+            'rules' => 'array',
+            'activities' => 'array',
+            'own_activities' => 'array',
+            'bookings_off_at' => 'immutable_datetime',
         ];
     }
 

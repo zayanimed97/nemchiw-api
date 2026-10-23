@@ -4,6 +4,8 @@ namespace Modules\Organisers\Services;
 
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Organisers\Models\Organiser;
+use Modules\Organisers\Models\OrganiserApplication;
+use Modules\Organisers\Support\ApplicationStatus;
 use Modules\Reviews\Contracts\Ratings;
 
 final class EloquentOrganiserRecords implements OrganiserRecords
@@ -13,6 +15,12 @@ final class EloquentOrganiserRecords implements OrganiserRecords
     public function isCertified(string $userId): bool
     {
         return Organiser::query()->whereKey($userId)->whereNotNull('certified_at')->exists();
+    }
+
+    public function hasOrganiserAccount(string $userId): bool
+    {
+        return $this->isCertified($userId) || OrganiserApplication::query()->where('user_id', $userId)
+            ->whereIn('status', [ApplicationStatus::DRAFT, ApplicationStatus::SUBMITTED, ApplicationStatus::APPROVED])->exists();
     }
 
     public function cards(array $userIds): array
