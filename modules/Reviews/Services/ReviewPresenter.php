@@ -24,6 +24,7 @@ final class ReviewPresenter
 
         return [
             'tripId' => $review->trip_id,
+            'bookingId' => $review->booking_id,
             'status' => $review->removed_at !== null ? 'removed' : $latest->status,
             'reason' => $review->removed_at === null && $latest->status === ReviewVersion::REJECTED ? $latest->reason : null,
             'organiser' => $latest->organiser_stars === null ? null : ['stars' => $latest->organiser_stars, 'text' => $latest->organiser_text],
