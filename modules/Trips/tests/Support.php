@@ -3,7 +3,7 @@
 use Modules\Identity\Models\User;
 use Modules\Parties\Models\Party;
 use Modules\Trips\Models\TripRequest;
-use Modules\Trips\Support\JoinCode;
+use Modules\Shared\Support\JoinCode;
 use Modules\Trips\Tests\Factories\TripFactory;
 
 function codeFor(TripRequest $request, int $offsetWindows = 0): string

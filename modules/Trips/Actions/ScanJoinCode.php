@@ -10,7 +10,7 @@ use Modules\Shared\Events\RequestChanged;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Models\TripRequest;
 use Modules\Trips\Models\TripRequestMember;
-use Modules\Trips\Support\JoinCode;
+use Modules\Shared\Support\JoinCode;
 use Modules\Trips\Support\RequestStatus;
 use Modules\Trips\Support\TripStatus;
 

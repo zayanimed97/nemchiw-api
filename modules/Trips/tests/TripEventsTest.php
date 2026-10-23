@@ -9,7 +9,7 @@ use Modules\Shared\Events\TripFinished;
 use Modules\Shared\Events\TripReminderDue;
 use Modules\Trips\Actions\RequestTransitions;
 use Modules\Trips\Actions\Tick;
-use Modules\Trips\Support\JoinCode;
+use Modules\Shared\Support\JoinCode;
 use Modules\Trips\Tests\Factories\TripFactory;
 use Modules\Trips\Tests\Factories\TripRequestFactory;
 

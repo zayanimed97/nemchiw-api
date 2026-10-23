@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Trips\Support;
+namespace Modules\Shared\Support;
 
 /**
  * TOTP (RFC 6238) over HMAC-SHA256, 6 digits. The organiser's phone computes the same

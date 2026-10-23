@@ -1,6 +1,6 @@
 <?php
 
-use Modules\Trips\Support\JoinCode;
+use Modules\Shared\Support\JoinCode;
 
 const RFC_SECRET = '12345678901234567890123456789012';
 
