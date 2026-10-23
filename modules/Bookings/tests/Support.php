@@ -1,10 +1,12 @@
 <?php
 
+use Modules\Bookings\Models\Booking;
 use Modules\Centres\Actions\LinkManager;
 use Modules\Centres\Models\Centre;
 use Modules\Centres\Models\CentreExtra;
 use Modules\Centres\Models\StayOption;
 use Modules\Identity\Models\User;
+use Modules\Shared\Support\JoinCode;
 
 /**
  * Pins de Tabarka as in the mockup: camping 25/person (30 places), cabin for 4 at 250 (3
@@ -33,4 +35,22 @@ function stayAsk(string $cabinId, string $campingId, array $patch = []): array
         'lines' => [['optionId' => $cabinId, 'quantity' => 1], ['optionId' => $campingId, 'quantity' => 2]],
         'extras' => [],
     ], $patch);
+}
+
+/** An accepted booking for Fri 6 Nov; returns [booking, amira token, hedi]. */
+function acceptedStay($test): array
+{
+    [, $hedi, $camping, $cabin] = pins();
+    $amira = tripReady();
+    $id = $test->withToken(tokenFor($amira))->postJson('/api/v1/centres/pins-de-tabarka/bookings', stayAsk($cabin->id, $camping->id))->json('booking.id');
+    $test->withToken(tokenFor($hedi))->postJson("/api/v1/bookings/{$id}/accept", [
+        'lines' => [['optionId' => $cabin->id, 'quantity' => 1], ['optionId' => $camping->id, 'quantity' => 2]], 'extras' => [],
+    ])->assertOk();
+
+    return [Booking::query()->findOrFail($id), tokenFor($amira), $hedi];
+}
+
+function stayCode(Booking $booking): string
+{
+    return JoinCode::at(base64_decode((string) $booking->code_secret, true), JoinCode::counter(now()->getTimestamp()));
 }

@@ -29,9 +29,6 @@ return new class extends Migration
             $table->timestamp('ended_at', 3)->nullable();
             $table->string('ended_by', 8)->nullable(); // camper | centre | admin | system
             $table->timestamp('reminded_at', 3)->nullable();
-            $table->unsignedTinyInteger('scan_failures')->default(0);
-            $table->timestamp('scan_window_started_at', 3)->nullable();
-            $table->timestamp('scan_locked_until', 3)->nullable();
             $table->timestamps(3);
             $table->index(['centre_id', 'check_in', 'status']);
             $table->index(['leader_id', 'status']);

@@ -32,8 +32,6 @@ final class Booking extends Model
             'joined_at' => 'immutable_datetime',
             'ended_at' => 'immutable_datetime',
             'reminded_at' => 'immutable_datetime',
-            'scan_window_started_at' => 'immutable_datetime',
-            'scan_locked_until' => 'immutable_datetime',
         ];
     }
 

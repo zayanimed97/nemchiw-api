@@ -5,6 +5,8 @@ namespace Modules\Bookings\Http;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Bookings\Actions\BookingTransitions;
+use Modules\Bookings\Actions\ScanCode;
+use Modules\Centres\Contracts\CentreListing;
 use Modules\Bookings\Models\Booking;
 use Modules\Bookings\Services\StayPresenter;
 
@@ -29,6 +31,23 @@ final class BookingsController
         $booking = Booking::query()->findOrFail($id);
 
         return $this->answer($this->transitions->{$action}($booking, $this->userId($request)));
+    }
+
+    public function scan(Request $request, string $id, ScanCode $scan, CentreListing $listing): JsonResponse
+    {
+        $request->validate(['code' => ['required', 'string', 'max:12']]);
+        $booking = $scan($id, $this->userId($request), (string) $request->input('code'));
+        $centre = $listing->listing($booking->centre_id);
+
+        return new JsonResponse([
+            'booking' => $this->presenter->booking($booking->fresh()),
+            'safety' => [
+                'centreName' => $centre['name'] ?? null, 'phone' => $centre['phone'] ?? null,
+                'latitude' => $centre['latitude'] ?? null, 'longitude' => $centre['longitude'] ?? null,
+                'checkIn' => $booking->check_in->format('Y-m-d'), 'nights' => $booking->nights,
+                'checkinFrom' => $centre['checkinFrom'] ?? null, 'checkoutBy' => $centre['checkoutBy'] ?? null,
+            ],
+        ]);
     }
 
     private function answer(Booking $booking): JsonResponse
