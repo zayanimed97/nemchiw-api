@@ -71,3 +71,15 @@ it('refuses a review before check-out or from someone not scanned', function () 
     $this->withToken($token)->postJson("/api/v1/bookings/{$booking->id}/review", ['place' => ['stars' => 5]])
         ->assertStatus(422)->assertJsonPath('code', 'review_closed');
 });
+
+it('takes photos for a stay review and lists them on it', function () {
+    \Illuminate\Support\Facades\Storage::fake('review_photos_private');
+    [$booking, $token] = finishedStay($this);
+
+    $hash = $this->withToken($token)
+        ->post('/api/v1/reviews/photos', ['bookingId' => $booking->id, 'photo' => \Modules\Media\Testing\Images::upload(\Modules\Media\Testing\Images::jpeg())], ['Accept' => 'application/json'])
+        ->assertOk()->json('hash');
+
+    $this->withToken($token)->postJson("/api/v1/bookings/{$booking->id}/review", ['place' => ['stars' => 5, 'photos' => [$hash]]])
+        ->assertOk()->assertJsonPath('place.photos.0.hash', $hash);
+});

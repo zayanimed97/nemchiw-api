@@ -13,12 +13,18 @@ final class ReviewPhotoController
 {
     public function __construct(private readonly ReviewPhotos $photos) {}
 
-    /** POST /reviews/photos {tripId, photo}: one photo for a review the person may write now. */
+    /** POST /reviews/photos {tripId | bookingId, photo}: one photo for a review the person may write now. */
     public function store(Request $request, SaveReview $save): JsonResponse
     {
-        $request->validate(['tripId' => ['required', 'string', 'max:26'], 'photo' => ['required', 'file', 'max:5120']]);
+        $request->validate([
+            'tripId' => ['required_without:bookingId', 'nullable', 'string', 'max:26'],
+            'bookingId' => ['required_without:tripId', 'nullable', 'string', 'max:26'],
+            'photo' => ['required', 'file', 'max:5120'],
+        ]);
         $userId = (string) $request->user()->getAuthIdentifier();
-        $save->openTrip((string) $request->input('tripId'), $userId);
+        $request->filled('bookingId')
+            ? $save->openStay(strtolower((string) $request->input('bookingId')), $userId)
+            : $save->openTrip((string) $request->input('tripId'), $userId);
 
         $hash = $this->photos->store((string) file_get_contents($request->file('photo')->getRealPath()));
         DB::table('review_uploads')->insertOrIgnore(['hash' => $hash, 'user_id' => $userId, 'created_at' => now()]);
