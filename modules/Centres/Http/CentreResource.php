@@ -36,7 +36,7 @@ final class CentreResource extends JsonResource
             'rating' => $this->rating ?? ['average' => null, 'ratings' => 0, 'reviews' => 0, 'went' => 0],
             'activities' => array_values($this->activities ?? []),
             'ownActivities' => array_values($this->own_activities ?? []),
-            'rules' => $this->rules,
+            'houseRules' => $this->rules,
             'checkinFrom' => $this->checkin_from,
             'checkoutBy' => $this->checkout_by,
             'bookable' => $this->listing['bookable'] ?? false,

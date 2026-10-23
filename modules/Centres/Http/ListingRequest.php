@@ -12,7 +12,7 @@ final class ListingRequest extends FormRequest
     {
         return [
             ...Localized::rules('description', 2000, false),
-            ...Localized::rules('rules', 1000, false),
+            ...Localized::rules('houseRules', 1000, false),
             'checkinFrom' => ['sometimes', 'nullable', 'date_format:H:i'],
             'checkoutBy' => ['sometimes', 'nullable', 'date_format:H:i'],
             'amenities' => ['sometimes', 'array'],

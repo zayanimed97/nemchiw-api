@@ -32,7 +32,7 @@ final class ManagedCentrePresenter
                 ->map(fn (StayOption $o) => [...self::option($o), 'defaultAllocation' => $o->default_allocation, 'position' => $o->position])->all(),
             'extras' => CentreExtra::query()->where('centre_id', $centre->id)->orderBy('position')->orderBy('created_at')->get()
                 ->map(fn (CentreExtra $e) => [...self::extra($e), 'stock' => $e->stock, 'position' => $e->position])->all(),
-            'rules' => AllocationRule::query()->where('centre_id', $centre->id)->orderByDesc('created_at')->orderByDesc('id')->get()
+            'allocationRules' => AllocationRule::query()->where('centre_id', $centre->id)->orderByDesc('created_at')->orderByDesc('id')->get()
                 ->map(fn (AllocationRule $r) => [
                     'id' => $r->id, 'startsOn' => $r->starts_on->format('Y-m-d'), 'endsOn' => $r->ends_on->format('Y-m-d'),
                     'weekdays' => $r->weekdays, 'optionIds' => $r->option_ids, 'places' => $r->places, 'note' => $r->note,
@@ -59,7 +59,7 @@ final class ManagedCentrePresenter
             'openMonths' => array_map('intval', array_values($centre->open_months)),
             'activities' => array_values($centre->activities ?? []),
             'ownActivities' => array_values($centre->own_activities ?? []),
-            'rules' => $centre->rules,
+            'houseRules' => $centre->rules,
             'checkinFrom' => $centre->checkin_from,
             'checkoutBy' => $centre->checkout_by,
         ];

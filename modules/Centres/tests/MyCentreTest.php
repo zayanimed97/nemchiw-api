@@ -46,7 +46,7 @@ it('returns the managed centre with options, extras and rules', function () {
         ->and($centre['options'][0])->toMatchArray(['unit' => 'unit', 'capacity' => 4, 'priceTnd' => 250, 'defaultAllocation' => 3])
         ->and($centre['extras'][0])->toMatchArray(['priceTnd' => 15, 'per' => 'stay', 'stock' => 3])
         ->and($centre['extras'][1])->toMatchArray(['priceTnd' => null, 'stock' => null])
-        ->and($centre['rules'][0])->toMatchArray(['startsOn' => '2026-11-07', 'places' => 1, 'note' => 'Ali by phone', 'optionIds' => [$optionId]])
+        ->and($centre['allocationRules'][0])->toMatchArray(['startsOn' => '2026-11-07', 'places' => 1, 'note' => 'Ali by phone', 'optionIds' => [$optionId]])
         ->and($centre['bookable'])->toBeTrue()
         ->and($centre['bookingsOff'])->toBeFalse();
 });
