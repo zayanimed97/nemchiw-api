@@ -45,8 +45,8 @@ final class TripReviewsQueue extends Page
                 return [
                     'version' => $v->id,
                     'camper' => User::query()->whereKey($review->user_id)->value('first_name') ?? '',
-                    'trip' => $trip?->title ?? '',
-                    'organiser' => User::query()->whereKey($review->organiser_id)->value('first_name') ?? '',
+                    'trip' => $trip?->title ?? ($review->booking_id !== null ? 'Stay' : ''),
+                    'organiser' => $review->organiser_id === null ? '' : (User::query()->whereKey($review->organiser_id)->value('first_name') ?? ''),
                     'place' => $place['name']['en'] ?? $review->place_id,
                     'organiserStars' => $v->organiser_stars,
                     'organiserText' => $v->organiser_text,

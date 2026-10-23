@@ -15,6 +15,8 @@ Route::get('places/{kind}/{id}/photos', [PublicReviewsController::class, 'photos
 Route::middleware('auth:sanctum')->group(function () use ($ulid) {
     Route::post('trips/{id}/review', [MyReviewController::class, 'store'])->where('id', $ulid);
     Route::get('trips/{id}/review', [MyReviewController::class, 'show'])->where('id', $ulid);
+    Route::post('bookings/{id}/review', [MyReviewController::class, 'storeStay'])->where('id', $ulid);
+    Route::get('bookings/{id}/review', [MyReviewController::class, 'showStay'])->where('id', $ulid);
     Route::post('reviews/photos', [ReviewPhotoController::class, 'store'])
         ->withoutMiddleware(LimitBodySize::class)
         ->middleware([LimitBodySize::class.':'.config('media.max_body_bytes'), 'throttle:photo-uploads']);

@@ -139,6 +139,15 @@ final class BookingTransitions
         return $this->onBooking($booking, $actorId, 'centre', BookingStatus::HOLDING, fn (Booking $b) => $this->end($b, BookingStatus::CANCELLED, 'centre'));
     }
 
+    /** The team took the centre off bookings: pending requests are declined, with no record for anyone. */
+    public function declinePending(string $centreId): void
+    {
+        $this->locked($centreId, function () use ($centreId) {
+            Booking::query()->where('centre_id', $centreId)->where('status', BookingStatus::PENDING)->get()
+                ->each(fn (Booking $b) => $this->end($b, BookingStatus::DECLINED, 'admin'));
+        });
+    }
+
     /** Ends a booking that is already locked: the status, who ended it, the code gone, the event. */
     public function end(Booking $booking, string $status, string $by): void
     {

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Admin\Filament\Resources\Centres\CentreResource;
 use Modules\Admin\Models\AdminAction;
+use Modules\Bookings\Actions\BookingTransitions;
 use Modules\Centres\Actions\LinkManager;
 use Modules\Centres\Contracts\CentreManagers;
 use Modules\Identity\Contracts\People;
@@ -59,6 +60,7 @@ final class EditCentre extends EditRecord
                 ->modalDescription('The centre stays on the map as a plain place. Pending requests are declined; accepted bookings still run.')
                 ->action(function () {
                     $this->record->forceFill(['bookings_off_at' => now()])->save();
+                    app(BookingTransitions::class)->declinePending($this->record->getKey());
                     $this->log('centre.off');
                 }),
             Action::make('putBackOnBookings')->label('Put back on bookings')->visible(fn () => $this->record->bookings_off_at !== null)

@@ -2,6 +2,8 @@
 
 namespace Modules\Bookings\Contracts;
 
+use Carbon\CarbonImmutable;
+
 /** How other modules read stays: the shared camper record, the centre's bookings and record. */
 interface Stays
 {
@@ -28,7 +30,7 @@ interface Stays
     /**
      * What a booking's conversation needs when it opens.
      *
-     * @return array{centreName: string, startsAt: string, leaderId: string, memberIds: list<string>, checkOut: string}|null
+     * @return array{centreName: string, startsAt: string, leaderId: string, memberIds: list<string>, checkOut: string, people: int, nights: int}|null
      */
     public function conversationContext(string $bookingId): ?array;
 
@@ -41,4 +43,22 @@ interface Stays
 
     /** How an invoice names a stay: the booker, the group, the dates. @return array{title: string, startsAt: string, endsAt: string}|null */
     public function billingLabel(string $bookingId): ?array;
+
+    /**
+     * A joined stay this person scanned into, as a review subject: the centre, its name, and
+     * when the stay ended (check-out). Null when there is none.
+     *
+     * @return array{bookingId: string, placeKind: string, placeId: string, placeName: array<string, string>, endsAt: string}|null
+     */
+    public function reviewable(string $bookingId, string $userId): ?array;
+
+    /**
+     * Joined stays whose check-out day is in [from, to), with their scanned members.
+     *
+     * @return list<array{bookingId: string, memberIds: list<string>, placeName: array<string, string>}>
+     */
+    public function finishedCheckingOutBetween(CarbonImmutable $from, CarbonImmutable $to): array;
+
+    /** Campers hosted at a centre (headcount of finished stays): the "went" of its rating. */
+    public function wentTo(string $centreId): int;
 }

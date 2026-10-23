@@ -7,6 +7,8 @@ interface ConversationDirectory
 {
     public function idForRequest(string $requestId): ?string;
 
+    public function idForBooking(string $bookingId): ?string;
+
     /** True while the person has this conversation open on their phone. */
     public function isViewing(string $conversationId, string $userId): bool;
 }

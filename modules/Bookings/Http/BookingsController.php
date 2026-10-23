@@ -5,6 +5,8 @@ namespace Modules\Bookings\Http;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Bookings\Actions\BookingTransitions;
+use Modules\Bookings\Actions\FileReport;
+use Modules\Bookings\Models\BookingReport;
 use Modules\Bookings\Actions\ScanCode;
 use Modules\Centres\Contracts\CentreListing;
 use Modules\Parties\Contracts\PartyRoster;
@@ -52,6 +54,17 @@ final class BookingsController
                 'checkinFrom' => $centre['checkinFrom'] ?? null, 'checkoutBy' => $centre['checkoutBy'] ?? null,
             ],
         ]);
+    }
+
+    public function report(Request $request, string $id, FileReport $file): JsonResponse
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'in:'.implode(',', BookingReport::REASONS)],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+        $file(Booking::query()->findOrFail($id), $this->userId($request), $data['reason'], $data['note'] ?? null);
+
+        return new JsonResponse(['status' => 'open']);
     }
 
     private function answer(Booking $booking): JsonResponse

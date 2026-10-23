@@ -8,6 +8,7 @@ use Modules\Reviews\Models\Review;
 use Modules\Reviews\Models\ReviewVersion;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
+use Modules\Bookings\Contracts\Stays;
 use Modules\Trips\Contracts\TripRequests;
 
 /**
@@ -17,7 +18,7 @@ use Modules\Trips\Contracts\TripRequests;
  */
 final class SaveReview
 {
-    public function __construct(private readonly TripRequests $trips) {}
+    public function __construct(private readonly TripRequests $trips, private readonly Stays $stays) {}
 
     /**
      * The trip as the camper may review it now, or review_closed.
@@ -34,6 +35,27 @@ final class SaveReview
         return $trip;
     }
 
+    /** The stay as the camper may review it now (check-out passed, within the window), or review_closed. */
+    public function openStay(string $bookingId, string $userId): array
+    {
+        $stay = $this->stays->reviewable($bookingId, $userId);
+        if ($stay === null || CarbonImmutable::now()->gt(self::closesAt($stay['endsAt']))) {
+            throw new ApiException(ApiErrorCode::ReviewClosed, 'This stay can no longer be reviewed');
+        }
+
+        return $stay;
+    }
+
+    /** @param array{stars: int, text: ?string, photos: list<string>} $place */
+    public function stay(string $bookingId, string $userId, array $place): Review
+    {
+        $stay = $this->openStay($bookingId, $userId);
+
+        return $this->save(['booking_id' => $stay['bookingId']], [
+            'user_id' => $userId, 'booking_id' => $stay['bookingId'], 'place_kind' => $stay['placeKind'], 'place_id' => $stay['placeId'],
+        ], null, $place);
+    }
+
     public static function closesAt(string $endsAt): CarbonImmutable
     {
         return CarbonImmutable::parse($endsAt)->addDays((int) config('reviews.window_days'));
@@ -47,18 +69,24 @@ final class SaveReview
     {
         $trip = $this->openTrip($tripId, $userId);
 
-        return DB::transaction(function () use ($trip, $userId, $organiser, $place) {
-            $review = Review::query()->where('trip_id', $trip['tripId'])->where('user_id', $userId)->lockForUpdate()->first();
+        return $this->save(['trip_id' => $trip['tripId']], [
+            'trip_id' => $trip['tripId'], 'user_id' => $userId, 'organiser_id' => $trip['organiserId'],
+            'place_kind' => $trip['placeKind'], 'place_id' => $trip['placeId'],
+        ], $organiser, $place);
+    }
+
+    /**
+     * @param  array<string, string>  $key  trip_id or booking_id
+     * @param  array<string, string>  $attributes  the review row when it is new
+     */
+    private function save(array $key, array $attributes, ?array $organiser, ?array $place): Review
+    {
+        return DB::transaction(function () use ($key, $attributes, $organiser, $place) {
+            $review = Review::query()->where($key)->where('user_id', $attributes['user_id'])->lockForUpdate()->first();
             if ($review?->removed_at !== null) {
                 throw new ApiException(ApiErrorCode::ReviewRemoved, 'This review was removed');
             }
-            $review ??= Review::query()->create([
-                'trip_id' => $trip['tripId'],
-                'user_id' => $userId,
-                'organiser_id' => $trip['organiserId'],
-                'place_kind' => $trip['placeKind'],
-                'place_id' => $trip['placeId'],
-            ]);
+            $review ??= Review::query()->create($attributes);
             ReviewVersion::query()->where('review_id', $review->id)->where('status', ReviewVersion::PENDING)
                 ->update(['status' => ReviewVersion::SUPERSEDED]);
             $version = ReviewVersion::query()->create([

@@ -5,6 +5,7 @@ namespace Modules\Reviews\Http;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Modules\Bookings\Contracts\Stays;
 use Modules\Reviews\Actions\SaveReview;
 use Modules\Reviews\Models\Review;
 use Modules\Reviews\Services\ReviewPresenter;
@@ -55,8 +56,42 @@ final class MyReviewController
         return new JsonResponse($this->present->mine($review, $this->endsAt($review)));
     }
 
+    /** POST /bookings/{id}/review: a stay is reviewed for the centre only (no organiser part). */
+    public function storeStay(Request $request, string $id): JsonResponse
+    {
+        $userId = (string) $request->user()->getAuthIdentifier();
+        $data = $request->validate([
+            'organiser' => ['prohibited'],
+            'place' => ['required', 'array'],
+            'place.stars' => ['required', 'integer', 'between:1,5'],
+            'place.text' => ['nullable', 'string', 'max:'.(int) config('reviews.text_max')],
+            'place.photos' => ['sometimes', 'array', 'max:'.(int) config('reviews.max_photos')],
+            'place.photos.*' => ['string', 'distinct', Rule::exists('review_uploads', 'hash')->where('user_id', $userId)],
+        ]);
+        $review = $this->save->stay(strtolower($id), $userId, [
+            'stars' => $data['place']['stars'], 'text' => $data['place']['text'] ?? null, 'photos' => $data['place']['photos'] ?? [],
+        ]);
+
+        return new JsonResponse($this->present->mine($review, $this->endsAt($review)));
+    }
+
+    public function showStay(Request $request, string $id): JsonResponse
+    {
+        $review = Review::query()->where('booking_id', strtolower($id))
+            ->where('user_id', (string) $request->user()->getAuthIdentifier())->first();
+        if ($review === null) {
+            throw new ApiException(ApiErrorCode::NotFound, 'Not found');
+        }
+
+        return new JsonResponse($this->present->mine($review, $this->endsAt($review)));
+    }
+
     private function endsAt(Review $review): string
     {
+        if ($review->booking_id !== null) {
+            return (string) (app(Stays::class)->reviewable($review->booking_id, $review->user_id)['endsAt'] ?? now()->toIso8601String());
+        }
+
         return (string) app(TripRequests::class)->trip($review->trip_id)['endsAt'];
     }
 }

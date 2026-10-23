@@ -3,6 +3,7 @@
 namespace Modules\Reviews\Actions;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Bookings\Contracts\Stays;
 use Modules\Shared\Places\PlaceDirectory;
 use Modules\Trips\Contracts\TripRequests;
 
@@ -13,7 +14,7 @@ use Modules\Trips\Contracts\TripRequests;
  */
 final class Recount
 {
-    public function __construct(private readonly TripRequests $trips, private readonly PlaceDirectory $places) {}
+    public function __construct(private readonly TripRequests $trips, private readonly PlaceDirectory $places, private readonly Stays $stays) {}
 
     public function subject(string $type, string $id): void
     {
@@ -33,7 +34,7 @@ final class Recount
             'stars_sum' => (int) (clone $live)->sum("review_versions.{$stars}"),
             'stars_count' => (clone $live)->count(),
             'reviews_listed' => (clone $live)->whereNotNull("review_versions.{$text}")->count(),
-            'went' => $organiser ? 0 : $this->trips->wentTo($type, $id),
+            'went' => $organiser ? 0 : $this->trips->wentTo($type, $id) + ($type === 'centre' ? $this->stays->wentTo($id) : 0),
             'updated_at' => now(),
         ]], ['subject_type', 'subject_id'], ['stars_sum', 'stars_count', 'reviews_listed', 'went', 'updated_at']);
 
@@ -43,9 +44,11 @@ final class Recount
     }
 
     /** Both subjects of a review. */
-    public function review(string $organiserId, string $placeKind, string $placeId): void
+    public function review(?string $organiserId, string $placeKind, string $placeId): void
     {
-        $this->subject('organiser', $organiserId);
+        if ($organiserId !== null) {
+            $this->subject('organiser', $organiserId);
+        }
         $this->subject($placeKind, $placeId);
     }
 }

@@ -2,6 +2,10 @@
 
 namespace Modules\Push\Listeners;
 
+use Modules\Bookings\Contracts\Stays;
+use Modules\Shared\Events\BookingChanged;
+use Modules\Shared\Events\StayReminderDue;
+use Modules\Shared\Events\StayReviewInviteDue;
 use Carbon\CarbonImmutable;
 use Modules\Chat\Contracts\ConversationDirectory;
 use Modules\Chat\Events\MessagePosted;
@@ -93,6 +97,54 @@ final class SendPushes
         $this->sender->send($notices);
     }
 
+    public function bookingChanged(BookingChanged $event): void
+    {
+        $stay = app(Stays::class)->conversationContext($event->bookingId);
+        if ($stay === null) {
+            return;
+        }
+        $conversationId = $this->conversations->idForBooking($event->bookingId);
+        $data = $conversationId !== null
+            ? ['type' => 'message', 'conversationId' => $conversationId]
+            : ['type' => 'stay', 'bookingId' => $event->bookingId];
+        $camper = (string) ($this->people->publicProfiles([$event->leaderId])[$event->leaderId]['firstName'] ?? '');
+        $params = ['centre' => $stay['centreName'], 'name' => $camper, 'people' => (string) $stay['people'], 'nights' => (string) $stay['nights']];
+        $toCampers = fn (string $title, ?string $body = null) => array_map(
+            fn (string $id) => new Notice($id, $title, $params, $body, data: $data, thread: $conversationId),
+            $stay['memberIds'],
+        );
+        $toCentre = fn (string $title, ?string $body = null) => $event->managerId === null ? [] : [new Notice($event->managerId, $title, $params, $body, data: $data, thread: $conversationId)];
+
+        $notices = match ($event->change) {
+            'asked' => $toCentre('stay_request', 'stay_request_body'),
+            'withdrawn' => $toCentre('stay_withdrawn'),
+            'accepted' => $toCampers('stay_accepted', 'stay_accepted_body'),
+            'declined' => $toCampers('stay_declined'),
+            'cancelled' => $toCampers('stay_cancelled'),
+            'scanned' => $toCentre('stay_joined'),
+            default => [], // lapsed, closed, manager_changed: no push
+        };
+        $this->sender->send($notices);
+    }
+
+    public function stayReminder(StayReminderDue $event): void
+    {
+        $stay = app(Stays::class)->conversationContext($event->bookingId);
+        if ($stay === null) {
+            return;
+        }
+        $data = ['type' => 'stay', 'bookingId' => $event->bookingId];
+        $this->sender->send(array_map(
+            fn (string $id) => new Notice($id, 'stay_reminder', ['centre' => $stay['centreName']], 'stay_reminder_body', data: $data),
+            $stay['memberIds'],
+        ));
+    }
+
+    public function stayReviewInvite(StayReviewInviteDue $event): void
+    {
+        $this->sender->send([new Notice($event->userId, 'review_invite', ['place' => $event->placeName], body: 'review_invite_body', data: ['type' => 'stay_review', 'bookingId' => $event->bookingId])]);
+    }
+
     public function reminder(TripReminderDue $event): void
     {
         $trip = $this->requests->trip($event->tripId);
@@ -137,7 +189,10 @@ final class SendPushes
     public function reviewDecided(ReviewDecided $event): void
     {
         $title = $event->status === 'approved' ? 'review_live' : 'review_rejected';
-        $this->sender->send([new Notice($event->userId, $title, ['place' => $event->placeName], data: ['type' => 'review', 'tripId' => $event->tripId, 'status' => $event->status])]);
+        $data = $event->bookingId !== null
+            ? ['type' => 'review', 'bookingId' => $event->bookingId, 'status' => $event->status]
+            : ['type' => 'review', 'tripId' => $event->tripId, 'status' => $event->status];
+        $this->sender->send([new Notice($event->userId, $title, ['place' => $event->placeName], data: $data)]);
     }
 
     /** The bill on the 1st, and the reminder two days before it is due. Both open Pay now. */

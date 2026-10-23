@@ -113,6 +113,8 @@ final class EloquentStays implements Stays
             'leaderId' => $booking->leader_id,
             'memberIds' => $booking->members->pluck('user_id')->all(),
             'checkOut' => $booking->check_in->addDays($booking->nights)->format('Y-m-d'),
+            'people' => $booking->people,
+            'nights' => $booking->nights,
         ];
     }
 
@@ -146,5 +148,49 @@ final class EloquentStays implements Stays
             'startsAt' => $booking->check_in->format('Y-m-d'),
             'endsAt' => $booking->check_in->addDays($booking->nights)->format('Y-m-d'),
         ];
+    }
+
+    public function reviewable(string $bookingId, string $userId): ?array
+    {
+        $booking = Booking::query()->where('status', BookingStatus::JOINED)
+            ->whereHas('members', fn ($q) => $q->where('user_id', $userId)->whereNotNull('scanned_at'))->find($bookingId);
+        if ($booking === null || ! self::checkedOut($booking)) {
+            return null;
+        }
+        $centre = app(CentreListing::class)->listing($booking->centre_id);
+
+        return [
+            'bookingId' => $booking->id,
+            'placeKind' => 'centre',
+            'placeId' => $booking->centre_id,
+            'placeName' => $centre['name'] ?? [],
+            'endsAt' => self::checkOutAt($booking, $centre['checkoutBy'] ?? null)->toIso8601String(),
+        ];
+    }
+
+    public function finishedCheckingOutBetween(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return Booking::query()->where('status', BookingStatus::JOINED)->with('members')->get()
+            ->filter(function (Booking $b) use ($from, $to) {
+                $out = $b->check_in->addDays($b->nights)->format('Y-m-d');
+
+                return $out >= $from->format('Y-m-d') && $out < $to->format('Y-m-d');
+            })
+            ->map(fn (Booking $b) => [
+                'bookingId' => $b->id,
+                'memberIds' => $b->members->whereNotNull('scanned_at')->pluck('user_id')->values()->all(),
+                'placeName' => app(CentreListing::class)->listing($b->centre_id)['name'] ?? [],
+            ])->values()->all();
+    }
+
+    public function wentTo(string $centreId): int
+    {
+        return $this->recordFor($centreId)['campersHosted'];
+    }
+
+    /** Check-out day at the centre's check-out time (noon when it gives none), Tunis. */
+    private static function checkOutAt(Booking $b, ?string $checkoutBy): CarbonImmutable
+    {
+        return CarbonImmutable::parse($b->check_in->addDays($b->nights)->format('Y-m-d').' '.($checkoutBy ?? '12:00'), 'Africa/Tunis');
     }
 }

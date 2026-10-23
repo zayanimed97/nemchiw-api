@@ -13,6 +13,11 @@ final class EloquentConversationDirectory implements ConversationDirectory
         return Conversation::query()->where('request_id', $requestId)->value('id');
     }
 
+    public function idForBooking(string $bookingId): ?string
+    {
+        return Conversation::query()->where('booking_id', $bookingId)->value('id');
+    }
+
     public function isViewing(string $conversationId, string $userId): bool
     {
         return ConversationRead::query()
