@@ -39,6 +39,7 @@ final class CentreResource extends JsonResource
             'houseRules' => $this->rules,
             'checkinFrom' => $this->checkin_from,
             'checkoutBy' => $this->checkout_by,
+            'entryFeeTnd' => (int) $this->entry_fee_tnd,
             'bookable' => $this->listing['bookable'] ?? false,
             'options' => $this->listing['options'] ?? [],
             'extras' => $this->listing['extras'] ?? [],
@@ -46,11 +47,11 @@ final class CentreResource extends JsonResource
         ];
     }
 
-    /** The lowest option price once the centre has options; before that the admin's figure. */
+    /** Entry plus the lowest option price once the centre has options; before that the admin's figure. */
     private function priceFrom(): ?float
     {
         $prices = array_column($this->listing['options'] ?? [], 'priceTnd');
 
-        return $prices === [] ? $this->price_from_tnd : (float) min($prices);
+        return $prices === [] ? $this->price_from_tnd : (float) ((int) $this->entry_fee_tnd + min($prices));
     }
 }

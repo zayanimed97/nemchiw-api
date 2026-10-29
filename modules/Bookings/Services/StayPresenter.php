@@ -24,6 +24,7 @@ final class StayPresenter
             'status' => $booking->status,
             'withdrawnFrom' => $booking->withdrawn_from,
             'afterChanges' => $booking->after_changes,
+            'entryFeeTnd' => (int) $booking->entry_fee_tnd,
             'totalTnd' => $booking->total_tnd,
             'lines' => $booking->lines->map(fn ($l) => [
                 'optionId' => $l->option_id, 'name' => $l->name, 'unit' => $l->unit, 'capacity' => $l->capacity,

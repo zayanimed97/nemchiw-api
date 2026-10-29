@@ -59,6 +59,14 @@ interface Stays
      */
     public function finishedCheckingOutBetween(CarbonImmutable $from, CarbonImmutable $to): array;
 
+    /**
+     * Each booking's status, for its conversation (same words as trip requests).
+     *
+     * @param  list<string>  $bookingIds
+     * @return array<string, string>
+     */
+    public function statusesOf(array $bookingIds): array;
+
     /** Campers hosted at a centre (headcount of finished stays): the "went" of its rating. */
     public function wentTo(string $centreId): int;
 }

@@ -20,7 +20,7 @@ use Modules\Shared\Places\PlaceKind;
 final class EditListing
 {
     private const LISTING = [
-        'description' => 'description', 'houseRules' => 'rules', 'checkinFrom' => 'checkin_from', 'checkoutBy' => 'checkout_by',
+        'description' => 'description', 'houseRules' => 'rules', 'checkinFrom' => 'checkin_from', 'checkoutBy' => 'checkout_by', 'entryFeeTnd' => 'entry_fee_tnd',
         'amenities' => 'amenities', 'activities' => 'activities', 'ownActivities' => 'own_activities',
     ];
 
@@ -36,6 +36,7 @@ final class EditListing
                 $after = match ($key) {
                     'description', 'houseRules' => Localized::clean($input[$key]),
                     'amenities', 'activities', 'ownActivities' => array_values(array_unique($input[$key])),
+                    'entryFeeTnd' => (int) $input[$key],
                     default => $input[$key],
                 };
                 if ($key === 'description' && $after === null) {

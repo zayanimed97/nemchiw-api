@@ -21,6 +21,13 @@ final class EditCentre extends EditRecord
 {
     protected static string $resource = CentreResource::class;
 
+    public function getSubheading(): ?string
+    {
+        $manager = CentreResource::manager($this->record->getKey(), withContact: true);
+
+        return $manager === null ? 'Manager: none linked' : "Manager: {$manager}";
+    }
+
     protected function getHeaderActions(): array
     {
         $owner = fn () => app(CentreManagers::class)->ownerOf($this->record->getKey());

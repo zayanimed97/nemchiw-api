@@ -14,7 +14,7 @@ final class Booking extends Model
 
     protected $fillable = [
         'centre_id', 'leader_id', 'party_id', 'check_in', 'nights', 'people', 'note', 'status', 'withdrawn_from',
-        'after_changes', 'total_tnd', 'code_secret', 'accepted_at', 'joined_at', 'ended_at', 'ended_by', 'reminded_at',
+        'after_changes', 'entry_fee_tnd', 'total_tnd', 'code_secret', 'accepted_at', 'joined_at', 'ended_at', 'ended_by', 'reminded_at',
     ];
 
     protected $hidden = ['code_secret'];

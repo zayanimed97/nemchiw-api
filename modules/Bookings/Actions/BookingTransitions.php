@@ -54,15 +54,17 @@ final class BookingTransitions
                 throw new ApiException(ApiErrorCode::AlreadyBooked, 'You already asked this centre for these nights');
             }
             $listing = $this->listing->listing($centreId);
+            $this->assertOpen($listing['openMonths'], $input['checkIn'], $input['nights']);
             $lines = $this->lines($listing, $input['lines']);
             $extras = $this->extras($listing, $input['extras']);
             $this->assertFits($input['people'], $lines);
+            $this->assertNoSpare($input['people'], $lines);
             $this->assertRoom($centreId, $input['checkIn'], $input['nights'], $lines, $extras);
 
             $booking = Booking::query()->create([
                 'centre_id' => $centreId, 'leader_id' => $userId, 'party_id' => $partyId, 'check_in' => $input['checkIn'],
                 'nights' => $input['nights'], 'people' => $input['people'], 'note' => $input['note'] ?? null,
-                'status' => BookingStatus::PENDING,
+                'entry_fee_tnd' => $listing['entryFeeTnd'] ?? 0, 'status' => BookingStatus::PENDING,
             ]);
             foreach ($lines as $line) {
                 $booking->lines()->create($line + ['asked_quantity' => $line['quantity']]);
@@ -168,10 +170,14 @@ final class BookingTransitions
         $this->announce($booking, $status, $by);
     }
 
-    /** Stay lines × nights plus priced extras (per night ones × nights). "To order" left unpriced counts nothing. */
+    /**
+     * Entry for everyone × nights, stay lines × nights, plus priced extras (per night ones × nights).
+     * "To order" left unpriced counts nothing.
+     */
     public static function total(Booking $booking): int
     {
-        $stay = $booking->lines->sum(fn ($l) => $l->price_tnd * $l->quantity * $booking->nights);
+        $entry = (int) $booking->entry_fee_tnd * $booking->people * $booking->nights;
+        $stay = $entry + $booking->lines->sum(fn ($l) => $l->price_tnd * $l->quantity * $booking->nights);
         $extras = $booking->extras->sum(fn ($e) => ($e->price_tnd ?? 0) * $e->quantity * ($e->per === 'night' ? $booking->nights : 1));
 
         return (int) ($stay + $extras);
@@ -264,6 +270,34 @@ final class BookingTransitions
         $beds = array_sum(array_map(fn ($l) => $l['unit'] === 'unit' ? $l['quantity'] * (int) $l['capacity'] : $l['quantity'], $lines));
         if ($beds < $people) {
             throw new ApiException(ApiErrorCode::GroupDoesNotFit, 'Not everyone has a place to sleep');
+        }
+    }
+
+    /**
+     * At ask only (the centre may still give more when accepting): no place the group would leave
+     * empty, i.e. one fewer of any line still fits everyone.
+     */
+    private function assertNoSpare(int $people, array $lines): void
+    {
+        $beds = array_sum(array_map(fn ($l) => $l['unit'] === 'unit' ? $l['quantity'] * (int) $l['capacity'] : $l['quantity'], $lines));
+        foreach ($lines as $line) {
+            if ($beds - ($line['unit'] === 'unit' ? (int) $line['capacity'] : 1) >= $people) {
+                throw new ApiException(ApiErrorCode::MorePlacesThanPeople, 'Some places would stay empty');
+            }
+        }
+    }
+
+    /** Every night falls in a month the centre is open (none listed = all year). @param list<int> $months */
+    private function assertOpen(array $months, string $checkIn, int $nights): void
+    {
+        if ($months === []) {
+            return;
+        }
+        $first = CarbonImmutable::parse($checkIn);
+        for ($i = 0; $i < $nights; $i++) {
+            if (! in_array($first->addDays($i)->month, $months, true)) {
+                throw new ApiException(ApiErrorCode::CentreClosed, 'The centre is closed on some of these nights');
+            }
         }
     }
 

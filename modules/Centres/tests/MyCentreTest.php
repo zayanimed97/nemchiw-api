@@ -68,6 +68,14 @@ it('logs each changed field', function () {
     expect(DB::table('centre_edits')->pluck('field')->sort()->values()->all())->toBe(['amenities', 'checkinFrom', 'checkoutBy']);
 });
 
+it('saves the entry fee', function () {
+    [, , $token] = managedCentre();
+
+    $this->withToken($token)->postJson('/api/v1/me/centre/listing', ['entryFeeTnd' => 25])
+        ->assertOk()->assertJsonPath('centre.entryFeeTnd', 25);
+    $this->withToken($token)->postJson('/api/v1/me/centre/listing', ['entryFeeTnd' => -1])->assertStatus(422);
+});
+
 it('touches the centre so the feed resends it', function () {
     [$centre, , $token] = managedCentre();
     $this->travel(1)->minutes();

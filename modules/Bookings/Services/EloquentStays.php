@@ -183,6 +183,15 @@ final class EloquentStays implements Stays
             ])->values()->all();
     }
 
+    public function statusesOf(array $bookingIds): array
+    {
+        if ($bookingIds === []) {
+            return [];
+        }
+
+        return Booking::query()->whereIn('id', $bookingIds)->pluck('status', 'id')->all();
+    }
+
     public function wentTo(string $centreId): int
     {
         return $this->recordFor($centreId)['campersHosted'];

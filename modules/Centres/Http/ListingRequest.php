@@ -14,6 +14,7 @@ final class ListingRequest extends FormRequest
             ...Localized::rules('description', 2000, false),
             ...Localized::rules('houseRules', 1000, false),
             'checkinFrom' => ['sometimes', 'nullable', 'date_format:H:i'],
+            'entryFeeTnd' => ['sometimes', 'integer', 'min:0', 'max:10000'],
             'checkoutBy' => ['sometimes', 'nullable', 'date_format:H:i'],
             'amenities' => ['sometimes', 'array'],
             'amenities.*' => ['string', Rule::in(Centre::AMENITIES)],

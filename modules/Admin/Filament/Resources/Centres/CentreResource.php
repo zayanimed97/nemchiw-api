@@ -16,7 +16,9 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\Admin\Places\PlaceForm;
+use Modules\Centres\Contracts\CentreManagers;
 use Modules\Centres\Models\Centre;
+use Modules\Identity\Models\User;
 use Modules\Shared\Places\PlaceStatus;
 use Modules\Shared\Support\Governorates;
 
@@ -46,6 +48,8 @@ final class CentreResource extends Resource
                 TextColumn::make('id')->searchable(),
                 TextColumn::make('name.en')->label('Name')->searchable(),
                 TextColumn::make('governorate')->sortable(),
+                TextColumn::make('manager')->label('Manager')->placeholder('None linked')
+                    ->state(fn (Centre $centre) => self::manager($centre->getKey())),
                 TextColumn::make('price_from_tnd')->label('From (TND)'),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('updated_at')->since()->sortable(),
@@ -57,6 +61,20 @@ final class CentreResource extends Resource
                 TrashedFilter::make(),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make(), RestoreAction::make()]);
+    }
+
+    /** Who runs the centre, for the team: full name, with their phone or email when asked. */
+    public static function manager(string $centreId, bool $withContact = false): ?string
+    {
+        $userId = app(CentreManagers::class)->ownerOf($centreId);
+        $user = $userId === null ? null : User::query()->find($userId);
+        if ($user === null) {
+            return null;
+        }
+        $name = trim(($user->first_name ?? '').' '.($user->last_name ?? '')) ?: $user->id;
+        $contact = $withContact ? ($user->phone ?? $user->confirmed_email) : null;
+
+        return $contact ? "{$name} · {$contact}" : $name;
     }
 
     public static function getEloquentQuery(): Builder

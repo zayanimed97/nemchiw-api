@@ -54,6 +54,9 @@ enum ApiErrorCode: string
     case NoRoom = 'no_room';
     case PartyBusy = 'party_busy';
     case ScanWindowOver = 'scan_window_over';
+    case MorePlacesThanPeople = 'more_places_than_people';
+    case CentreClosed = 'centre_closed';
+    case PartyGrew = 'party_grew';
 
     public function status(): int
     {
@@ -70,8 +73,9 @@ enum ApiErrorCode: string
             self::AlreadyRequested, self::TripLocked, self::TripNotOpen, self::TripFull, self::NotAccepted, self::ConversationClosed,
             self::AlreadyInParty, self::PartyFull, self::PartyLocked, self::PartyNotReady, self::AlreadyFriends, self::ReviewRemoved, self::NothingOwed,
             self::OrganiserAccount, self::AlreadyManaging, self::CentreHasManager, self::CentreManager,
-            self::NotBookable, self::TooLateForToday, self::AlreadyBooked, self::NoRoom, self::PartyBusy, self::ScanWindowOver => 409,
-            self::GroupDoesNotFit => 422,
+            self::NotBookable, self::TooLateForToday, self::AlreadyBooked, self::NoRoom, self::PartyBusy, self::ScanWindowOver,
+            self::CentreClosed, self::PartyGrew => 409,
+            self::GroupDoesNotFit, self::MorePlacesThanPeople => 422,
         };
     }
 }

@@ -9,7 +9,7 @@ interface CentreListing
     public function bookable(string $centreId): bool;
 
     /**
-     * @return array{centreId: string, name: array<string, string>, ownerId: ?string, phone: string, latitude: float, longitude: float, checkinFrom: ?string, checkoutBy: ?string,
+     * @return array{centreId: string, name: array<string, string>, ownerId: ?string, phone: string, latitude: float, longitude: float, checkinFrom: ?string, checkoutBy: ?string, entryFeeTnd: int, openMonths: list<int>,
      *     options: array<string, array{id: string, name: array<string, string>, unit: string, capacity: ?int, priceTnd: int}>,
      *     extras: array<string, array{id: string, name: array<string, string>, priceTnd: ?int, per: string, limited: bool}>}|null
      */

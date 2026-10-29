@@ -50,7 +50,8 @@ final class EloquentCentreListing implements CentreListing
         return [
             'centreId' => $centre->id, 'name' => $centre->name, 'ownerId' => $this->managers->ownerOf($centreId),
             'phone' => $centre->phone, 'latitude' => $centre->latitude, 'longitude' => $centre->longitude,
-            'checkinFrom' => $centre->checkin_from, 'checkoutBy' => $centre->checkout_by,
+            'checkinFrom' => $centre->checkin_from, 'checkoutBy' => $centre->checkout_by, 'entryFeeTnd' => (int) $centre->entry_fee_tnd,
+            'openMonths' => array_map('intval', array_values($centre->open_months ?? [])),
             'options' => $options, 'extras' => $extras,
         ];
     }

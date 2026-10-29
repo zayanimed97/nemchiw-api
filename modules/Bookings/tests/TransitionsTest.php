@@ -28,6 +28,18 @@ it('asks, then the centre accepts', function () {
     Event::assertDispatched(BookingChanged::class, fn ($e) => $e->change === 'accepted' && $e->by === 'centre');
 });
 
+it('adds the entry fee for everyone, every night, frozen when asked', function () {
+    [$centre, $hedi, $camping, $cabin] = pins();
+    $centre->forceFill(['entry_fee_tnd' => 25])->save();
+    $id = ask($this, tokenFor(tripReady()), stayAsk($cabin->id, $camping->id))->assertOk()
+        ->assertJsonPath('booking.entryFeeTnd', 25)->json('booking.id');
+    $centre->forceFill(['entry_fee_tnd' => 40])->save();
+
+    // 6 people × 25 × 2 nights + the cabin and 2 camping × 2 nights.
+    $this->withToken(tokenFor($hedi))->postJson("/api/v1/bookings/{$id}/accept", ['lines' => [], 'extras' => []])
+        ->assertOk()->assertJsonPath('booking.totalTnd', 300 + 600);
+});
+
 it('refuses today after 13:00 Tunis', function () {
     [, , $camping, $cabin] = pins();
     $token = tokenFor(tripReady());
@@ -129,4 +141,27 @@ it('lets only the owner answer and only the camper withdraw', function () {
 
     $this->withToken(tokenFor($amira))->postJson("/api/v1/bookings/{$id}/decline")->assertStatus(403);
     $this->withToken(tokenFor(tripReady()))->postJson("/api/v1/bookings/{$id}/withdraw")->assertStatus(403);
+});
+
+it('refuses places the group would leave empty', function () {
+    [, , $camping, $cabin] = pins();
+    $token = tokenFor(tripReady());
+
+    // The cabin for 4 holds all four: the two camping places would be paid for and empty.
+    ask($this, $token, stayAsk($cabin->id, $camping->id, ['people' => 4]))
+        ->assertStatus(422)->assertJsonPath('code', 'more_places_than_people');
+    ask($this, $token, stayAsk($cabin->id, $camping->id, ['people' => 1, 'lines' => [['optionId' => $camping->id, 'quantity' => 3]]]))
+        ->assertStatus(422)->assertJsonPath('code', 'more_places_than_people');
+    // A unit sleeping fewer than it holds is fine.
+    ask($this, $token, stayAsk($cabin->id, $camping->id, ['people' => 3, 'lines' => [['optionId' => $cabin->id, 'quantity' => 1]]]))->assertOk();
+});
+
+it('refuses nights in a month the centre is closed', function () {
+    [$centre, , $camping, $cabin] = pins();
+    $centre->forceFill(['open_months' => [4, 5, 6, 7, 8, 9, 10, 11]])->save();
+    $token = tokenFor(tripReady());
+
+    ask($this, $token, stayAsk($cabin->id, $camping->id, ['checkIn' => '2026-11-30']))
+        ->assertStatus(409)->assertJsonPath('code', 'centre_closed');
+    ask($this, $token, stayAsk($cabin->id, $camping->id, ['checkIn' => '2026-11-28']))->assertOk();
 });

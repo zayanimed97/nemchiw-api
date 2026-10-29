@@ -66,6 +66,7 @@ final class ManagedCentrePresenter
             'houseRules' => $centre->rules,
             'checkinFrom' => $centre->checkin_from,
             'checkoutBy' => $centre->checkout_by,
+            'entryFeeTnd' => (int) $centre->entry_fee_tnd,
         ];
     }
 

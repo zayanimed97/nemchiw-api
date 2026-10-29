@@ -34,7 +34,7 @@ final class Centre extends Model
     protected $fillable = [
         'name', 'description', 'latitude', 'longitude', 'governorate', 'amenities',
         'price_from_tnd', 'phone', 'link', 'open_months', 'status', 'rejection_reason',
-        'checkin_from', 'checkout_by', 'rules', 'activities', 'own_activities', 'bookings_off_at',
+        'checkin_from', 'checkout_by', 'rules', 'activities', 'own_activities', 'bookings_off_at', 'entry_fee_tnd',
     ];
 
     protected function casts(): array
@@ -44,6 +44,7 @@ final class Centre extends Model
             'description' => 'array',
             'amenities' => 'array',
             'open_months' => 'array',
+            'entry_fee_tnd' => 'integer',
             'latitude' => 'float',
             'longitude' => 'float',
             'price_from_tnd' => 'float',

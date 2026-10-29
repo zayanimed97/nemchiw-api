@@ -26,7 +26,7 @@ final class BookingsController
         $memberIds = $partyId === null ? [] : app(PartyRoster::class)->forStay($partyId, $this->userId($request))['memberIds'];
         // A party books for everyone in it: the head count covers the leader and every member.
         if (count(array_unique([$this->userId($request), ...$memberIds])) > (int) $input['people']) {
-            throw new ApiException(ApiErrorCode::GroupDoesNotFit, 'The party has more people than this booking');
+            throw new ApiException(ApiErrorCode::PartyGrew, 'The party has more people than this booking');
         }
         $booking = $this->transitions->ask($id, $this->userId($request), $input, $partyId, $memberIds);
 

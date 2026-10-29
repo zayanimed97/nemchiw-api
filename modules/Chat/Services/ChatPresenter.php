@@ -4,6 +4,7 @@ namespace Modules\Chat\Services;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Modules\Bookings\Contracts\Stays;
 use Modules\Chat\Models\Conversation;
 use Modules\Chat\Models\Message;
 use Modules\Identity\Contracts\People;
@@ -13,7 +14,11 @@ use Modules\Trips\Contracts\TripRequests;
 /** Wire shapes: Conversation and ChatMessage in the app's src/api/types.ts. */
 final class ChatPresenter
 {
-    public function __construct(private readonly People $people, private readonly TripRequests $requests) {}
+    public function __construct(
+        private readonly People $people,
+        private readonly TripRequests $requests,
+        private readonly Stays $stays,
+    ) {}
 
     /** A message with its sender's first name, in party conversations (null otherwise).
      *
@@ -69,6 +74,7 @@ final class ChatPresenter
     public function conversations(Collection $rows, string $viewerId): array
     {
         $context = $this->requests->context($rows->pluck('request_id')->filter()->values()->all());
+        $stayStatuses = $this->stays->statusesOf($rows->pluck('booking_id')->filter()->values()->all());
         $others = $rows->flatMap(fn (Conversation $c) => [$this->other($c, $viewerId), $c->camper_id, $c->organiser_id])->filter()->unique()->values()->all();
         $profiles = $this->people->publicProfiles($others);
         $lastIds = Message::query()->whereIn('conversation_id', $rows->modelKeys())
@@ -90,7 +96,11 @@ final class ChatPresenter
             'role' => $viewerId === $c->organiser_id ? 'organiser' : ($viewerId === $c->camper_id ? 'camper' : 'member'),
             'party' => $party($c),
             'other' => $profiles[$this->other($c, $viewerId) ?? ''] ?? null,
-            'requestStatus' => $context[$c->request_id ?? '']['requestStatus'] ?? null,
+            // A stay's conversation has no trip request: the booking's status stands in (same words).
+            // Null only once the request or booking is gone, which the app reads as a deleted account.
+            'requestStatus' => $c->booking_id !== null
+                ? ($stayStatuses[$c->booking_id] ?? null)
+                : ($context[$c->request_id ?? '']['requestStatus'] ?? null),
             'closesAt' => $c->closes_at === null ? null : Iso::format($c->closes_at),
             'lastMessage' => isset($last[$c->id]) ? $this->message($last[$c->id]) : null,
             'unread' => $unread[$c->id] ?? 0,

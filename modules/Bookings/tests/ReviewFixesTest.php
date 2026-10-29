@@ -72,5 +72,5 @@ it('makes a party booking cover every member', function () {
 
     $this->withToken(tokenFor($amira))->postJson('/api/v1/centres/pins-de-tabarka/bookings', stayAsk($cabin->id, $camping->id, [
         'partyId' => $party->id, 'people' => 2, 'lines' => [['optionId' => $camping->id, 'quantity' => 2]],
-    ]))->assertStatus(422)->assertJsonPath('code', 'group_does_not_fit');
+    ]))->assertStatus(409)->assertJsonPath('code', 'party_grew');
 });

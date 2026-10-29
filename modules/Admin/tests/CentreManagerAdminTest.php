@@ -3,8 +3,10 @@
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Modules\Admin\Filament\Resources\Centres\Pages\EditCentre;
+use Modules\Admin\Filament\Resources\Centres\Pages\ListCentres;
 use Modules\Admin\Models\Admin;
 use Modules\Admin\Models\AdminAction;
+use Modules\Centres\Actions\LinkManager;
 use Modules\Centres\Contracts\CentreManagers;
 use Modules\Centres\Models\Centre;
 use Modules\Organisers\Models\Organiser;
@@ -21,6 +23,22 @@ it('links a manager found by verified phone and logs it', function () {
 
     expect(app(CentreManagers::class)->ownerOf($centre->id))->toBe($hedi->id)
         ->and(AdminAction::query()->where('action', 'centre.link')->where('target_id', $centre->id)->exists())->toBeTrue();
+});
+
+it('shows who manages the centre, in the list and on the page', function () {
+    $centre = Centre::factory()->create();
+    $hedi = tripReady();
+
+    Livewire::test(EditCentre::class, ['record' => $centre->id])->assertSee('Manager: none linked');
+    Livewire::test(ListCentres::class)->assertSee('None linked');
+
+    app(LinkManager::class)->link($centre->id, $hedi->id);
+
+    Livewire::test(EditCentre::class, ['record' => $centre->id])
+        ->assertSee("{$hedi->first_name} {$hedi->last_name}")
+        ->assertSee($hedi->phone);
+    Livewire::test(ListCentres::class)
+        ->assertTableColumnStateSet('manager', "{$hedi->first_name} {$hedi->last_name}", record: $centre);
 });
 
 it('refuses an organiser before linking', function () {

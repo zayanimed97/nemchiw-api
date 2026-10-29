@@ -22,6 +22,18 @@ it('opens a conversation with the camper’s note when they ask', function () {
         ->and(Message::query()->where('conversation_id', $conversation->id)->where('kind', 'text')->value('body'))->toBe('Near the showers?');
 });
 
+it('gives a stay’s conversation the booking’s status, not a deleted account', function () {
+    [, $hedi, $camping, $cabin] = pins();
+    $amira = tripReady();
+    $this->withToken(tokenFor($amira))->postJson('/api/v1/centres/pins-de-tabarka/bookings', stayAsk($cabin->id, $camping->id))->assertOk();
+
+    $this->withToken(tokenFor($amira))->getJson('/api/v1/me/conversations')->assertOk()
+        ->assertJsonPath('data.0.requestStatus', 'pending')
+        ->assertJsonPath('data.0.other.firstName', 'Hedi');
+    $this->withToken(tokenFor($hedi))->getJson('/api/v1/me/conversations')->assertOk()
+        ->assertJsonPath('data.0.requestStatus', 'pending');
+});
+
 it('lists the changes when the centre accepts with changes', function () {
     [, $hedi, $camping, $cabin, , $lunch] = pins();
     $id = $this->withToken(tokenFor(tripReady()))->postJson('/api/v1/centres/pins-de-tabarka/bookings', stayAsk($cabin->id, $camping->id, ['extras' => [['extraId' => $lunch->id, 'quantity' => 6]]]))->json('booking.id');
