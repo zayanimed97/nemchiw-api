@@ -60,6 +60,13 @@ final class AnswerAsks
                 event(new SafetyRoundRequested($network->id, $withData));
             }
         }
+        // A trip contact asking gets the group summary of each running trip they are the contact of.
+        $tripIds = SafetyLink::query()->where(['phone' => $phone, 'kind' => 'trip_contact'])->pluck('subject_id');
+        foreach (SafetyNetwork::query()->where('kind', 'trip')->whereIn('subject_id', $tripIds)->where('ends_at', '>', $now)->get() as $network) {
+            $summary = $this->composer->forGroup(NetworkState::load($network, $now), $locale);
+            $this->messenger->send($phone, $summary['template'], $locale, $summary['params'], $network->id);
+            $answered++;
+        }
         if ($answered === 0) {
             $this->reply($phone, 'no_trip_reply', $locale);
         }

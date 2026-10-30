@@ -7,10 +7,10 @@ use Illuminate\Support\Facades\RateLimiter;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
 use Modules\Shared\Events\RequestChanged;
+use Modules\Shared\Support\JoinCode;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Models\TripRequest;
 use Modules\Trips\Models\TripRequestMember;
-use Modules\Shared\Support\JoinCode;
 use Modules\Trips\Support\RequestStatus;
 use Modules\Trips\Support\TripStatus;
 

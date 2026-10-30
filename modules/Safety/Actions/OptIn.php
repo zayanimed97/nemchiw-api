@@ -13,4 +13,10 @@ final class OptIn
     {
         $this->messenger->send($phone, 'contact_confirm', $locale, ['name' => $camperFirstName]);
     }
+
+    /** The trip contact (someone at base) is asked the same way, about the whole group. */
+    public function tripContact(string $phone, string $organiserFirstName, string $tripTitle, string $locale): void
+    {
+        $this->messenger->send($phone, 'trip_contact_confirm', $locale, ['organiser' => $organiserFirstName, 'trip' => $tripTitle]);
+    }
 }

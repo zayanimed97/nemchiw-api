@@ -5,6 +5,7 @@ namespace Modules\Trips\Http;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Shared\Places\PlaceKind;
+use Modules\Shared\Support\TunisianPhone;
 use Modules\Trips\Support\TripKind;
 
 /** POST /trips (every field) and POST or PATCH /trips/{id} (any subset). Cross-field rules run in SaveTrip. */
@@ -29,6 +30,10 @@ final class SaveTripRequest extends FormRequest
             'seats' => [$req, 'integer', 'between:1,20'],
             'priceTnd' => [$create ? 'present' : 'sometimes', 'nullable', 'integer', 'between:1,5000'],
             'womenOnly' => [$create ? 'required' : 'sometimes', 'boolean'],
+            'tripContact' => ['sometimes', 'nullable', 'array:name,phone,locale'],
+            'tripContact.name' => ['required_with:tripContact', 'string', 'max:60'],
+            'tripContact.phone' => ['required_with:tripContact', 'string', 'regex:'.TunisianPhone::PATTERN],
+            'tripContact.locale' => ['required_with:tripContact', Rule::in(['ar', 'fr', 'en'])],
         ];
     }
 }

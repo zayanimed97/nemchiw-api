@@ -156,6 +156,12 @@ final class SaveTrip
             'meetupAt' => 'meetup_at', 'startsAt' => 'starts_at', 'endsAt' => 'ends_at', 'seats' => 'seats',
             'priceTnd' => 'price_tnd', 'womenOnly' => 'women_only'];
         $columns = [];
+        if (array_key_exists('tripContact', $data)) {
+            $contact = $data['tripContact'];
+            $columns['contact_name'] = $contact['name'] ?? null;
+            $columns['contact_phone'] = $contact['phone'] ?? null;
+            $columns['contact_locale'] = $contact['locale'] ?? null;
+        }
         foreach ($map as $key => $column) {
             if (array_key_exists($key, $data)) {
                 $columns[$column] = in_array($key, ['meetupAt', 'startsAt', 'endsAt'], true)

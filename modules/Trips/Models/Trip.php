@@ -17,6 +17,7 @@ final class Trip extends Model
     protected $fillable = [
         'organiser_id', 'kind', 'title', 'description', 'destination_kind', 'destination_id', 'destination',
         'meetup_url', 'meetup_at', 'starts_at', 'ends_at', 'seats', 'price_tnd', 'women_only', 'status', 'cancelled_at',
+        'contact_name', 'contact_phone', 'contact_locale',
     ];
 
     protected function casts(): array

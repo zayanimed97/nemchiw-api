@@ -54,4 +54,5 @@ return [
     'organiser_not_heard' => ':name not heard yet.',
     'no_trip_reply' => 'No trip is running right now. We will write again when the next one starts.',
     'not_confirmed_reply' => 'Reply *yes* first to get updates.',
+    'trip_contact_confirm' => "*:organiser named you the base contact for the trip :trip on Nemchiw.*\nDuring the trip we can send you a summary of the group every hour from 07:00 to 23:00: who we heard from, and when.\nGet updates?",
 ];

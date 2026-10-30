@@ -2,11 +2,11 @@
 
 namespace Modules\Trips\Actions;
 
-use Modules\Bookings\Contracts\Stays;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Billing\Contracts\BillingStanding;
+use Modules\Bookings\Contracts\Stays;
 use Modules\Identity\Contracts\People;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Parties\Contracts\PartyRoster;

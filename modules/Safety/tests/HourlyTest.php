@@ -7,6 +7,8 @@ use Modules\Safety\Actions\SendHourly;
 use Modules\Safety\Models\SafetyMessage;
 use Modules\Safety\Models\SafetyRecipient;
 use Modules\Safety\Models\SafetySetting;
+use Modules\Trips\Tests\Factories\TripFactory;
+use Modules\Trips\Tests\Factories\TripRequestFactory;
 
 function sentAt(string $tunis, bool $force = false): int
 {
@@ -76,4 +78,22 @@ it('says the trip has ended once, then cleans up after a week', function () {
     $this->travelTo($network->ends_at->copy()->addDays(31));
     app(CloseEndedNetworks::class)();
     expect(SafetyMessage::query()->count())->toBe(0);
+});
+
+it('asks the trip contact at the first scan and sends them one group summary an hour', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-10-10 09:00', 'Africa/Tunis'));
+    $trip = TripFactory::new()->create([
+        'starts_at' => now()->addHour(), 'ends_at' => now()->addDays(2),
+        'contact_name' => 'Office', 'contact_phone' => '+21671222333', 'contact_locale' => 'fr',
+    ]);
+    $request = TripRequestFactory::new()->accepted()->forTrip($trip)->create();
+    scan($this, $request, codeFor($request))->assertOk();
+
+    expect(SafetyMessage::query()->where(['phone' => '+21671222333', 'template' => 'trip_contact_confirm'])->sole()->locale)->toBe('fr');
+
+    SafetyRecipient::query()->whereKey('+21671222333')->update(['state' => 'confirmed']);
+    sentAt('2026-10-10 10:00');
+
+    $summary = SafetyMessage::query()->where(['phone' => '+21671222333', 'template' => 'group_update'])->sole();
+    expect($summary->body)->toContain($trip->title);
 });

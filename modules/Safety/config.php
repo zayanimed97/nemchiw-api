@@ -6,6 +6,7 @@ return [
     // Our template names → the names approved by Meta. Same account and token as OTP (otp.whatsapp).
     'templates' => [
         'contact_confirm' => 'nemchiw_contact_confirm',
+        'trip_contact_confirm' => 'nemchiw_trip_contact_confirm',
         'update' => 'nemchiw_update',
         'group_update' => 'nemchiw_group_update',
         'fresh_update' => 'nemchiw_fresh_update',

@@ -53,4 +53,5 @@ return [
     'organiser_not_heard' => ':name : pas encore de nouvelles.',
     'no_trip_reply' => 'Aucune sortie en cours. Nous vous écrirons au début de la prochaine.',
     'not_confirmed_reply' => 'Répondez *oui* d’abord pour recevoir les nouvelles.',
+    'trip_contact_confirm' => "*:organiser vous a désigné comme contact de base pour la sortie :trip sur Nemchiw.*\nPendant la sortie, nous pouvons vous envoyer un point sur le groupe toutes les heures de 07:00 à 23:00 : de qui nous avons eu des nouvelles, et quand.\nRecevoir les nouvelles ?",
 ];

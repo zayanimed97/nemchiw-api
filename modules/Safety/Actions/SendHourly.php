@@ -32,6 +32,13 @@ final class SendHourly
         $sent = 0;
         foreach (SafetyNetwork::query()->where('ends_at', '>', $now)->get() as $network) {
             $state = NetworkState::load($network, $now);
+            $base = $network->kind === 'trip' ? $this->contacts->tripContactFor($network->subject_id, $now) : null;
+            if ($base !== null) {
+                $locale = SafetyRecipient::localeOf($base->phone);
+                $summary = $this->composer->forGroup($state, $locale);
+                $this->messenger->send($base->phone, $summary['template'], $locale, $summary['params'], $network->id);
+                $sent++;
+            }
             foreach ($state->members() as $member) {
                 if ($member['userId'] === $network->organiser_id) {
                     continue;

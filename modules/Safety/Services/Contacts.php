@@ -37,4 +37,15 @@ final class Contacts
     {
         return SafetyMessage::query()->where(['phone' => $phone, 'template' => $template, 'network_id' => $networkId, 'member_user_id' => $userId])->exists();
     }
+
+    /** The trip's base contact, if the organiser named one and they said yes and aren't paused. */
+    public function tripContactFor(string $tripId, ?CarbonImmutable $at = null): ?SafetyLink
+    {
+        $link = SafetyLink::query()->where(['kind' => 'trip_contact', 'subject_id' => $tripId])->first();
+        $recipient = $link === null ? null : SafetyRecipient::query()->find($link->phone);
+
+        return $recipient !== null && $recipient->state === 'confirmed' && ($recipient->paused_until === null || $recipient->paused_until->lte($at ?? now()))
+            ? $link
+            : null;
+    }
 }

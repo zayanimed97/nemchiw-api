@@ -5,9 +5,11 @@ namespace Modules\Safety\Actions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\Bookings\Contracts\Stays;
+use Modules\Identity\Contracts\People;
 use Modules\Safety\Models\SafetyLink;
 use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyNetwork;
+use Modules\Safety\Models\SafetyRecipient;
 use Modules\Trips\Contracts\TripRequests;
 
 /**
@@ -24,6 +26,8 @@ final class JoinNetwork
         private readonly TripRequests $trips,
         private readonly Stays $stays,
         private readonly LinkEmergencyContact $link,
+        private readonly OptIn $optIn,
+        private readonly People $people,
     ) {}
 
     public function __invoke(string $kind, string $subjectId): ?SafetyNetwork
@@ -62,6 +66,9 @@ final class JoinNetwork
 
             return $network;
         });
+        if ($network !== null && $kind === 'trip') {
+            $this->linkTripContact($network, $context);
+        }
         // Contacts set before safety existed are asked at the person's first scan.
         foreach ($joined as $userId) {
             if (! SafetyLink::query()->where(['user_id' => $userId, 'kind' => 'emergency'])->exists()) {
@@ -70,6 +77,31 @@ final class JoinNetwork
         }
 
         return $network;
+    }
+
+    /** The organiser's base contact for this trip: linked once, asked once (unless already confirmed). */
+    private function linkTripContact(SafetyNetwork $network, array $context): void
+    {
+        $contact = $context['contact'] ?? null;
+        $existing = SafetyLink::query()->where(['kind' => 'trip_contact', 'subject_id' => $network->subject_id])->first();
+        if ($contact === null) {
+            $existing?->delete();
+
+            return;
+        }
+        if ($existing !== null && $existing->phone === $contact['phone']) {
+            return;
+        }
+        SafetyLink::query()->updateOrCreate(
+            ['user_id' => (string) $network->organiser_id, 'kind' => 'trip_contact', 'subject_id' => $network->subject_id],
+            ['phone' => $contact['phone'], 'name' => $contact['name'], 'locale' => $contact['locale']],
+        );
+        $recipient = SafetyRecipient::query()->find($contact['phone']);
+        if ($recipient?->state === 'confirmed') {
+            return;
+        }
+        SafetyRecipient::query()->updateOrCreate(['phone' => $contact['phone']], ['state' => 'pending', 'paused_until' => null]);
+        $this->optIn->tripContact($contact['phone'], (string) ($context['organiserName'] ?? ''), (string) ($context['title'] ?? ''), SafetyRecipient::localeOf($contact['phone']));
     }
 
     /** @return array{organiserId: ?string, endsAt: string, memberIds: list<string>}|null */
@@ -87,7 +119,12 @@ final class JoinNetwork
         }
         usort($members, fn ($a, $b) => [$a['scannedAt'], $a['userId']] <=> [$b['scannedAt'], $b['userId']]);
 
-        return ['organiserId' => $trip['organiserId'], 'endsAt' => $trip['endsAt'], 'memberIds' => array_column($members, 'userId')];
+        $organiserName = $this->people->publicProfiles([$trip['organiserId']])[$trip['organiserId']]['firstName'] ?? null;
+
+        return [
+            'organiserId' => $trip['organiserId'], 'endsAt' => $trip['endsAt'], 'memberIds' => array_column($members, 'userId'),
+            'contact' => $trip['contact'] ?? null, 'title' => $trip['title'], 'organiserName' => $organiserName,
+        ];
     }
 
     /** @return array{organiserId: ?string, endsAt: string, memberIds: list<string>}|null */

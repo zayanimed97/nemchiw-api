@@ -34,7 +34,11 @@ final class TripPresenter
         $mine = $viewerId === null ? null : $this->latestRequestOf($trip, $viewerId);
         $status = $mine?->status;
 
-        return array_merge($summary, [
+        $organiserOnly = $isOrganiser ? ['tripContact' => $trip->contact_phone === null ? null : [
+            'name' => $trip->contact_name, 'phone' => $trip->contact_phone, 'locale' => $trip->contact_locale ?? 'ar',
+        ]] : [];
+
+        return array_merge($summary, $organiserOnly, [
             'description' => $trip->description,
             'meetup' => $isOrganiser || in_array($status, [RequestStatus::ACCEPTED, RequestStatus::JOINED], true)
                 ? ['url' => $trip->meetup_url, 'at' => Iso::format($trip->meetup_at)]
