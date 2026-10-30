@@ -5,6 +5,7 @@ namespace Modules\Safety;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
+use Modules\Identity\Events\AccountDeleting;
 use Modules\Safety\Actions\CloseEndedNetworks;
 use Modules\Safety\Actions\SendHourly;
 use Modules\Safety\Actions\SendNudges;
@@ -18,6 +19,8 @@ use Modules\Safety\Listeners\LinkOnContactChange;
 use Modules\Shared\Events\BookingChanged;
 use Modules\Shared\Events\EmergencyContactChanged;
 use Modules\Shared\Events\RequestChanged;
+use Modules\Shared\Events\TripContactChanged;
+use Modules\Shared\Events\UserBanned;
 use Modules\Shared\Providers\ModuleServiceProvider;
 use RuntimeException;
 
@@ -50,6 +53,8 @@ class SafetyServiceProvider extends ModuleServiceProvider
         }
         Event::listen([RequestChanged::class, BookingChanged::class], JoinOnScan::class);
         Event::listen(EmergencyContactChanged::class, LinkOnContactChange::class);
+        Event::listen(TripContactChanged::class, [JoinOnScan::class, 'tripContact']);
+        Event::listen([UserBanned::class, AccountDeleting::class], [JoinOnScan::class, 'leave']);
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->call(fn () => app(SendHourly::class)(now()->toImmutable()))->hourlyAt(0)->name('safety:hourly')->withoutOverlapping(30);

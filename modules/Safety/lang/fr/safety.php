@@ -54,4 +54,9 @@ return [
     'no_trip_reply' => 'Aucune sortie en cours. Nous vous écrirons au début de la prochaine.',
     'not_confirmed_reply' => 'Répondez *oui* d’abord pour recevoir les nouvelles.',
     'trip_contact_confirm' => "*:organiser vous a désigné comme contact de base pour la sortie :trip sur Nemchiw.*\nPendant la sortie, nous pouvons vous envoyer un point sur le groupe toutes les heures de 07:00 à 23:00 : de qui nous avons eu des nouvelles, et quand.\nRecevoir les nouvelles ?",
+    'contact_added' => ":name vous a aussi ajouté comme contact d'urgence. Vous recevrez aussi des nouvelles pendant ses sorties. Répondez *stop* à tout moment.",
+    'position_old' => 'Dernière position à :time : :link, :where.',
+    'no_status' => 'Pas encore de nouvelles de la batterie ou du réseau.',
+    'nobody_to_call' => 'Pas encore de numéro à appeler.',
+    'nothing_to_share_reply' => 'Pas de nouvelles à partager pour le moment.',
 ];

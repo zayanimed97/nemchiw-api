@@ -7,6 +7,8 @@ use Modules\Safety\Actions\StoreStatuses;
 use Modules\Safety\Models\SafetyMessage;
 use Modules\Safety\Models\SafetyNetwork;
 use Modules\Safety\Models\SafetyRecipient;
+use Modules\Safety\Services\NetworkState;
+use Modules\Safety\Services\UpdateComposer;
 use Modules\Safety\Support\StatusCodec;
 use Modules\Trips\Tests\Factories\TripFactory;
 use Modules\Trips\Tests\Factories\TripRequestFactory;
@@ -60,4 +62,11 @@ function runningTrip($test, int $campers = 2): array
     SafetyMessage::query()->delete();
 
     return [$network, $organiser, $people];
+}
+
+function updateText(SafetyNetwork $network, string $userId, string $locale = 'en'): string
+{
+    $message = app(UpdateComposer::class)->forMember(NetworkState::load($network, CarbonImmutable::now()), $userId, $locale);
+
+    return SafetyMessage::render($message['template'], $locale, $message['params']);
 }

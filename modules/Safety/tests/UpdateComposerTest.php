@@ -2,20 +2,11 @@
 
 use Carbon\CarbonImmutable;
 use Modules\Centres\Models\Centre;
-use Modules\Safety\Models\SafetyMessage;
 use Modules\Safety\Models\SafetyNetwork;
 use Modules\Safety\Models\SafetySetting;
 use Modules\Safety\Services\NetworkState;
-use Modules\Safety\Services\UpdateComposer;
 
 beforeEach(fn () => $this->travelTo(CarbonImmutable::parse('2026-10-10 21:00', 'Africa/Tunis')));
-
-function updateText(SafetyNetwork $network, string $userId, string $locale = 'en'): string
-{
-    $message = app(UpdateComposer::class)->forMember(NetworkState::load($network, CarbonImmutable::now()), $userId, $locale);
-
-    return SafetyMessage::render($message['template'], $locale, $message['params']);
-}
 
 it('writes frame 11: low battery, no signal, at camp, two people to call', function () {
     [$network, $momen, [$amira, $anas]] = safetyTrip($this, 2, ['title' => 'Ain Draham camping trip']);

@@ -23,7 +23,7 @@ final class SettingsController
         $userId = (string) $request->user()?->getAuthIdentifier();
         $setting = SafetySetting::of($userId);
         $setting->fill($request->columns())->save();
-        if ($setting->wasChanged('contact_locale')) {
+        if ($request->has('contactLocale')) {
             SafetyLink::query()->where(['user_id' => $userId, 'kind' => 'emergency'])->update(['locale' => $setting->contact_locale]);
         }
 

@@ -47,6 +47,11 @@ final class JoinNetwork
                     'ends_at' => CarbonImmutable::parse($context['endsAt'])->utc()->addHours(self::GRACE_HOURS),
                 ],
             );
+            // Formed at the first accept: the dates may have moved since.
+            $ends = CarbonImmutable::parse($context['endsAt'])->utc()->addHours(self::GRACE_HOURS);
+            if (! $network->ends_at->equalTo($ends)) {
+                $network->forceFill(['ends_at' => $ends, 'ended_notified_at' => null])->save();
+            }
             $known = SafetyMember::query()->where('network_id', $network->id)->pluck('member_index', 'user_id');
             $next = $known->isEmpty() ? 0 : $known->max() + 1;
             $people = array_values(array_filter([$context['organiserId'], ...$context['memberIds']]));
@@ -66,17 +71,46 @@ final class JoinNetwork
 
             return $network;
         });
-        if ($network !== null && $kind === 'trip') {
+        // The base contact is asked once someone is actually scanned, not at the first accept.
+        if ($kind === 'trip' && $context['memberIds'] !== []) {
             $this->linkTripContact($network, $context);
         }
         // Contacts set before safety existed are asked at the person's first scan.
         foreach ($joined as $userId) {
+            if ($userId === $context['organiserId']) {
+                continue;
+            }
             if (! SafetyLink::query()->where(['user_id' => $userId, 'kind' => 'emergency'])->exists()) {
                 ($this->link)($userId);
             }
         }
 
         return $network;
+    }
+
+    /**
+     * Something changed on a trip or stay that already has a network: people who left are taken
+     * out (they lose the key on their next refresh), and a cancelled one simply ends now.
+     */
+    public function sync(string $kind, string $subjectId): void
+    {
+        $network = SafetyNetwork::query()->where(['kind' => $kind, 'subject_id' => $subjectId])->first();
+        $context = $network === null ? null : ($kind === 'trip' ? $this->tripContext($subjectId) : $this->stayContext($subjectId));
+        if ($network === null || $context === null) {
+            return;
+        }
+        $keep = array_values(array_filter([$context['organiserId'], ...$context['memberIds']]));
+        SafetyMember::query()->where('network_id', $network->id)->whereNotIn('user_id', $keep)->delete();
+        if (($context['cancelled'] ?? false) || $context['memberIds'] === []) {
+            if ($network->ends_at->isFuture()) {
+                $network->forceFill(['ends_at' => now()])->save();
+            }
+
+            return;
+        }
+        if ($kind === 'trip') {
+            $this->linkTripContact($network, $context);
+        }
     }
 
     /** The organiser's base contact for this trip: linked once, asked once (unless already confirmed). */
@@ -124,6 +158,7 @@ final class JoinNetwork
         return [
             'organiserId' => $trip['organiserId'], 'endsAt' => $trip['endsAt'], 'memberIds' => array_column($members, 'userId'),
             'contact' => $trip['contact'] ?? null, 'title' => $trip['title'], 'organiserName' => $organiserName,
+            'cancelled' => $trip['status'] === 'cancelled',
         ];
     }
 

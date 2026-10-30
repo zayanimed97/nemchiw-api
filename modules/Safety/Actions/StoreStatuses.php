@@ -39,6 +39,10 @@ final class StoreStatuses
                 if ($current !== null && $current->status_at->getTimestamp() >= $s['statusAt']) {
                     return false;
                 }
+                // Sharing off: the fact is kept, nothing else about the phone.
+                if ($s['sharingOff']) {
+                    $s = [...$s, 'battery' => null, 'charging' => false, 'hasData' => false, 'lat' => null, 'lng' => null, 'accuracyM' => null, 'positionAt' => null];
+                }
                 $row = [
                     'status_at' => CarbonImmutable::createFromTimestamp($s['statusAt']),
                     'battery' => $s['battery'], 'charging' => $s['charging'], 'has_data' => $s['hasData'],

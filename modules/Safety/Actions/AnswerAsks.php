@@ -9,6 +9,8 @@ use Modules\Safety\Models\SafetyLink;
 use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyNetwork;
 use Modules\Safety\Models\SafetyRecipient;
+use Modules\Safety\Models\SafetySetting;
+use Modules\Safety\Services\Contacts;
 use Modules\Safety\Services\NetworkState;
 use Modules\Safety\Services\UpdateComposer;
 use Modules\Shared\Events\SafetyRoundRequested;
@@ -21,7 +23,11 @@ final class AnswerAsks
 {
     private const FRESH_WITHIN_MINUTES = 3;
 
-    public function __construct(private readonly SafetyMessenger $messenger, private readonly UpdateComposer $composer) {}
+    public function __construct(
+        private readonly SafetyMessenger $messenger,
+        private readonly UpdateComposer $composer,
+        private readonly Contacts $contacts,
+    ) {}
 
     public function ask(string $phone): void
     {
@@ -37,11 +43,18 @@ final class AnswerAsks
         $memberships = SafetyMember::query()->whereIn('user_id', $userIds)
             ->whereIn('network_id', SafetyNetwork::query()->where('ends_at', '>', $now)->select('id'))->get();
         $answered = 0;
+        $withheld = 0;
         foreach ($memberships->groupBy('network_id') as $networkId => $members) {
             $network = SafetyNetwork::query()->findOrFail($networkId);
             $state = NetworkState::load($network, $now);
             foreach ($members as $member) {
                 if ($member->user_id === $network->organiser_id) {
+                    continue;
+                }
+                // The camper's choices hold at any hour: no update, no position.
+                if (! $this->mayTell($state, $member->user_id)) {
+                    $withheld++;
+
                     continue;
                 }
                 $message = $this->composer->forMember($state, $member->user_id, $locale);
@@ -68,7 +81,7 @@ final class AnswerAsks
             $answered++;
         }
         if ($answered === 0) {
-            $this->reply($phone, 'no_trip_reply', $locale);
+            $this->reply($phone, $withheld > 0 ? 'nothing_to_share_reply' : 'no_trip_reply', $locale);
         }
     }
 
@@ -88,11 +101,19 @@ final class AnswerAsks
         }
         $state = NetworkState::load($network, CarbonImmutable::now());
         foreach ($asks as $ask) {
+            if (! $this->mayTell($state, $ask->member_user_id)) {
+                continue;
+            }
             $locale = SafetyRecipient::localeOf($ask->phone);
             $message = $this->composer->fresh($state, $ask->member_user_id, $locale);
             $this->messenger->send($ask->phone, $message['template'], $locale, $message['params'], $network->id, $ask->member_user_id);
         }
         $network->getConnection()->table('safety_asks')->whereIn('id', $asks->pluck('id'))->update(['answered_at' => now()]);
+    }
+
+    private function mayTell(NetworkState $state, string $userId): bool
+    {
+        return SafetySetting::of($userId)->message_contact && ! $this->contacts->sharingOff($userId, $state->member($userId));
     }
 
     private function reply(string $phone, string $key, string $locale): void

@@ -133,6 +133,7 @@ final class NetworkState
             'hasData' => (bool) $s?->has_data,
             'sharingOff' => (bool) $s?->sharing_off,
             'position' => $position,
+            'positionAt' => $s?->position_at === null ? null : CarbonImmutable::instance($s->position_at),
             'distanceM' => $position !== null && $this->subject['lat'] !== null && $this->subject['lng'] !== null
                 ? Distance::metres($position['lat'], $position['lng'], (float) $this->subject['lat'], (float) $this->subject['lng'])
                 : null,
@@ -191,6 +192,6 @@ final class NetworkState
 
     private function fresh(SafetyStatus $s): bool
     {
-        return $s->has_data && $s->status_at->gte($this->now->subMinutes(self::REACHABLE_MINUTES));
+        return ! $s->sharing_off && $s->has_data && $s->status_at->gte($this->now->subMinutes(self::REACHABLE_MINUTES));
     }
 }

@@ -55,4 +55,9 @@ return [
     'no_trip_reply' => 'No trip is running right now. We will write again when the next one starts.',
     'not_confirmed_reply' => 'Reply *yes* first to get updates.',
     'trip_contact_confirm' => "*:organiser named you the base contact for the trip :trip on Nemchiw.*\nDuring the trip we can send you a summary of the group every hour from 07:00 to 23:00: who we heard from, and when.\nGet updates?",
+    'contact_added' => ":name also added you as their emergency contact. You'll get updates during :name's trips too. Reply *stop* at any time.",
+    'position_old' => 'Last position at :time: :link, :where.',
+    'no_status' => 'No battery or signal news yet.',
+    'nobody_to_call' => 'No number to call yet.',
+    'nothing_to_share_reply' => "There's no update to share right now.",
 ];

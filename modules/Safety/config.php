@@ -7,6 +7,7 @@ return [
     'templates' => [
         'contact_confirm' => 'nemchiw_contact_confirm',
         'trip_contact_confirm' => 'nemchiw_trip_contact_confirm',
+        'contact_added' => 'nemchiw_contact_added',
         'update' => 'nemchiw_update',
         'group_update' => 'nemchiw_group_update',
         'fresh_update' => 'nemchiw_fresh_update',

@@ -20,8 +20,8 @@ final class HandleInbound
     private const WORDS = [
         'yes' => ['yes', 'oui', 'نعم', 'إيه', 'ايه', 'اي'],
         'no' => ['no', 'non', 'لا'],
-        'update' => ['update', 'update_now', 'mise à jour', 'mise a jour', 'جديد', 'آخر خبر', 'اخر خبر', 'آخر خبر توّا'],
-        'pause' => ['pause', 'وقّف', 'وقف', 'وقّف حتى الصباح'],
+        'update' => ['update', 'update_now', 'update now', 'nouvelles maintenant', 'آخر خبر توّا', 'mise à jour', 'mise a jour', 'جديد', 'آخر خبر', 'اخر خبر'],
+        'pause' => ['pause', 'pause until morning', 'pause jusqu’au matin', "pause jusqu'au matin", 'وقّف', 'وقف', 'وقّف حتى الصباح'],
         'stop' => ['stop', 'arrêter', 'arreter', 'بطّل', 'بطل'],
         'fr' => ['français', 'francais', 'french'],
         'en' => ['english', 'anglais'],

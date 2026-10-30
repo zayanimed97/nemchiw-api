@@ -32,6 +32,9 @@ final class LinkEmergencyContact
             SafetyRecipient::query()->updateOrCreate(['phone' => $contact['phone']], ['state' => 'pending', 'paused_until' => null]);
             $firstName = $this->people->publicProfiles([$userId])[$userId]['firstName'] ?? '';
             ($this->optIn)($contact['phone'], (string) $firstName, SafetyRecipient::localeOf($contact['phone']));
+        } elseif ($isNew && $recipient->state === 'confirmed') {
+            $firstName = $this->people->publicProfiles([$userId])[$userId]['firstName'] ?? '';
+            $this->optIn->added($contact['phone'], (string) $firstName, SafetyRecipient::localeOf($contact['phone']));
         }
     }
 }

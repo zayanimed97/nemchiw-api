@@ -10,6 +10,7 @@ use Modules\Identity\Contracts\People;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
+use Modules\Shared\Events\TripContactChanged;
 use Modules\Shared\Events\TripEdited;
 use Modules\Shared\Places\PlaceDirectory;
 use Modules\Shared\Places\PlaceStatus;
@@ -80,7 +81,11 @@ final class SaveTrip
                 ['meetupAt', 'meetupUrl'],
                 fn (string $field) => array_key_exists($field, $data) && $this->changes($trip, $field, $data[$field]),
             ));
+            $contactChanged = array_key_exists('tripContact', $data);
             $trip->fill($columns)->save();
+            if ($contactChanged) {
+                event(new TripContactChanged($trip->id));
+            }
             if ($edited !== [] && $trip->status === TripStatus::PUBLISHED) {
                 event(new TripEdited($trip->id, $trip->organiser_id, $edited));
             }

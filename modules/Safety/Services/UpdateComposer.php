@@ -16,6 +16,9 @@ final class UpdateComposer
     /** Closer than this to the trip's place reads as "at the camp spot". */
     private const AT_PLACE_METRES = 150;
 
+    /** A position older than this says when it was taken. */
+    private const OLD_POSITION_MINUTES = 30;
+
     /** Silences longer than this also say the clock time. */
     private const SAY_TIME_AFTER_MINUTES = 60;
 
@@ -103,7 +106,7 @@ final class UpdateComposer
     private function status(?array $m, string $locale): string
     {
         if ($m === null || $m['heardAt'] === null) {
-            return '';
+            return $this->t('no_status', $locale);
         }
         $signal = $this->t($m['hasData'] ? 'signal_yes' : 'signal_no', $locale);
 
@@ -124,6 +127,12 @@ final class UpdateComposer
         $where = $s->isStay()
             ? ($at ? $this->t('at_centre', $locale) : $this->t('from_centre', $locale, ['km' => $this->km($m['distanceM'])]))
             : ($at ? $this->t('at_camp', $locale) : $this->t('from_camp', $locale, ['km' => $this->km($m['distanceM'])]));
+
+        // Never let an old fix read like a fresh one under "last heard 2 min ago".
+        $at = $m['positionAt'] ?? null;
+        if ($at !== null && $at->diffInMinutes($s->now) > self::OLD_POSITION_MINUTES) {
+            return $this->t('position_old', $locale, ['time' => $at->setTimezone(self::TZ)->format('H:i'), 'link' => $link, 'where' => $where]);
+        }
 
         return $this->t('position', $locale, ['link' => $link, 'where' => $where]);
     }
@@ -151,7 +160,7 @@ final class UpdateComposer
             return $p['reachable'] ? $person : $this->t('maybe_out', $locale, ['person' => $person]);
         }, $people);
 
-        return $lines === [] ? '' : $this->t($anyReachable ? 'reachable' : 'to_call', $locale, ['people' => implode(' · ', $lines)]);
+        return $lines === [] ? $this->t('nobody_to_call', $locale) : $this->t($anyReachable ? 'reachable' : 'to_call', $locale, ['people' => implode(' · ', $lines)]);
     }
 
     private function ago(CarbonImmutable $at, CarbonImmutable $now, string $locale): string

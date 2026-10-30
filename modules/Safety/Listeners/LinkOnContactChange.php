@@ -4,6 +4,7 @@ namespace Modules\Safety\Listeners;
 
 use Modules\Safety\Actions\LinkEmergencyContact;
 use Modules\Shared\Events\EmergencyContactChanged;
+use Throwable;
 
 final class LinkOnContactChange
 {
@@ -11,6 +12,11 @@ final class LinkOnContactChange
 
     public function handle(EmergencyContactChanged $event): void
     {
-        ($this->link)($event->userId);
+        // A contact that can't be asked right now must not fail the profile save.
+        try {
+            ($this->link)($event->userId);
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 }

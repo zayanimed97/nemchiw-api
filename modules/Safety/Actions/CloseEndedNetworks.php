@@ -24,7 +24,11 @@ final class CloseEndedNetworks
 
     public function __invoke(): void
     {
-        foreach (SafetyNetwork::query()->where('ends_at', '<=', now())->whereNull('ended_notified_at')->get() as $network) {
+        // Nothing goes out unasked overnight: the closing line waits for 07:00.
+        $networks = SendHourly::inHours(now()->toImmutable())
+            ? SafetyNetwork::query()->where('ends_at', '<=', now())->whereNull('ended_notified_at')->get()
+            : [];
+        foreach ($networks as $network) {
             $state = NetworkState::load($network, now()->toImmutable());
             foreach ($state->members() as $member) {
                 if ($member['userId'] === $network->organiser_id || ($link = $this->contacts->emergencyFor($member['userId'])) === null) {
