@@ -2,7 +2,6 @@
 
 use Carbon\CarbonImmutable;
 use Modules\Centres\Models\Centre;
-use Modules\Safety\Actions\StoreStatuses;
 use Modules\Safety\Models\SafetyMessage;
 use Modules\Safety\Models\SafetyNetwork;
 use Modules\Safety\Models\SafetySetting;
@@ -10,12 +9,6 @@ use Modules\Safety\Services\NetworkState;
 use Modules\Safety\Services\UpdateComposer;
 
 beforeEach(fn () => $this->travelTo(CarbonImmutable::parse('2026-10-10 21:00', 'Africa/Tunis')));
-
-/** Store what a phone carried, as the upload endpoint would. */
-function carried(SafetyNetwork $network, string $viaUserId, int $index, array $status): void
-{
-    app(StoreStatuses::class)($network, $viaUserId, [safetyEntry($network, $index, $status)]);
-}
 
 function updateText(SafetyNetwork $network, string $userId, string $locale = 'en'): string
 {

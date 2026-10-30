@@ -1,0 +1,40 @@
+<?php
+
+namespace Modules\Safety\Services;
+
+use Carbon\CarbonImmutable;
+use Modules\Safety\Models\SafetyLink;
+use Modules\Safety\Models\SafetyMessage;
+use Modules\Safety\Models\SafetyRecipient;
+use Modules\Safety\Models\SafetySetting;
+
+/** Who may be written to about a member, and what is true about that member's sharing. */
+final class Contacts
+{
+    /** The member's emergency contact, if they said yes, aren't paused and the member wants messages. */
+    public function emergencyFor(string $userId, ?CarbonImmutable $at = null): ?SafetyLink
+    {
+        $setting = SafetySetting::of($userId);
+        if (! $setting->message_contact) {
+            return null;
+        }
+        $link = SafetyLink::query()->where(['user_id' => $userId, 'kind' => 'emergency'])->first();
+        $recipient = $link === null ? null : SafetyRecipient::query()->find($link->phone);
+
+        return $recipient !== null && $recipient->state === 'confirmed' && ($recipient->paused_until === null || $recipient->paused_until->lte($at ?? now()))
+            ? $link
+            : null;
+    }
+
+    /** Turned off in settings, or their phone said so in its last status. */
+    public function sharingOff(string $userId, ?array $member): bool
+    {
+        return ! SafetySetting::of($userId)->sharing || (bool) ($member['sharingOff'] ?? false);
+    }
+
+    /** Whether this contact already got a template about this member on this network. */
+    public function alreadySent(string $phone, string $template, string $networkId, string $userId): bool
+    {
+        return SafetyMessage::query()->where(['phone' => $phone, 'template' => $template, 'network_id' => $networkId, 'member_user_id' => $userId])->exists();
+    }
+}

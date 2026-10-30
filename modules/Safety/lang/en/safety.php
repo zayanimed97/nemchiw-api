@@ -52,4 +52,6 @@ return [
     'quiet_never' => ':name (not heard yet)',
     'organiser_heard' => ':name last heard :ago ago.',
     'organiser_not_heard' => ':name not heard yet.',
+    'no_trip_reply' => 'No trip is running right now. We will write again when the next one starts.',
+    'not_confirmed_reply' => 'Reply *yes* first to get updates.',
 ];

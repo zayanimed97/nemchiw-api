@@ -2,10 +2,14 @@
 
 namespace Modules\Safety;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
+use Modules\Safety\Actions\CloseEndedNetworks;
+use Modules\Safety\Actions\SendHourly;
 use Modules\Safety\Channels\LogSafetyMessenger;
 use Modules\Safety\Channels\WhatsAppSafetyMessenger;
+use Modules\Safety\Console\HourlyCommand;
 use Modules\Safety\Console\InboundCommand;
 use Modules\Safety\Contracts\SafetyMessenger;
 use Modules\Safety\Listeners\JoinOnScan;
@@ -41,9 +45,14 @@ class SafetyServiceProvider extends ModuleServiceProvider
         parent::boot();
         $this->loadTranslationsFrom($this->modulePath('lang'), 'safety');
         if ($this->app->runningInConsole()) {
-            $this->commands([InboundCommand::class]);
+            $this->commands([InboundCommand::class, HourlyCommand::class]);
         }
         Event::listen([RequestChanged::class, BookingChanged::class], JoinOnScan::class);
         Event::listen(EmergencyContactChanged::class, LinkOnContactChange::class);
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+            $schedule->call(fn () => app(SendHourly::class)(now()->toImmutable()))->hourlyAt(0)->name('safety:hourly')->withoutOverlapping(30);
+            $schedule->call(fn () => app(CloseEndedNetworks::class)())->everyFifteenMinutes()->name('safety:close')->withoutOverlapping(10);
+        });
     }
 }

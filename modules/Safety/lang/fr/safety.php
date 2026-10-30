@@ -51,4 +51,6 @@ return [
     'quiet_never' => ':name (pas encore de nouvelles)',
     'organiser_heard' => ':name : dernières nouvelles il y a :ago.',
     'organiser_not_heard' => ':name : pas encore de nouvelles.',
+    'no_trip_reply' => 'Aucune sortie en cours. Nous vous écrirons au début de la prochaine.',
+    'not_confirmed_reply' => 'Répondez *oui* d’abord pour recevoir les nouvelles.',
 ];

@@ -28,7 +28,11 @@ final class HandleInbound
         'ar' => ['دارجة', 'darija', 'عربي', 'arabe'],
     ];
 
-    public function __construct(private readonly SafetyMessenger $messenger, private readonly People $people) {}
+    public function __construct(
+        private readonly SafetyMessenger $messenger,
+        private readonly People $people,
+        private readonly AnswerAsks $asks,
+    ) {}
 
     public function __invoke(string $phone, string $text): void
     {
@@ -41,6 +45,7 @@ final class HandleInbound
             'yes' => $this->set($recipient, ['state' => 'confirmed'], 'confirmed_reply'),
             'no' => $this->set($recipient, ['state' => 'declined'], 'declined_reply'),
             'pause' => $this->set($recipient, ['paused_until' => $this->nextMorning()], 'paused_reply'),
+            'update' => $this->asks->ask($phone),
             'stop' => $this->set($recipient, ['state' => 'stopped'], 'stopped_reply'),
             'fr', 'en', 'ar' => $this->set($recipient, ['locale' => $word], 'language_reply'),
             default => $this->reply($phone, 'help_reply'),

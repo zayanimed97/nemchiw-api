@@ -4,6 +4,7 @@ namespace Modules\Safety\Http;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Safety\Actions\AnswerAsks;
 use Modules\Safety\Actions\StoreStatuses;
 use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyNetwork;
@@ -16,12 +17,13 @@ use Modules\Shared\Errors\ApiException;
 final class StatusesController
 {
     /** POST /safety/{id}/statuses: a phone's table, from a member with data. */
-    public function store(Request $request, string $id, StoreStatuses $store): JsonResponse
+    public function store(Request $request, string $id, StoreStatuses $store, AnswerAsks $asks): JsonResponse
     {
         $request->validate(['entries' => ['required', 'array', 'max:21'], 'entries.*' => ['string', 'max:64']]);
         $userId = (string) $request->user()?->getAuthIdentifier();
         $network = $this->networkFor($id, $userId);
         $newer = $store($network, $userId, array_values($request->input('entries')));
+        $asks->afterUpload($network, $newer);
 
         return response()->json(['stored' => count($newer), 'serverTime' => now()->toIso8601String()]);
     }

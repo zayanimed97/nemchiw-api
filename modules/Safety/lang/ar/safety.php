@@ -52,4 +52,6 @@ return [
     'quiet_never' => ':name (ما جاناش خبر للتوّا)',
     'organiser_heard' => ':name آخر خبر جانا من :ago.',
     'organiser_not_heard' => ':name ما جاناش خبر للتوّا.',
+    'no_trip_reply' => 'ما فمّا حتى خرجة توّا. باش نكتبولك كي تبدا الخرجة الجاية.',
+    'not_confirmed_reply' => 'ابعث *إيه* الأول باش توصلك الأخبار.',
 ];

@@ -1,7 +1,12 @@
 <?php
 
+use Carbon\CarbonImmutable;
 use Modules\Identity\Models\User;
+use Modules\Safety\Actions\LinkEmergencyContact;
+use Modules\Safety\Actions\StoreStatuses;
+use Modules\Safety\Models\SafetyMessage;
 use Modules\Safety\Models\SafetyNetwork;
+use Modules\Safety\Models\SafetyRecipient;
 use Modules\Safety\Support\StatusCodec;
 use Modules\Trips\Tests\Factories\TripFactory;
 use Modules\Trips\Tests\Factories\TripRequestFactory;
@@ -32,4 +37,27 @@ function safetyEntry(SafetyNetwork $network, int $index, array $status = []): st
         'index' => $index, 'statusAt' => now()->getTimestamp(), 'battery' => 80, 'charging' => false,
         'hasData' => false, 'sharingOff' => false, 'lat' => null, 'lng' => null, 'accuracyM' => null, 'positionAt' => null,
     ], $status), base64_decode($network->key), $network->id));
+}
+
+/** Store what a phone carried, as the upload endpoint would. */
+function carried(SafetyNetwork $network, string $viaUserId, int $index, array $status): void
+{
+    app(StoreStatuses::class)($network, $viaUserId, [safetyEntry($network, $index, $status)]);
+}
+
+/** A trip running now (started yesterday, ends tomorrow) with campers whose contacts said yes. @return array{0: SafetyNetwork, 1: User, 2: list<User>} */
+function runningTrip($test, int $campers = 2): array
+{
+    $test->travelTo(CarbonImmutable::parse('2026-10-10 09:00', 'Africa/Tunis'));
+    [$network, $organiser, $people] = safetyTrip($test, $campers, [
+        'starts_at' => now()->addHour(), 'ends_at' => now()->addDays(2),
+    ]);
+    foreach ($people as $i => $person) {
+        $person->update(['emergency_contact' => ['name' => 'Mama', 'phone' => sprintf('+2169800000%d', $i)]]);
+        app(LinkEmergencyContact::class)($person->id);
+        SafetyRecipient::query()->whereKey(sprintf('+2169800000%d', $i))->update(['state' => 'confirmed']);
+    }
+    SafetyMessage::query()->delete();
+
+    return [$network, $organiser, $people];
 }

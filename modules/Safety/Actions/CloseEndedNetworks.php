@@ -1,0 +1,43 @@
+<?php
+
+namespace Modules\Safety\Actions;
+
+use Illuminate\Support\Facades\DB;
+use Modules\Safety\Contracts\SafetyMessenger;
+use Modules\Safety\Models\SafetyMessage;
+use Modules\Safety\Models\SafetyNetwork;
+use Modules\Safety\Models\SafetyRecipient;
+use Modules\Safety\Services\Contacts;
+use Modules\Safety\Services\NetworkState;
+
+/**
+ * When a network's window closes, each contact gets one last line so the silence after it means
+ * nothing. Statuses and asks go 7 days later, message logs after 30 days.
+ */
+final class CloseEndedNetworks
+{
+    private const KEEP_STATUSES_DAYS = 7;
+
+    private const KEEP_MESSAGES_DAYS = 30;
+
+    public function __construct(private readonly SafetyMessenger $messenger, private readonly Contacts $contacts) {}
+
+    public function __invoke(): void
+    {
+        foreach (SafetyNetwork::query()->where('ends_at', '<=', now())->whereNull('ended_notified_at')->get() as $network) {
+            $state = NetworkState::load($network, now()->toImmutable());
+            foreach ($state->members() as $member) {
+                if ($member['userId'] === $network->organiser_id || ($link = $this->contacts->emergencyFor($member['userId'])) === null) {
+                    continue;
+                }
+                $this->messenger->send($link->phone, 'ended', SafetyRecipient::localeOf($link->phone), ['name' => $member['firstName']], $network->id, $member['userId']);
+            }
+            $network->forceFill(['ended_notified_at' => now()])->save();
+        }
+
+        $old = SafetyNetwork::query()->where('ends_at', '<', now()->subDays(self::KEEP_STATUSES_DAYS))->select('id');
+        DB::table('safety_statuses')->whereIn('network_id', $old)->delete();
+        DB::table('safety_asks')->whereIn('network_id', $old)->delete();
+        SafetyMessage::query()->where('created_at', '<', now()->subDays(self::KEEP_MESSAGES_DAYS))->delete();
+    }
+}
