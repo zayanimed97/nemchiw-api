@@ -65,3 +65,7 @@ it('links contacts set before this slice at the first scan', function () {
     expect(DB::table('safety_links')->where('user_id', $leader->id)->value('phone'))->toBe($leader->emergency_contact['phone'])
         ->and(DB::table('safety_recipients')->where('phone', $leader->emergency_contact['phone'])->value('state'))->toBe('pending');
 });
+
+it('takes settings by POST as well, which is what the app sends', function () {
+    $this->withToken(tokenFor(tripReady()))->postJson('/api/v1/safety/settings', ['familiesCanCall' => false])->assertOk()->assertJsonPath('familiesCanCall', false);
+});

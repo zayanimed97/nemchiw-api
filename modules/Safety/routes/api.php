@@ -11,7 +11,7 @@ $ulid = '[0-9A-Za-z]{26}'; // Laravel stores ULIDs lowercase
 Route::middleware('auth:sanctum')->group(function () use ($ulid) {
     Route::get('safety/networks', [NetworksController::class, 'index']);
     Route::get('safety/settings', [SettingsController::class, 'show']);
-    Route::patch('safety/settings', [SettingsController::class, 'update']);
+    Route::match(['post', 'patch'], 'safety/settings', [SettingsController::class, 'update']); // POST too: the app sends only GET and POST
     Route::post('safety/{id}/statuses', [StatusesController::class, 'store'])->where('id', $ulid)->middleware('throttle:30,1');
     Route::get('safety/{id}/statuses', [StatusesController::class, 'index'])->where('id', $ulid);
 });
