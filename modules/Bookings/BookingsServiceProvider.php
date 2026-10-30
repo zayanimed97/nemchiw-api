@@ -5,16 +5,16 @@ namespace Modules\Bookings;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Modules\Bookings\Actions\Tick;
+use Modules\Bookings\Contracts\Stays;
 use Modules\Bookings\Listeners\CloseOnBan;
 use Modules\Bookings\Listeners\FollowManager;
-use Modules\Shared\Events\CentreManagerChanged;
-use Modules\Shared\Events\UserBanned;
-use Modules\Bookings\Contracts\Stays;
 use Modules\Bookings\Services\EloquentHeldPlaces;
 use Modules\Bookings\Services\EloquentStays;
 use Modules\Bookings\Services\StayCampCounts;
-use Modules\Identity\Contracts\CampCounts;
 use Modules\Centres\Contracts\HeldPlaces;
+use Modules\Identity\Contracts\CampCounts;
+use Modules\Shared\Events\CentreManagerChanged;
+use Modules\Shared\Events\UserBanned;
 use Modules\Shared\Providers\ModuleServiceProvider;
 
 class BookingsServiceProvider extends ModuleServiceProvider

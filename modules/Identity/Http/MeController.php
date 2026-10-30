@@ -8,6 +8,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Modules\Identity\Events\AccountDeleting;
 use Modules\Identity\Models\User;
+use Modules\Shared\Events\EmergencyContactChanged;
 
 final class MeController
 {
@@ -23,7 +24,11 @@ final class MeController
         if ($request->changesEmail($user)) {
             $user->forceFill(['confirmed_email' => null]);
         }
+        $contactChanged = $user->isDirty('emergency_contact');
         $user->save();
+        if ($contactChanged) {
+            event(new EmergencyContactChanged($user->id));
+        }
 
         return new JsonResponse(ProfileResource::make($user)->resolve());
     }

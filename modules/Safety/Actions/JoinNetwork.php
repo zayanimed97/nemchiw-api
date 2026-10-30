@@ -5,6 +5,7 @@ namespace Modules\Safety\Actions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\Bookings\Contracts\Stays;
+use Modules\Safety\Models\SafetyLink;
 use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyNetwork;
 use Modules\Trips\Contracts\TripRequests;
@@ -19,7 +20,11 @@ final class JoinNetwork
     /** The network runs this long after the trip ends or the stay checks out. */
     private const GRACE_HOURS = 2;
 
-    public function __construct(private readonly TripRequests $trips, private readonly Stays $stays) {}
+    public function __construct(
+        private readonly TripRequests $trips,
+        private readonly Stays $stays,
+        private readonly LinkEmergencyContact $link,
+    ) {}
 
     public function __invoke(string $kind, string $subjectId): ?SafetyNetwork
     {
@@ -28,7 +33,8 @@ final class JoinNetwork
             return null;
         }
 
-        return DB::transaction(function () use ($kind, $subjectId, $context) {
+        $joined = [];
+        $network = DB::transaction(function () use ($kind, $subjectId, $context, &$joined) {
             $network = SafetyNetwork::query()->lockForUpdate()->firstOrCreate(
                 ['kind' => $kind, 'subject_id' => $subjectId],
                 [
@@ -51,10 +57,19 @@ final class JoinNetwork
                     'scanned_at' => $userId === $context['organiserId'] ? null : now(),
                 ]);
                 $known->put($userId, $next - 1);
+                $joined[] = $userId;
             }
 
             return $network;
         });
+        // Contacts set before safety existed are asked at the person's first scan.
+        foreach ($joined as $userId) {
+            if (! SafetyLink::query()->where(['user_id' => $userId, 'kind' => 'emergency'])->exists()) {
+                ($this->link)($userId);
+            }
+        }
+
+        return $network;
     }
 
     /** @return array{organiserId: ?string, endsAt: string, memberIds: list<string>}|null */

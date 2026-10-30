@@ -6,14 +6,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Bookings\Actions\BookingTransitions;
 use Modules\Bookings\Actions\FileReport;
-use Modules\Bookings\Models\BookingReport;
 use Modules\Bookings\Actions\ScanCode;
+use Modules\Bookings\Models\Booking;
+use Modules\Bookings\Models\BookingReport;
+use Modules\Bookings\Services\StayPresenter;
 use Modules\Centres\Contracts\CentreListing;
 use Modules\Parties\Contracts\PartyRoster;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
-use Modules\Bookings\Models\Booking;
-use Modules\Bookings\Services\StayPresenter;
 
 final class BookingsController
 {
