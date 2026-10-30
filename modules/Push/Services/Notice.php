@@ -21,5 +21,7 @@ final class Notice
         public readonly ?string $rawBody = null,
         public readonly array $data = [],
         public readonly ?string $thread = null,
+        // No title or sound: wakes the app in the background (iOS content-available).
+        public readonly bool $silent = false,
     ) {}
 }

@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Event;
 use InvalidArgumentException;
 use Modules\Safety\Actions\CloseEndedNetworks;
 use Modules\Safety\Actions\SendHourly;
+use Modules\Safety\Actions\SendNudges;
 use Modules\Safety\Channels\LogSafetyMessenger;
 use Modules\Safety\Channels\WhatsAppSafetyMessenger;
 use Modules\Safety\Console\HourlyCommand;
@@ -53,6 +54,7 @@ class SafetyServiceProvider extends ModuleServiceProvider
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->call(fn () => app(SendHourly::class)(now()->toImmutable()))->hourlyAt(0)->name('safety:hourly')->withoutOverlapping(30);
             $schedule->call(fn () => app(CloseEndedNetworks::class)())->everyFifteenMinutes()->name('safety:close')->withoutOverlapping(10);
+            $schedule->call(fn () => app(SendNudges::class)())->everyFifteenMinutes()->name('safety:nudge')->withoutOverlapping(10);
         });
     }
 }

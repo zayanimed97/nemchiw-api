@@ -59,4 +59,5 @@ return [
     'stay_joined' => ':name سكانا · :centre',
     'stay_reminder' => 'غدوة · :centre',
     'stay_reminder_body' => 'كي توصل خلّص السونتر وسكاني الكود',
+    'safety_nudge' => 'حلّ نمشيو باش الجماعة يوصلهم خبرك',
 ];

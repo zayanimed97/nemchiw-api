@@ -41,6 +41,9 @@ final class PushSender
     /** @return array<string, mixed> */
     private function render(Notice $notice, PushToken $token): array
     {
+        if ($notice->silent) {
+            return ['to' => $token->token, 'priority' => 'high', '_contentAvailable' => true, 'data' => $notice->data === [] ? new \stdClass : $notice->data];
+        }
         $locale = $token->locale;
         $params = array_map(
             fn ($value) => is_array($value) ? (string) ($value[$locale] ?? reset($value)) : (string) $value,

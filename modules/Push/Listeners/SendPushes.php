@@ -2,17 +2,15 @@
 
 namespace Modules\Push\Listeners;
 
-use Modules\Bookings\Contracts\Stays;
-use Modules\Shared\Events\BookingChanged;
-use Modules\Shared\Events\StayReminderDue;
-use Modules\Shared\Events\StayReviewInviteDue;
 use Carbon\CarbonImmutable;
+use Modules\Bookings\Contracts\Stays;
 use Modules\Chat\Contracts\ConversationDirectory;
 use Modules\Chat\Events\MessagePosted;
 use Modules\Identity\Contracts\People;
 use Modules\Push\Services\Notice;
 use Modules\Push\Services\PushSender;
 use Modules\Shared\Events\ApplicationDecided;
+use Modules\Shared\Events\BookingChanged;
 use Modules\Shared\Events\FriendRequestChanged;
 use Modules\Shared\Events\InvoiceIssued;
 use Modules\Shared\Events\InvoiceReminderDue;
@@ -23,6 +21,10 @@ use Modules\Shared\Events\ReportResolved;
 use Modules\Shared\Events\RequestChanged;
 use Modules\Shared\Events\ReviewDecided;
 use Modules\Shared\Events\ReviewInviteDue;
+use Modules\Shared\Events\SafetyNudgeDue;
+use Modules\Shared\Events\SafetyRoundRequested;
+use Modules\Shared\Events\StayReminderDue;
+use Modules\Shared\Events\StayReviewInviteDue;
 use Modules\Shared\Events\TripReminderDue;
 use Modules\Shared\Places\PlaceModerated;
 use Modules\Trips\Contracts\TripRequests;
@@ -312,5 +314,19 @@ final class SendPushes
         $ids = array_values(array_diff($event->memberIds, $event->byId === null ? [] : [$event->byId]));
 
         return array_map(fn (string $id) => $notice($id, $title, $params), $ids);
+    }
+
+    /** A contact asked for news: these phones run a Bluetooth round and upload, without a banner. */
+    public function safetyRound(SafetyRoundRequested $event): void
+    {
+        $this->sender->send(array_map(
+            fn (string $userId) => new Notice($userId, 'safety_round', data: ['type' => 'safety_round', 'networkId' => $event->networkId], silent: true),
+            $event->userIds,
+        ));
+    }
+
+    public function safetyNudge(SafetyNudgeDue $event): void
+    {
+        $this->sender->send([new Notice($event->userId, 'safety_nudge', data: ['type' => 'safety_nudge', 'networkId' => $event->networkId])]);
     }
 }
