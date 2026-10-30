@@ -1,0 +1,15 @@
+{
+  "key": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+  "networkId": "01jbx0safetytestnetwork001",
+  "serviceUuid": "3318DEE6-A09B-45D0-95CB-45ECA796A507",
+  "entries": [
+    {
+      "status": { "index": 3, "statusAt": 1793300000, "battery": 64, "charging": true, "hasData": true, "sharingOff": false, "lat": 36.77412, "lng": 8.68731, "accuracyM": 30, "positionAt": 1793299880 },
+      "base64": "A2rjliBACwA4HOQADUF7AwB4F69ys3K1"
+    },
+    {
+      "status": { "index": 0, "statusAt": 1793300060, "battery": null, "charging": false, "hasData": false, "sharingOff": true, "lat": null, "lng": null, "accuracyM": null, "positionAt": null },
+      "base64": "AGrjllz/BAAAAAAAAAAAAAAAOl23AZZq"
+    }
+  ]
+}

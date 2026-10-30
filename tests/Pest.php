@@ -39,3 +39,4 @@ require_once __DIR__.'/../modules/Trips/tests/Support.php';
 require_once __DIR__.'/../modules/Reviews/tests/Support.php';
 require_once __DIR__.'/../modules/Billing/tests/Support.php';
 require_once __DIR__.'/../modules/Bookings/tests/Support.php';
+require_once __DIR__.'/../modules/Safety/tests/Support.php';

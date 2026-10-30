@@ -65,6 +65,9 @@ final class EloquentTripRequests implements TripRequests
             'place' => $this->placeName($trip),
             'placeKind' => $trip->destination_kind,
             'placeId' => $trip->destination_id,
+            'latitude' => isset($trip->destination['latitude']) ? (float) $trip->destination['latitude'] : null,
+            'longitude' => isset($trip->destination['longitude']) ? (float) $trip->destination['longitude'] : null,
+            'placeNames' => (array) ($trip->destination['name'] ?? []),
         ];
     }
 
