@@ -7,11 +7,12 @@ use Illuminate\Http\Request;
 use Modules\Identity\Contracts\People;
 use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyNetwork;
+use Modules\Safety\Services\NetworkPlace;
 
 final class NetworksController
 {
     /** GET /safety/networks: the open networks I'm in, with their key and roster. */
-    public function index(Request $request, People $people): JsonResponse
+    public function index(Request $request, People $people, NetworkPlace $places): JsonResponse
     {
         $me = (string) $request->user()?->getAuthIdentifier();
         $networks = SafetyNetwork::query()
@@ -29,6 +30,7 @@ final class NetworksController
                 'subjectId' => $n->subject_id,
                 'key' => $n->key,
                 'endsAt' => $n->ends_at->toIso8601String(),
+                'place' => $places->of($n),
                 'myIndex' => $n->members->firstWhere('user_id', $me)?->member_index,
                 'members' => $n->members->map(fn (SafetyMember $m) => [
                     'index' => $m->member_index,

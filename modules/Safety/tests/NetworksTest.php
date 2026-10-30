@@ -70,6 +70,7 @@ it('lists only my open networks, with the key', function () {
     expect($network['kind'])->toBe('trip')
         ->and($network['subjectId'])->toBe($request->trip_id)
         ->and($network['myIndex'])->toBe(1)
+        ->and($network['place'])->toBe(['lat' => 36.78, 'lng' => 8.69])
         ->and($network['key'])->toBe(SafetyNetwork::query()->where('subject_id', $request->trip_id)->sole()->key)
         ->and($network['members'])->toBe([
             ['index' => 0, 'userId' => $request->trip->organiser_id, 'firstName' => User::find($request->trip->organiser_id)->first_name, 'role' => 'organiser'],
