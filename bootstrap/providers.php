@@ -15,6 +15,7 @@ use Modules\Parties\PartiesServiceProvider;
 use Modules\Push\PushServiceProvider;
 use Modules\Reports\ReportsServiceProvider;
 use Modules\Reviews\ReviewsServiceProvider;
+use Modules\Safety\SafetyServiceProvider;
 use Modules\Shared\SharedServiceProvider;
 use Modules\SocialAuth\SocialAuthServiceProvider;
 use Modules\Spots\SpotsServiceProvider;
@@ -41,6 +42,7 @@ return [
     ReportsServiceProvider::class,
     ChatServiceProvider::class,
     PushServiceProvider::class,
+    SafetyServiceProvider::class,
     VerificationServiceProvider::class,
     AdminServiceProvider::class,
     AdminPanelProvider::class,

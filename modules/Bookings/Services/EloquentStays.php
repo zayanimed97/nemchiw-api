@@ -197,6 +197,26 @@ final class EloquentStays implements Stays
         return $this->recordFor($centreId)['campersHosted'];
     }
 
+    public function safetyContext(string $bookingId): ?array
+    {
+        $booking = Booking::query()->with('members')->find($bookingId);
+        if ($booking === null) {
+            return null;
+        }
+        $centre = app(CentreListing::class)->listing($booking->centre_id) ?? [];
+
+        return [
+            'centreId' => $booking->centre_id,
+            'managerId' => $centre['ownerId'] ?? null,
+            'centreName' => $centre['name'] ?? [],
+            'centrePhone' => $centre['phone'] ?? null,
+            'latitude' => isset($centre['latitude']) ? (float) $centre['latitude'] : null,
+            'longitude' => isset($centre['longitude']) ? (float) $centre['longitude'] : null,
+            'endsAt' => self::checkOutAt($booking, $centre['checkoutBy'] ?? null)->toIso8601String(),
+            'memberIds' => $booking->members->whereNotNull('scanned_at')->sortBy('scanned_at')->pluck('user_id')->values()->all(),
+        ];
+    }
+
     /** Check-out day at the centre's check-out time (noon when it gives none), Tunis. */
     private static function checkOutAt(Booking $b, ?string $checkoutBy): CarbonImmutable
     {
