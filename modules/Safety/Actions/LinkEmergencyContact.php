@@ -13,7 +13,7 @@ use Modules\Safety\Models\SafetySetting;
  */
 final class LinkEmergencyContact
 {
-    public function __construct(private readonly People $people) {}
+    public function __construct(private readonly People $people, private readonly OptIn $optIn) {}
 
     public function __invoke(string $userId): void
     {
@@ -30,6 +30,8 @@ final class LinkEmergencyContact
         $recipient = SafetyRecipient::query()->find($contact['phone']);
         if ($recipient === null || ($isNew && $recipient->state !== 'confirmed') || $recipient->state === 'stopped') {
             SafetyRecipient::query()->updateOrCreate(['phone' => $contact['phone']], ['state' => 'pending', 'paused_until' => null]);
+            $firstName = $this->people->publicProfiles([$userId])[$userId]['firstName'] ?? '';
+            ($this->optIn)($contact['phone'], (string) $firstName, SafetyRecipient::localeOf($contact['phone']));
         }
     }
 }

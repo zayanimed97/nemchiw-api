@@ -1,0 +1,21 @@
+<?php
+
+return [
+    // whatsapp in production; log (messages written to the log and safety_messages) in development.
+    'channel' => env('SAFETY_CHANNEL', 'log'),
+    // Our template names → the names approved by Meta. Same account and token as OTP (otp.whatsapp).
+    'templates' => [
+        'contact_confirm' => 'nemchiw_contact_confirm',
+        'update' => 'nemchiw_update',
+        'group_update' => 'nemchiw_group_update',
+        'fresh_update' => 'nemchiw_fresh_update',
+        'reply' => 'nemchiw_reply',
+        'ended' => 'nemchiw_ended',
+        'sharing_off' => 'nemchiw_sharing_off',
+    ],
+    'whatsapp' => [
+        // Meta signs webhook calls with the app secret (X-Hub-Signature-256).
+        'app_secret' => (string) env('SAFETY_WHATSAPP_APP_SECRET', ''),
+        'verify_token' => (string) env('SAFETY_WHATSAPP_VERIFY_TOKEN', ''),
+    ],
+];

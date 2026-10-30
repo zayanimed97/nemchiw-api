@@ -24,7 +24,8 @@ final class MeController
         if ($request->changesEmail($user)) {
             $user->forceFill(['confirmed_email' => null]);
         }
-        $contactChanged = $user->isDirty('emergency_contact');
+        // Saved again unchanged still counts: that is how a contact who stopped updates is asked again.
+        $contactChanged = $request->has('emergencyContact');
         $user->save();
         if ($contactChanged) {
             event(new EmergencyContactChanged($user->id));

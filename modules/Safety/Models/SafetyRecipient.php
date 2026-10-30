@@ -28,4 +28,12 @@ class SafetyRecipient extends Model
     {
         return ['paused_until' => 'datetime', 'last_inbound_at' => 'datetime'];
     }
+
+    /** The language to write to this number in: their own choice, else the camper's for them, else Darija. */
+    public static function localeOf(string $phone): string
+    {
+        return self::query()->find($phone)?->locale
+            ?? SafetyLink::query()->where('phone', $phone)->orderBy('id')->value('locale')
+            ?? 'ar';
+    }
 }

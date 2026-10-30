@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Safety\Http\NetworksController;
 use Modules\Safety\Http\SettingsController;
 use Modules\Safety\Http\StatusesController;
+use Modules\Safety\Http\WhatsAppWebhookController;
 
 $ulid = '[0-9A-Za-z]{26}'; // Laravel stores ULIDs lowercase
 
@@ -14,3 +15,7 @@ Route::middleware('auth:sanctum')->group(function () use ($ulid) {
     Route::post('safety/{id}/statuses', [StatusesController::class, 'store'])->where('id', $ulid)->middleware('throttle:30,1');
     Route::get('safety/{id}/statuses', [StatusesController::class, 'index'])->where('id', $ulid);
 });
+
+// Meta's webhook: no session, signed with the app secret instead.
+Route::get('webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify']);
+Route::post('webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->middleware('throttle:120,1');
