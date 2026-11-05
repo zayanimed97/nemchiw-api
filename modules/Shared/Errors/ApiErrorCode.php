@@ -57,6 +57,7 @@ enum ApiErrorCode: string
     case MorePlacesThanPeople = 'more_places_than_people';
     case CentreClosed = 'centre_closed';
     case PartyGrew = 'party_grew';
+    case ManagerContactMissing = 'manager_contact_missing';
 
     public function status(): int
     {
@@ -74,7 +75,7 @@ enum ApiErrorCode: string
             self::AlreadyInParty, self::PartyFull, self::PartyLocked, self::PartyNotReady, self::AlreadyFriends, self::ReviewRemoved, self::NothingOwed,
             self::OrganiserAccount, self::AlreadyManaging, self::CentreHasManager, self::CentreManager,
             self::NotBookable, self::TooLateForToday, self::AlreadyBooked, self::NoRoom, self::PartyBusy, self::ScanWindowOver,
-            self::CentreClosed, self::PartyGrew => 409,
+            self::CentreClosed, self::PartyGrew, self::ManagerContactMissing => 409,
             self::GroupDoesNotFit, self::MorePlacesThanPeople => 422,
         };
     }

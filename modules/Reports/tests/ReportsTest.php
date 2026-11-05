@@ -123,3 +123,7 @@ it('never changes cancellation counters', function () {
 
     expect(Organiser::query()->find($trip->organiser_id))->cancelled_trips->toBe(0)->cancelled_campers->toBe(0);
 });
+
+it('takes a false alarm as a reason to report a person', function () {
+    expect(config('reports.reasons.user'))->toContain('false_alarm');
+});

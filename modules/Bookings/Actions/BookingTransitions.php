@@ -88,6 +88,11 @@ final class BookingTransitions
      */
     public function accept(Booking $booking, string $actorId, array $input): Booking
     {
+        // A danger alarm during the stay reaches the manager's own emergency contact.
+        if (($this->people->participantDetails($actorId)['emergencyContact'] ?? null) === null) {
+            throw new ApiException(ApiErrorCode::ManagerContactMissing, 'Add your emergency contact before accepting bookings');
+        }
+
         return $this->onBooking($booking, $actorId, 'centre', [BookingStatus::PENDING], function (Booking $booking) use ($input) {
             $booking->load(['lines', 'extras']);
             $changed = false;

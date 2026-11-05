@@ -76,11 +76,9 @@ final class JoinNetwork
         if ($kind === 'trip' && $context['memberIds'] !== []) {
             $this->linkTripContact($network, $context);
         }
-        // Contacts set before safety existed are asked at the person's first scan.
+        // Contacts set before safety existed are asked at the person's first scan. The organiser's
+        // (or manager's) too, when the network forms: a danger alarm on the trip reaches them.
         foreach ($joined as $userId) {
-            if ($userId === $context['organiserId']) {
-                continue;
-            }
             if (! SafetyLink::query()->where(['user_id' => $userId, 'kind' => 'emergency'])->exists()) {
                 ($this->link)($userId);
             }

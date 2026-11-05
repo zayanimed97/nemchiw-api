@@ -37,15 +37,18 @@ it('gives the organiser the key once a request is accepted, before anyone scans'
     $this->withToken(tokenFor($organiser))->postJson("/api/v1/requests/{$request->id}/accept")->assertOk();
 
     $this->withToken(tokenFor($organiser))->getJson('/api/v1/safety/networks')->assertJsonCount(1, 'data')->assertJsonPath('data.0.myIndex', 0);
-    expect(SafetyMessage::query()->count())->toBe(0);
+    // S.2: only the organiser's own contact is asked (a danger alarm reaches them); no camper is written to yet.
+    expect(SafetyMessage::query()->pluck('template')->all())->toBe(['contact_confirm']);
 });
 
-it('never asks the organiser’s own contact', function () {
-    $this->travelTo('2026-10-10 10:00:00');
-    $request = TripRequestFactory::new()->accepted()->create();
-    scan($this, $request, codeFor($request))->assertOk();
+it('asks the organiser’s own contact once, for danger alarms (S.2), and never sends them hourly updates', function () {
+    [$network, $organiser] = runningTrip($this);
+    expect(SafetyLink::query()->where(['user_id' => $organiser->id, 'kind' => 'emergency'])->exists())->toBeTrue();
+    SafetyRecipient::query()->whereKey(SafetyLink::query()->where('user_id', $organiser->id)->value('phone'))->update(['state' => 'confirmed']);
 
-    expect(SafetyLink::query()->where('user_id', $request->trip->organiser_id)->exists())->toBeFalse();
+    app(SendHourly::class)(CarbonImmutable::parse('2026-10-10 10:00', 'Africa/Tunis'));
+
+    expect(SafetyMessage::query()->where('template', 'update')->where('phone', SafetyLink::query()->where('user_id', $organiser->id)->value('phone'))->count())->toBe(0);
 });
 
 it('answers update with nothing about a camper who turned messages or sharing off', function () {

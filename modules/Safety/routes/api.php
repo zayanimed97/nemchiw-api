@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Safety\Http\AlarmsController;
 use Modules\Safety\Http\EventsController;
 use Modules\Safety\Http\NetworksController;
 use Modules\Safety\Http\SettingsController;
@@ -17,6 +18,7 @@ Route::middleware('auth:sanctum')->group(function () use ($ulid) {
     Route::get('safety/{id}/statuses', [StatusesController::class, 'index'])->where('id', $ulid);
     Route::post('safety/{id}/events', [EventsController::class, 'store'])->where('id', $ulid)->middleware('throttle:60,1');
     Route::get('safety/{id}/events', [EventsController::class, 'index'])->where('id', $ulid);
+    Route::get('safety/{id}/alarms', [AlarmsController::class, 'index'])->where('id', $ulid);
 });
 
 // Meta's webhook: no session, signed with the app secret instead.

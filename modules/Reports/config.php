@@ -3,7 +3,7 @@
 return [
     // The reasons a report may give, per target. The app shows the same lists.
     'reasons' => [
-        'user' => ['no_show', 'behaviour', 'harassment', 'fake_profile', 'other'],
+        'user' => ['no_show', 'behaviour', 'harassment', 'fake_profile', 'false_alarm', 'other'],
         'trip' => ['not_as_described', 'unsafe', 'other'],
         'review' => ['inappropriate', 'personal_info', 'off_topic', 'other'],
         'photo' => ['inappropriate', 'no_consent', 'wrong_place', 'other'],
