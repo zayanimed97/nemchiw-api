@@ -29,6 +29,15 @@ interface People
     public function participantDetailsFor(array $userIds): array;
 
     /**
+     * The medical notes of the people in a safety network, for their danger page (shown only during an
+     * alarm for that person). null = never answered; `note` null = "Nothing to report".
+     *
+     * @param  list<string>  $userIds
+     * @return array<string, ?array{note: ?string}>
+     */
+    public function medicalNotesFor(array $userIds): array;
+
+    /**
      * Same rules as the app's tripReadiness (see readiness()): names, gender, birth date (18+), verified phone,
      * verified photo, emergency contact.
      *

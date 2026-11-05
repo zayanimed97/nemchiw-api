@@ -1,0 +1,43 @@
+{
+    "key": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+    "secret": "ISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0A=",
+    "networkId": "01jbx0safetytestnetwork001",
+    "events": {
+        "R": {
+            "event": {
+                "id": "0102030405060708",
+                "kind": 1,
+                "author": 2,
+                "target": 5,
+                "ref": "0000000000000000",
+                "at": 1793300000,
+                "text": null
+            },
+            "base64": "AQIDBAUGBwgBAgUAAAAAAAAAAGrjliAAAKc+txd4O0Zs9hPWVQ=="
+        },
+        "Q": {
+            "event": {
+                "id": "1112131415161718",
+                "kind": 3,
+                "author": 2,
+                "target": 5,
+                "ref": "0102030405060708",
+                "at": 1793300030,
+                "text": "ضمادات وماء"
+            },
+            "base64": "ERITFBUWFxgDAgUBAgMEBQYHCGrjlj4AFdi22YXYp9iv2KfYqiDZiNmF2KfYoeCnnZg9EyTtAy2gyw=="
+        },
+        "S": {
+            "event": {
+                "id": "2122232425262728",
+                "kind": 6,
+                "author": 0,
+                "target": 5,
+                "ref": "0102030405060708",
+                "at": 1793300900,
+                "text": "She was low on sugar."
+            },
+            "base64": "ISIjJCUmJygGAAUBAgMEBQYHCGrjmaQAFVNoZSB3YXMgbG93IG9uIHN1Z2FyLrkPCWFArJzj7x58+Q=="
+        }
+    }
+}

@@ -73,8 +73,8 @@ it('lists only my open networks, with the key', function () {
         ->and($network['place'])->toBe(['lat' => 36.78, 'lng' => 8.69])
         ->and($network['key'])->toBe(SafetyNetwork::query()->where('subject_id', $request->trip_id)->sole()->key)
         ->and($network['members'])->toBe([
-            ['index' => 0, 'userId' => $request->trip->organiser_id, 'firstName' => User::find($request->trip->organiser_id)->first_name, 'role' => 'organiser'],
-            ['index' => 1, 'userId' => $leader->id, 'firstName' => $leader->first_name, 'role' => 'camper'],
+            ['index' => 0, 'userId' => $request->trip->organiser_id, 'firstName' => User::find($request->trip->organiser_id)->first_name, 'role' => 'organiser', 'firstAid' => false, 'medical' => User::find($request->trip->organiser_id)->medical_info],
+            ['index' => 1, 'userId' => $leader->id, 'firstName' => $leader->first_name, 'role' => 'camper', 'firstAid' => false, 'medical' => $leader->medical_info],
         ]);
     expect($res->json('serverTime'))->toBeString();
 
@@ -93,4 +93,33 @@ it('never repeats an index when the same subject is joined twice', function () {
 
     expect(SafetyMember::query()->count())->toBe(2)
         ->and(SafetyMember::query()->pluck('member_index')->unique()->count())->toBe(2);
+});
+
+it('gives every member the medical notes and first aid of the group, and only their own secret', function () {
+    [$network, $organiser, [$amira, $anas]] = safetyTrip($this, 2);
+    $amira->update(['medical_info' => ['note' => 'I have diabetes, get me my shot if I faint']]);
+    $anas->update(['skills' => ['firstAid', 'hiking'], 'medical_info' => ['note' => null]]);
+    $organiser->update(['medical_info' => null]);
+
+    $mine = $this->withToken(tokenFor($amira))->getJson('/api/v1/safety/networks')->assertOk()->json('data.0');
+    $his = $this->withToken(tokenFor($anas))->getJson('/api/v1/safety/networks')->assertOk()->json('data.0');
+
+    $byIndex = collect($mine['members'])->keyBy('index');
+    expect($byIndex[1]['medical'])->toBe(['note' => 'I have diabetes, get me my shot if I faint'])
+        ->and($byIndex[2]['medical'])->toBe(['note' => null])
+        ->and($byIndex[0]['medical'])->toBeNull()
+        ->and($byIndex[2]['firstAid'])->toBeTrue()
+        ->and($byIndex[1]['firstAid'])->toBeFalse();
+    expect(strlen(base64_decode($mine['memberSecret'], true)))->toBe(32)
+        ->and($mine['memberSecret'])->not->toBe($his['memberSecret'])
+        ->and($mine['memberSecret'])->toBe(SafetyMember::query()->where(['network_id' => $network->id, 'user_id' => $amira->id])->sole()->secret);
+});
+
+it('gives members who joined before secrets existed one at the next refresh', function () {
+    [$network, , [$amira]] = safetyTrip($this, 1);
+    SafetyMember::query()->where('user_id', $amira->id)->update(['secret' => null]);
+
+    $secret = $this->withToken(tokenFor($amira))->getJson('/api/v1/safety/networks')->assertOk()->json('data.0.memberSecret');
+
+    expect(strlen(base64_decode($secret, true)))->toBe(32);
 });

@@ -63,6 +63,7 @@ final class JoinNetwork
                     'network_id' => $network->id,
                     'user_id' => $userId,
                     'member_index' => $next++,
+                    'secret' => base64_encode(random_bytes(32)),
                     'scanned_at' => $userId === $context['organiserId'] ? null : now(),
                 ]);
                 $known->put($userId, $next - 1);

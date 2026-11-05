@@ -21,7 +21,10 @@ final class NetworksController
             ->with('members')
             ->orderBy('ends_at')
             ->get();
-        $profiles = $people->publicProfiles($networks->flatMap(fn ($n) => $n->members->pluck('user_id'))->unique()->values()->all());
+        $ids = $networks->flatMap(fn ($n) => $n->members->pluck('user_id'))->unique()->values()->all();
+        $profiles = $people->publicProfiles($ids);
+        // Shown only on the danger page of the person in danger, but held ahead so it works offline.
+        $medical = $people->medicalNotesFor($ids);
 
         return response()->json([
             'data' => $networks->map(fn (SafetyNetwork $n) => [
@@ -32,11 +35,14 @@ final class NetworksController
                 'endsAt' => $n->ends_at->toIso8601String(),
                 'place' => $places->of($n),
                 'myIndex' => $n->members->firstWhere('user_id', $me)?->member_index,
+                'memberSecret' => $n->members->firstWhere('user_id', $me)?->secretOrNew(),
                 'members' => $n->members->map(fn (SafetyMember $m) => [
                     'index' => $m->member_index,
                     'userId' => $m->user_id,
                     'firstName' => $profiles[$m->user_id]['firstName'] ?? null,
                     'role' => $m->user_id === $n->organiser_id ? 'organiser' : 'camper',
+                    'firstAid' => in_array('firstAid', $profiles[$m->user_id]['skills'] ?? [], true),
+                    'medical' => $medical[$m->user_id] ?? null,
                 ])->values()->all(),
             ])->values()->all(),
             'serverTime' => now()->toIso8601String(),

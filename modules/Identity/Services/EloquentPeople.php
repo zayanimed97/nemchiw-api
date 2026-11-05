@@ -35,6 +35,13 @@ final class EloquentPeople implements People
             ->all();
     }
 
+    public function medicalNotesFor(array $userIds): array
+    {
+        return User::query()->whereIn('id', array_values(array_unique($userIds)))->get()
+            ->mapWithKeys(fn (User $user) => [$user->id => $user->medical_info === null ? null : ['note' => $user->medical_info['note'] ?? null]])
+            ->all();
+    }
+
     /** @return array<string, mixed> */
     private function detailsOf(User $user): array
     {
