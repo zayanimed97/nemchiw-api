@@ -42,6 +42,7 @@ it('lets a certified organiser publish a camping trip with a destination snapsho
         ->assertJsonPath('destination.id', 'ain-draham')
         ->assertJsonPath('destination.governorate', 'jendouba')
         ->assertJsonPath('organiser.firstName', 'Momen')
+        ->assertJsonPath('organiser.gender', 'male')
         ->assertJsonPath('organiser.certified', true)
         ->assertJsonPath('seatsTaken', 0)
         ->assertJsonPath('meetup.url', 'https://maps.app.goo.gl/abc123')

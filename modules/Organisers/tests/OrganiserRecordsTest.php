@@ -22,12 +22,13 @@ it('refuses an unknown counter', function () {
 })->throws(InvalidArgumentException::class);
 
 it('shows a public organiser card', function () {
-    $momen = tripReady(['first_name' => 'Momen']);
+    $momen = tripReady(['first_name' => 'Momen', 'gender' => 'male']);
     app(OrganiserRecords::class)->bump($momen->id, 'trips_run', 12);
 
     $this->getJson("/api/v1/organisers/{$momen->id}")
         ->assertOk()
         ->assertJsonPath('firstName', 'Momen')
+        ->assertJsonPath('gender', 'male')
         ->assertJsonPath('certified', false)
         ->assertJsonPath('record.tripsRun', 12)
         ->assertJsonMissingPath('lastName');

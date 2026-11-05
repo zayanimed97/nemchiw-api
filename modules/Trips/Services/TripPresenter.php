@@ -113,6 +113,7 @@ final class TripPresenter
             'id' => $id,
             'firstName' => $profiles[$id]['firstName'] ?? null,
             'photo' => $profiles[$id]['photo'] ?? null,
+            'gender' => $profiles[$id]['gender'] ?? null,
             'certified' => $cards[$id]['certified'],
             'record' => $cards[$id]['record'],
         ]])->all();

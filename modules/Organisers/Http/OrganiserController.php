@@ -18,6 +18,8 @@ final class OrganiserController
             'id' => $id,
             'firstName' => $profile['firstName'],
             'photo' => $profile['photo'],
+            // Public everywhere (trust card): lets the app say organisateur or organisatrice.
+            'gender' => $profile['gender'] ?? null,
             'certified' => $card['certified'],
             'record' => $card['record'],
         ]);
