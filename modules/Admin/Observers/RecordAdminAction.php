@@ -5,6 +5,7 @@ namespace Modules\Admin\Observers;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Admin\Models\AdminAction;
 use Modules\Admin\Places\PlaceModels;
+use Modules\Care\Models\Facility;
 
 /** Every change an admin makes to a place, so a hidden or rejected one can be traced. */
 final class RecordAdminAction
@@ -42,7 +43,7 @@ final class RecordAdminAction
         AdminAction::query()->create([
             'admin_id' => $admin->getAuthIdentifier(),
             'action' => $action,
-            'target_kind' => PlaceModels::kindOf($place),
+            'target_kind' => $place instanceof Facility ? 'facility' : PlaceModels::kindOf($place),
             'target_id' => $place->getKey(),
             'changes' => $changes,
         ]);

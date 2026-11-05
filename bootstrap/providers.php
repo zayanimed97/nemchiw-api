@@ -5,6 +5,7 @@ use Modules\Admin\AdminServiceProvider;
 use Modules\Admin\Filament\AdminPanelProvider;
 use Modules\Billing\BillingServiceProvider;
 use Modules\Bookings\BookingsServiceProvider;
+use Modules\Care\CareServiceProvider;
 use Modules\Centres\CentresServiceProvider;
 use Modules\Chat\ChatServiceProvider;
 use Modules\Identity\IdentityServiceProvider;
@@ -29,6 +30,7 @@ return [
     SpotsServiceProvider::class,
     TrailsServiceProvider::class,
     CentresServiceProvider::class,
+    CareServiceProvider::class,
     IdentityServiceProvider::class,
     OtpServiceProvider::class,
     SocialAuthServiceProvider::class,

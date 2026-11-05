@@ -1,0 +1,12 @@
+{"elements": [
+  {"type": "node", "id": 1, "lat": 36.501, "lon": 8.78, "tags": {"amenity": "hospital", "emergency": "yes", "name:fr": "Hôpital régional de Jendouba", "name:ar": "المستشفى الجهوي بجندوبة", "phone": "+216 78 600 000"}},
+  {"type": "way", "id": 2, "center": {"lat": 36.78, "lon": 8.69}, "tags": {"amenity": "hospital", "name": "Hôpital local d'Aïn Draham"}},
+  {"type": "node", "id": 3, "lat": 34.3, "lon": 7.95, "tags": {"amenity": "clinic", "name": "Centre de santé de base Tamerza"}},
+  {"type": "node", "id": 4, "lat": 35.0, "lon": 9.0, "tags": {"healthcare": "centre", "name:ar": "مركز الصحة الأساسية صدقة"}},
+  {"type": "node", "id": 5, "lat": 36.8, "lon": 10.18, "tags": {"amenity": "clinic", "name": "Clinique Les Oliviers"}},
+  {"type": "node", "id": 6, "lat": 36.9, "lon": 8.75, "tags": {"amenity": "fire_station", "name": "Protection Civile Tabarka"}},
+  {"type": "node", "id": 7, "lat": 36.9, "lon": 8.76, "tags": {"amenity": "fire_station"}},
+  {"type": "node", "id": 8, "lat": 36.9, "lon": 8.77, "tags": {"amenity": "hospital", "name": "SAMU"}},
+  {"type": "node", "id": 9, "lat": 36.9, "lon": 8.78, "tags": {"amenity": "doctors", "name": "Cabinet Dr X"}},
+  {"type": "node", "id": 10, "lat": 36.9, "lon": 8.79, "tags": {"amenity": "hospital", "name": "Unité de diagnostic anténatal"}}
+]}

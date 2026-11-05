@@ -10,6 +10,7 @@ use Modules\Admin\Http\ReviewPhotoController;
 use Modules\Admin\Observers\RecordAdminAction;
 use Modules\Admin\Places\EloquentPlaceDirectory;
 use Modules\Admin\Places\PlaceModels;
+use Modules\Care\Models\Facility;
 use Modules\Shared\Places\PlaceDirectory;
 use Modules\Shared\Providers\ModuleServiceProvider;
 
@@ -32,6 +33,7 @@ class AdminServiceProvider extends ModuleServiceProvider
         foreach (PlaceModels::ALL as $model) {
             $model::observe(RecordAdminAction::class);
         }
+        Facility::observe(RecordAdminAction::class);
         // Organiser documents never sit on a public disk: an admin streams them here, each view logged.
         Route::middleware(['web', 'auth:admin'])
             ->get('admin/documents/{document}', OrganiserDocumentController::class)
