@@ -26,6 +26,25 @@ final class Contacts
             : null;
     }
 
+    /**
+     * For a danger alarm: the emergency contact as long as they said yes and didn't stop. Pause,
+     * the hours and the member's hourly-messages switch don't apply to a person in danger.
+     */
+    public function emergencyForAlarm(string $userId): ?SafetyLink
+    {
+        $link = SafetyLink::query()->where(['user_id' => $userId, 'kind' => 'emergency'])->first();
+
+        return $link !== null && SafetyRecipient::query()->find($link->phone)?->state === 'confirmed' ? $link : null;
+    }
+
+    /** The trip's base contact for a danger alarm: said yes, not stopped; pause doesn't apply. */
+    public function tripContactForAlarm(string $tripId): ?SafetyLink
+    {
+        $link = SafetyLink::query()->where(['kind' => 'trip_contact', 'subject_id' => $tripId])->first();
+
+        return $link !== null && SafetyRecipient::query()->find($link->phone)?->state === 'confirmed' ? $link : null;
+    }
+
     /** Turned off in settings, or their phone said so in its last status. */
     public function sharingOff(string $userId, ?array $member): bool
     {

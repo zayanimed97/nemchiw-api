@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'contact_confirm' => "*:name vous a ajouté comme contact d'urgence sur Nemchiw.*\nPendant les sorties camping de :name, nous pouvons vous envoyer des nouvelles toutes les heures de 07:00 à 23:00 : quand nous avons eu des nouvelles de son téléphone, sa batterie et son réseau, et qui vous pouvez appeler.\nRecevoir les nouvelles ?",
+    'contact_confirm' => "*:name vous a ajouté comme contact d'urgence sur Nemchiw.*\nPendant les sorties camping de :name, nous pouvons vous envoyer des nouvelles toutes les heures de 07:00 à 23:00 : quand nous avons eu des nouvelles de son téléphone, sa batterie et son réseau, et qui vous pouvez appeler.\nEt tout de suite si quelqu'un du groupe signale un danger pour :name.\nRecevoir les nouvelles ?",
     'reply' => ':text',
 
     'confirmed_reply' => "C'est noté. Nous vous écrirons pendant les sorties de :names. Répondez *stop* à tout moment.",
@@ -59,4 +59,8 @@ return [
     'no_status' => 'Pas encore de nouvelles de la batterie ou du réseau.',
     'nobody_to_call' => 'Pas encore de numéro à appeler.',
     'nothing_to_share_reply' => 'Pas de nouvelles à partager pour le moment.',
+    'danger' => "*Nemchiw : :name a besoin d'aide.*\n:raiser a signalé un danger à :time (:trip, avec :organiser), et :confirmer l'a confirmé.\n:position\nLe groupe est sur place. :reachable\nUrgences : 190 (SAMU), 198 (protection civile).",
+    'danger_organiser' => "*Nemchiw : :name a besoin d'aide* pendant la sortie que mène :organiser (:trip).\n:raiser a signalé un danger à :time, et :confirmer l'a confirmé.\n:position\n:reachable\nUrgences : 190 (SAMU), 198 (protection civile).",
+    'solved' => "*Nemchiw : danger résolu pour :name.*\n:solver a clos l'alerte à :time.:note\n:reachable",
+    'solved_note' => ' « :note »',
 ];

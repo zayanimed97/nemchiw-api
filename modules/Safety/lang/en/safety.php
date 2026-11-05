@@ -2,7 +2,7 @@
 
 // WhatsApp texts. Facts only: never alarmed wording. Each template's params are in the order Meta numbers them.
 return [
-    'contact_confirm' => "*:name added you as their emergency contact on Nemchiw.*\nDuring :name's camping trips we can send you an update every hour from 07:00 to 23:00: when we last heard from their phone, its battery and signal, and who you can call.\nGet updates?",
+    'contact_confirm' => "*:name added you as their emergency contact on Nemchiw.*\nDuring :name's camping trips we can send you an update every hour from 07:00 to 23:00: when we last heard from their phone, its battery and signal, and who you can call.\nAnd right away if someone on the trip raises a danger alarm for :name.\nGet updates?",
     'reply' => ':text',
 
     'confirmed_reply' => "Done. We'll write to you during :names's trips. Reply *stop* at any time.",
@@ -60,4 +60,8 @@ return [
     'no_status' => 'No battery or signal news yet.',
     'nobody_to_call' => 'No number to call yet.',
     'nothing_to_share_reply' => "There's no update to share right now.",
+    'danger' => "*Nemchiw: :name needs help.*\n:raiser raised a danger alarm at :time (:trip, with :organiser), and :confirmer confirmed it.\n:position\nThe group is with them. :reachable\nEmergency: 190 (SAMU), 198 (civil protection).",
+    'danger_organiser' => "*Nemchiw: :name needs help* on the trip :organiser is leading (:trip).\n:raiser raised a danger alarm at :time, and :confirmer confirmed it.\n:position\n:reachable\nEmergency: 190 (SAMU), 198 (civil protection).",
+    'solved' => "*Nemchiw: danger solved for :name.*\n:solver closed the alarm at :time.:note\n:reachable",
+    'solved_note' => ' ":note"',
 ];

@@ -1,0 +1,101 @@
+<?php
+
+namespace Modules\Safety\Actions;
+
+use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Modules\Safety\Contracts\SafetyMessenger;
+use Modules\Safety\Models\SafetyEvent;
+use Modules\Safety\Models\SafetyMember;
+use Modules\Safety\Models\SafetyNetwork;
+use Modules\Safety\Models\SafetyRecipient;
+use Modules\Safety\Services\Contacts;
+use Modules\Safety\Services\NetworkState;
+use Modules\Safety\Services\UpdateComposer;
+use Modules\Safety\Support\AlarmProjection;
+
+/**
+ * Tells the outside world about a network's alarms, once each. A danger message goes out only once
+ * a second person confirmed the alarm (a prank never reaches a mother), to the emergency contact of
+ * the person in danger, the organiser's (the centre manager's on a stay) and the trip's base contact.
+ * The solved message goes to the same people, and only if they were told of the danger.
+ */
+final class ApplyAlarm
+{
+    public function __construct(
+        private readonly SafetyMessenger $messenger,
+        private readonly UpdateComposer $composer,
+        private readonly Contacts $contacts,
+    ) {}
+
+    public function __invoke(SafetyNetwork $network): void
+    {
+        $events = SafetyEvent::query()->where('network_id', $network->id)->get()->map(fn (SafetyEvent $e) => $e->decoded())->all();
+        $userOf = SafetyMember::query()->where('network_id', $network->id)->pluck('user_id', 'member_index');
+        $state = null;
+
+        foreach (AlarmProjection::project($events) as $alarm) {
+            $target = $userOf[$alarm['target']] ?? null;
+            if ($target === null || $alarm['confirmedBy'] === null) {
+                continue; // nobody outside hears of an alarm only one person raised
+            }
+            $toldDanger = $this->noticed($alarm['id'], 'danger');
+            if (! $toldDanger && $alarm['solvedAt'] === null && $this->claim($alarm['id'], 'danger')) {
+                $state ??= NetworkState::load($network, CarbonImmutable::now());
+                foreach ($this->recipients($network, $target) as [$phone, $template]) {
+                    $locale = SafetyRecipient::localeOf($phone);
+                    $m = $this->composer->danger($state, $template, $target, (string) ($userOf[$alarm['raisedBy']] ?? ''), (string) ($userOf[$alarm['confirmedBy']] ?? ''), CarbonImmutable::createFromTimestamp($alarm['raisedAt']), $locale);
+                    $this->messenger->send($phone, $m['template'], $locale, $m['params'], $network->id, $target);
+                }
+
+                continue;
+            }
+            if ($toldDanger && $alarm['solvedAt'] !== null && $this->claim($alarm['id'], 'solved')) {
+                $state ??= NetworkState::load($network, CarbonImmutable::now());
+                foreach ($this->recipients($network, $target) as [$phone]) {
+                    $locale = SafetyRecipient::localeOf($phone);
+                    $m = $this->composer->solved($state, $target, (string) ($userOf[$alarm['solvedBy']] ?? ''), CarbonImmutable::createFromTimestamp($alarm['solvedAt']), $alarm['note'], $locale);
+                    $this->messenger->send($phone, $m['template'], $locale, $m['params'], $network->id, $target);
+                }
+            }
+        }
+    }
+
+    /** @return list<array{0: string, 1: 'danger'|'danger_organiser'}> one entry per phone number */
+    private function recipients(SafetyNetwork $network, string $targetId): array
+    {
+        $out = [];
+        $add = function (?string $phone, string $template) use (&$out) {
+            if ($phone !== null && ! isset($out[$phone])) {
+                $out[$phone] = [$phone, $template];
+            }
+        };
+        $add($this->contacts->emergencyForAlarm($targetId)?->phone, 'danger');
+        if ($network->organiser_id !== null && $network->organiser_id !== $targetId) {
+            $add($this->contacts->emergencyForAlarm($network->organiser_id)?->phone, 'danger_organiser');
+        }
+        if ($network->kind === 'trip') {
+            $add($this->contacts->tripContactForAlarm($network->subject_id)?->phone, 'danger');
+        }
+
+        return array_values($out);
+    }
+
+    private function noticed(string $alarmId, string $kind): bool
+    {
+        return DB::table('safety_alarm_notices')->where(['alarm_id' => $alarmId, 'kind' => $kind])->exists();
+    }
+
+    /** Takes the notice; false when another upload took it first. */
+    private function claim(string $alarmId, string $kind): bool
+    {
+        try {
+            DB::table('safety_alarm_notices')->insert(['alarm_id' => $alarmId, 'kind' => $kind, 'sent_at' => now()]);
+
+            return true;
+        } catch (QueryException) {
+            return false;
+        }
+    }
+}

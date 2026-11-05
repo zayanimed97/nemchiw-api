@@ -22,7 +22,7 @@ final class StoreEvents
 {
     private const FUTURE_SLACK_SECONDS = 300;
 
-    public function __construct(private readonly People $people) {}
+    public function __construct(private readonly People $people, private readonly ApplyAlarm $alarms) {}
 
     /**
      * @param  list<string>  $events  base64
@@ -55,6 +55,10 @@ final class StoreEvents
             }
             $new[] = array_diff_key($e, ['signed' => true, 'memberMac' => true]);
             $this->announce($network, $members, $e, $base64);
+        }
+
+        if ($new !== []) {
+            ($this->alarms)($network);
         }
 
         return $new;

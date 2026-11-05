@@ -14,6 +14,9 @@ return [
         'reply' => 'nemchiw_reply',
         'ended' => 'nemchiw_ended',
         'sharing_off' => 'nemchiw_sharing_off',
+        'danger' => 'nemchiw_danger',
+        'danger_organiser' => 'nemchiw_danger_organiser',
+        'solved' => 'nemchiw_solved',
     ],
     'whatsapp' => [
         // Meta signs webhook calls with the app secret (X-Hub-Signature-256).

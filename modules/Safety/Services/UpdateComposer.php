@@ -84,6 +84,39 @@ final class UpdateComposer
         ]];
     }
 
+    /**
+     * A danger alarm, once a second person confirmed it: who, who raised and confirmed it, when,
+     * where, who to call. The organiser's contact gets the same facts, worded about the trip they lead.
+     *
+     * @param  'danger'|'danger_organiser'  $template
+     * @return array{template: string, params: array<string, string>}
+     */
+    public function danger(NetworkState $s, string $template, string $targetId, string $raiserId, string $confirmerId, CarbonImmutable $raisedAt, string $locale): array
+    {
+        return ['template' => $template, 'params' => [
+            'name' => $s->member($targetId)['firstName'] ?? '',
+            'raiser' => $s->member($raiserId)['firstName'] ?? '',
+            'confirmer' => $s->member($confirmerId)['firstName'] ?? '',
+            'time' => $raisedAt->setTimezone(self::TZ)->format('H:i'),
+            'trip' => $s->title($locale),
+            'organiser' => $s->organiserName($locale),
+            'position' => $this->position($s, $s->member($targetId), $locale),
+            'reachable' => $this->reachable($s, $targetId, $locale),
+        ]];
+    }
+
+    /** The alarm is over, with the line written when solving it. @return array{template: 'solved', params: array<string, string>} */
+    public function solved(NetworkState $s, string $targetId, string $solverId, CarbonImmutable $solvedAt, ?string $note, string $locale): array
+    {
+        return ['template' => 'solved', 'params' => [
+            'name' => $s->member($targetId)['firstName'] ?? '',
+            'solver' => $s->member($solverId)['firstName'] ?? '',
+            'time' => $solvedAt->setTimezone(self::TZ)->format('H:i'),
+            'note' => $note === null || trim($note) === '' ? '' : $this->t('solved_note', $locale, ['note' => trim($note)]),
+            'reachable' => $this->reachable($s, $targetId, $locale),
+        ]];
+    }
+
     /** @param  array<string, mixed>|null  $m */
     private function heard(NetworkState $s, ?array $m, string $locale): string
     {
