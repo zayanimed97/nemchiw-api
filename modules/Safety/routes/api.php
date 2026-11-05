@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Safety\Http\EventsController;
 use Modules\Safety\Http\NetworksController;
 use Modules\Safety\Http\SettingsController;
 use Modules\Safety\Http\StatusesController;
@@ -14,6 +15,8 @@ Route::middleware('auth:sanctum')->group(function () use ($ulid) {
     Route::match(['post', 'patch'], 'safety/settings', [SettingsController::class, 'update']); // POST too: the app sends only GET and POST
     Route::post('safety/{id}/statuses', [StatusesController::class, 'store'])->where('id', $ulid)->middleware('throttle:30,1');
     Route::get('safety/{id}/statuses', [StatusesController::class, 'index'])->where('id', $ulid);
+    Route::post('safety/{id}/events', [EventsController::class, 'store'])->where('id', $ulid)->middleware('throttle:60,1');
+    Route::get('safety/{id}/events', [EventsController::class, 'index'])->where('id', $ulid);
 });
 
 // Meta's webhook: no session, signed with the app secret instead.

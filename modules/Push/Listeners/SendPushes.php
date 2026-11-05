@@ -21,6 +21,7 @@ use Modules\Shared\Events\ReportResolved;
 use Modules\Shared\Events\RequestChanged;
 use Modules\Shared\Events\ReviewDecided;
 use Modules\Shared\Events\ReviewInviteDue;
+use Modules\Shared\Events\SafetyEventStored;
 use Modules\Shared\Events\SafetyNudgeDue;
 use Modules\Shared\Events\SafetyRoundRequested;
 use Modules\Shared\Events\StayReminderDue;
@@ -323,6 +324,21 @@ final class SendPushes
             fn (string $userId) => new Notice($userId, 'safety_round', data: ['type' => 'safety_round', 'networkId' => $event->networkId], silent: true),
             $event->userIds,
         ));
+    }
+
+    /**
+     * An alarm event: every other member's phone applies it. Danger rings; a solve is told; requests,
+     * takes and confirmations travel silently.
+     */
+    public function safetyEvent(SafetyEventStored $event): void
+    {
+        $data = ['type' => 'safety_event', 'networkId' => $event->networkId, 'event' => $event->event, 'kind' => (string) $event->kind];
+        $params = ['name' => (string) ($event->targetName ?? ''), 'raiser' => (string) ($event->authorName ?? '')];
+        $this->sender->send(array_map(fn (string $userId) => match ($event->kind) {
+            1 => new Notice($userId, $event->targetGender === 'female' ? 'danger_raised_female' : 'danger_raised', $params, body: 'danger_raised_body', data: $data, thread: "danger-{$event->networkId}", urgent: true),
+            6 => new Notice($userId, 'danger_solved', $params, data: $data, thread: "danger-{$event->networkId}"),
+            default => new Notice($userId, 'safety_event', data: $data, silent: true),
+        }, $event->recipientIds));
     }
 
     public function safetyNudge(SafetyNudgeDue $event): void

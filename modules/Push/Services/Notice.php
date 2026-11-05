@@ -23,5 +23,7 @@ final class Notice
         public readonly ?string $thread = null,
         // No title or sound: wakes the app in the background (iOS content-available).
         public readonly bool $silent = false,
+        // A danger alarm: rings through Focus where iOS allows it (time-sensitive), Android's danger channel.
+        public readonly bool $urgent = false,
     ) {}
 }

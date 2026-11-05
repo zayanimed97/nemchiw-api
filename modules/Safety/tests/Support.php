@@ -4,11 +4,13 @@ use Carbon\CarbonImmutable;
 use Modules\Identity\Models\User;
 use Modules\Safety\Actions\LinkEmergencyContact;
 use Modules\Safety\Actions\StoreStatuses;
+use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyMessage;
 use Modules\Safety\Models\SafetyNetwork;
 use Modules\Safety\Models\SafetyRecipient;
 use Modules\Safety\Services\NetworkState;
 use Modules\Safety\Services\UpdateComposer;
+use Modules\Safety\Support\EventCodec;
 use Modules\Safety\Support\StatusCodec;
 use Modules\Trips\Tests\Factories\TripFactory;
 use Modules\Trips\Tests\Factories\TripRequestFactory;
@@ -69,4 +71,15 @@ function updateText(SafetyNetwork $network, string $userId, string $locale = 'en
     $message = app(UpdateComposer::class)->forMember(NetworkState::load($network, CarbonImmutable::now()), $userId, $locale);
 
     return SafetyMessage::render($message['template'], $locale, $message['params']);
+}
+
+/** One alarm event signed by the member at `$author`, base64 as phones upload it. */
+function safetyEvent(SafetyNetwork $network, int $author, array $event = []): string
+{
+    $member = SafetyMember::query()->where(['network_id' => $network->id, 'member_index' => $author])->sole();
+
+    return base64_encode(EventCodec::encode(array_merge([
+        'id' => bin2hex(random_bytes(8)), 'kind' => 1, 'author' => $author, 'target' => 1,
+        'ref' => str_repeat('0', 16), 'at' => now()->getTimestamp(), 'text' => null,
+    ], $event), base64_decode($network->key), base64_decode($member->secretOrNew()), $network->id));
 }

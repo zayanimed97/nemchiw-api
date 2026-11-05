@@ -1,0 +1,708 @@
+{
+  "cases": [
+    {
+      "name": "a single raise",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": null,
+          "confirmedAt": null,
+          "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "raise then confirm",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "d4d4d4d4d4d4d4d4",
+          "kind": 2,
+          "author": 3,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1010,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": 3,
+          "confirmedAt": 1010,
+          "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "a second raise for the same person by someone else confirms the first",
+      "events": [
+        {
+          "id": "b2b2b2b2b2b2b2b2",
+          "kind": 1,
+          "author": 3,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1005,
+          "text": null
+        },
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": 3,
+          "confirmedAt": 1005,
+          "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "a second raise by the same author is ignored",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "b2b2b2b2b2b2b2b2",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1005,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": null,
+          "confirmedAt": null,
+          "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "the raiser cannot confirm their own alarm",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "d4d4d4d4d4d4d4d4",
+          "kind": 2,
+          "author": 2,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1010,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": null,
+          "confirmedAt": null,
+          "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "the person in danger can confirm",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "d4d4d4d4d4d4d4d4",
+          "kind": 2,
+          "author": 5,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1010,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": 5,
+          "confirmedAt": 1010,
+          "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "only the first confirmation counts",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "d4d4d4d4d4d4d4d4",
+          "kind": 2,
+          "author": 3,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1010,
+          "text": null
+        },
+        {
+          "id": "e5e5e5e5e5e5e5e5",
+          "kind": 2,
+          "author": 4,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1020,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": 3,
+          "confirmedAt": 1010,
+          "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "a request, two takes and one untake",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "c3c3c3c3c3c3c3c3",
+          "kind": 3,
+          "author": 2,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1010,
+          "text": "I need bandages"
+        },
+        {
+          "id": "f6f6f6f6f6f6f6f6",
+          "kind": 4,
+          "author": 3,
+          "target": 5,
+          "ref": "c3c3c3c3c3c3c3c3",
+          "at": 1020,
+          "text": null
+        },
+        {
+          "id": "f7f7f7f7f7f7f7f7",
+          "kind": 4,
+          "author": 4,
+          "target": 5,
+          "ref": "c3c3c3c3c3c3c3c3",
+          "at": 1030,
+          "text": null
+        },
+        {
+          "id": "f8f8f8f8f8f8f8f8",
+          "kind": 5,
+          "author": 3,
+          "target": 5,
+          "ref": "c3c3c3c3c3c3c3c3",
+          "at": 1040,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": null,
+          "confirmedAt": null,
+          "requests": [
+            {
+              "id": "c3c3c3c3c3c3c3c3",
+              "author": 2,
+              "text": "I need bandages",
+              "at": 1010,
+              "takers": [
+                4
+              ]
+            }
+          ],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "take, untake, take again by the same person: the newest wins",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "c3c3c3c3c3c3c3c3",
+          "kind": 3,
+          "author": 2,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1010,
+          "text": "water"
+        },
+        {
+          "id": "f6f6f6f6f6f6f6f6",
+          "kind": 4,
+          "author": 3,
+          "target": 5,
+          "ref": "c3c3c3c3c3c3c3c3",
+          "at": 1020,
+          "text": null
+        },
+        {
+          "id": "f8f8f8f8f8f8f8f8",
+          "kind": 5,
+          "author": 3,
+          "target": 5,
+          "ref": "c3c3c3c3c3c3c3c3",
+          "at": 1030,
+          "text": null
+        },
+        {
+          "id": "f9f9f9f9f9f9f9f9",
+          "kind": 4,
+          "author": 3,
+          "target": 5,
+          "ref": "c3c3c3c3c3c3c3c3",
+          "at": 1040,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": null,
+          "confirmedAt": null,
+          "requests": [
+            {
+              "id": "c3c3c3c3c3c3c3c3",
+              "author": 2,
+              "text": "water",
+              "at": 1010,
+              "takers": [
+                3
+              ]
+            }
+          ],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "solved closes the alarm and later events are ignored",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "d4d4d4d4d4d4d4d4",
+          "kind": 6,
+          "author": 0,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1100,
+          "text": "She was low on sugar."
+        },
+        {
+          "id": "e5e5e5e5e5e5e5e5",
+          "kind": 2,
+          "author": 3,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1110,
+          "text": null
+        },
+        {
+          "id": "c3c3c3c3c3c3c3c3",
+          "kind": 3,
+          "author": 3,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1120,
+          "text": "late"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": null,
+          "confirmedAt": null,
+          "requests": [],
+          "solvedBy": 0,
+          "solvedAt": 1100,
+          "note": "She was low on sugar."
+        }
+      ]
+    },
+    {
+      "name": "solved without a note",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "d4d4d4d4d4d4d4d4",
+          "kind": 6,
+          "author": 3,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1100,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": null,
+          "confirmedAt": null,
+          "requests": [],
+          "solvedBy": 3,
+          "solvedAt": 1100,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "a raise after solved opens a new alarm",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "d4d4d4d4d4d4d4d4",
+          "kind": 6,
+          "author": 3,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1100,
+          "text": null
+        },
+        {
+          "id": "b2b2b2b2b2b2b2b2",
+          "kind": 1,
+          "author": 3,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1200,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": null,
+          "confirmedAt": null,
+          "requests": [],
+          "solvedBy": 3,
+          "solvedAt": 1100,
+          "note": null
+        },
+        {
+          "id": "b2b2b2b2b2b2b2b2",
+          "target": 5,
+          "raisedBy": 3,
+          "raisedAt": 1200,
+          "confirmedBy": null,
+          "confirmedAt": null,
+          "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "alarms for two people run side by side",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "b2b2b2b2b2b2b2b2",
+          "kind": 1,
+          "author": 2,
+          "target": 6,
+          "ref": "0000000000000000",
+          "at": 1001,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": null,
+          "confirmedAt": null,
+          "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        },
+        {
+          "id": "b2b2b2b2b2b2b2b2",
+          "target": 6,
+          "raisedBy": 2,
+          "raisedAt": 1001,
+          "confirmedBy": null,
+          "confirmedAt": null,
+          "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "duplicates by id are applied once",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": null,
+          "confirmedAt": null,
+          "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "events for an unknown alarm are ignored",
+      "events": [
+        {
+          "id": "d4d4d4d4d4d4d4d4",
+          "kind": 2,
+          "author": 3,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1010,
+          "text": null
+        },
+        {
+          "id": "c3c3c3c3c3c3c3c3",
+          "kind": 3,
+          "author": 2,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1010,
+          "text": "x"
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "same time: ordered by id",
+      "events": [
+        {
+          "id": "b2b2b2b2b2b2b2b2",
+          "kind": 1,
+          "author": 3,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": 3,
+          "confirmedAt": 1000,
+          "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
+    }
+  ]
+}

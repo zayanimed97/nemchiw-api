@@ -17,6 +17,7 @@ use Modules\Shared\Events\ReportResolved;
 use Modules\Shared\Events\RequestChanged;
 use Modules\Shared\Events\ReviewDecided;
 use Modules\Shared\Events\ReviewInviteDue;
+use Modules\Shared\Events\SafetyEventStored;
 use Modules\Shared\Events\SafetyNudgeDue;
 use Modules\Shared\Events\SafetyRoundRequested;
 use Modules\Shared\Events\StayReminderDue;
@@ -45,6 +46,7 @@ class PushServiceProvider extends ModuleServiceProvider
         Event::listen(ApplicationDecided::class, [SendPushes::class, 'application']);
         Event::listen(PlaceModerated::class, [SendPushes::class, 'place']);
         Event::listen(PartyChanged::class, [SendPushes::class, 'party']);
+        Event::listen(SafetyEventStored::class, [SendPushes::class, 'safetyEvent']);
         Event::listen(SafetyRoundRequested::class, [SendPushes::class, 'safetyRound']);
         Event::listen(SafetyNudgeDue::class, [SendPushes::class, 'safetyNudge']);
         Event::listen(FriendRequestChanged::class, [SendPushes::class, 'friend']);

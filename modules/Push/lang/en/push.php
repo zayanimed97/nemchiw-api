@@ -59,5 +59,9 @@ return [
     'stay_joined' => ':name scanned in · :centre',
     'stay_reminder' => 'Tomorrow · :centre',
     'stay_reminder_body' => 'Pay the centre and scan its code when you arrive',
+    'danger_raised' => ':name needs help',
+    'danger_raised_female' => ':name needs help',
+    'danger_raised_body' => ':raiser raised danger. Open for what to do.',
+    'danger_solved' => 'Danger solved for :name',
     'safety_nudge' => 'Open Nemchiw to keep your group informed',
 ];

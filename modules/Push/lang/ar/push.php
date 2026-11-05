@@ -59,5 +59,9 @@ return [
     'stay_joined' => ':name سكانا · :centre',
     'stay_reminder' => 'غدوة · :centre',
     'stay_reminder_body' => 'كي توصل خلّص السونتر وسكاني الكود',
+    'danger_raised' => ':name يحتاج معاونة',
+    'danger_raised_female' => ':name تحتاج معاونة',
+    'danger_raised_body' => 'تنبيه خطر من :raiser. حلّ باش تعرف شنوّة تعمل.',
+    'danger_solved' => 'الخطر تحلّ لـ :name',
     'safety_nudge' => 'حلّ نمشيو باش الجماعة يوصلهم خبرك',
 ];

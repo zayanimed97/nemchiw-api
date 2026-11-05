@@ -54,7 +54,7 @@ final class PushSender
             'title' => __("push::push.{$notice->title}", $params, $locale),
             'priority' => 'high',
             'sound' => 'default',
-            'channelId' => 'default',
+            'channelId' => $notice->urgent ? 'danger' : 'default',
             'data' => $notice->data === [] ? new \stdClass : $notice->data, // {} not [] when empty
         ];
         $body = $notice->rawBody !== null
@@ -62,6 +62,9 @@ final class PushSender
             : ($notice->body !== null ? __("push::push.{$notice->body}", $params, $locale) : null);
         if ($body !== null) {
             $message['body'] = $body;
+        }
+        if ($notice->urgent) {
+            $message['interruptionLevel'] = 'time-sensitive';
         }
         if ($notice->thread !== null) {
             $message['threadId'] = $notice->thread; // iOS: one stack per conversation

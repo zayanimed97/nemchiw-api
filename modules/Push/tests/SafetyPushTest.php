@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Http;
 use Modules\Identity\Models\User;
 use Modules\Push\Models\PushToken;
+use Modules\Shared\Events\SafetyEventStored;
 use Modules\Shared\Events\SafetyNudgeDue;
 use Modules\Shared\Events\SafetyRoundRequested;
 
@@ -44,4 +45,37 @@ it('asks a phone that went quiet to open Nemchiw again', function () {
         'title' => 'Open Nemchiw to keep your group informed',
         'data' => ['type' => 'safety_nudge', 'networkId' => 'net1'],
     ]);
+});
+
+it('rings for danger, tells of a solve, and stays silent for the rest', function () {
+    [$momen, $amira] = [safetyPhone(), safetyPhone('fr')];
+    $event = fn (int $kind) => new SafetyEventStored('net1', $kind, 'ZXZlbnQ=', [$momen->id, $amira->id], 'Amira', 'Yasmine');
+
+    event($event(1));
+    event($event(3));
+    event($event(6));
+
+    [$raised, $request, $solved] = safetyPushes($momen);
+    expect($raised)->toMatchArray([
+        'title' => 'Amira needs help', 'body' => 'Yasmine raised danger. Open for what to do.',
+        'priority' => 'high', 'sound' => 'default', 'interruptionLevel' => 'time-sensitive', 'channelId' => 'danger',
+        'data' => ['type' => 'safety_event', 'networkId' => 'net1', 'event' => 'ZXZlbnQ=', 'kind' => '1'],
+    ])
+        ->and($request)->toMatchArray(['_contentAvailable' => true, 'data' => ['type' => 'safety_event', 'networkId' => 'net1', 'event' => 'ZXZlbnQ=', 'kind' => '3']])
+        ->and($request)->not->toHaveKeys(['title', 'sound'])
+        ->and($solved)->toMatchArray(['title' => 'Danger solved for Amira', 'channelId' => 'default'])
+        ->and($solved)->not->toHaveKey('interruptionLevel')
+        ->and(safetyPushes($amira)[0]['title'])->toBe('Amira a besoin d\'aide');
+});
+
+it('says it in the target\'s gender in Darija', function () {
+    $momen = safetyPhone('ar');
+
+    event(new SafetyEventStored('net1', 1, 'ZXZlbnQ=', [$momen->id], 'أميرة', 'ياسمين', 'female'));
+    event(new SafetyEventStored('net1', 1, 'ZXZlbnQ=', [$momen->id], 'أنس', 'ياسمين', 'male'));
+
+    [$her, $him] = safetyPushes($momen);
+    expect($her['title'])->toBe('أميرة تحتاج معاونة')
+        ->and($him['title'])->toBe('أنس يحتاج معاونة')
+        ->and($her['body'])->toBe('تنبيه خطر من ياسمين. حلّ باش تعرف شنوّة تعمل.');
 });
