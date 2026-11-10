@@ -58,6 +58,8 @@ enum ApiErrorCode: string
     case CentreClosed = 'centre_closed';
     case PartyGrew = 'party_grew';
     case ManagerContactMissing = 'manager_contact_missing';
+    case RouteInvalid = 'route_invalid';
+    case RouteNotHike = 'route_not_hike';
 
     public function status(): int
     {
@@ -76,7 +78,7 @@ enum ApiErrorCode: string
             self::OrganiserAccount, self::AlreadyManaging, self::CentreHasManager, self::CentreManager,
             self::NotBookable, self::TooLateForToday, self::AlreadyBooked, self::NoRoom, self::PartyBusy, self::ScanWindowOver,
             self::CentreClosed, self::PartyGrew, self::ManagerContactMissing => 409,
-            self::GroupDoesNotFit, self::MorePlacesThanPeople => 422,
+            self::GroupDoesNotFit, self::MorePlacesThanPeople, self::RouteInvalid, self::RouteNotHike => 422,
         };
     }
 }

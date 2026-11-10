@@ -7,10 +7,11 @@ use Modules\Identity\Contracts\People;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Shared\Support\Iso;
 use Modules\Trips\Models\Trip;
-use Modules\Trips\Models\TripSeries;
 use Modules\Trips\Models\TripReport;
 use Modules\Trips\Models\TripRequest;
 use Modules\Trips\Models\TripRequestMember;
+use Modules\Trips\Models\TripRoute;
+use Modules\Trips\Models\TripSeries;
 use Modules\Trips\Support\RequestStatus;
 use Modules\Trips\Support\TripStatus;
 
@@ -47,6 +48,11 @@ final class TripPresenter
                 : null,
             'myRequest' => $mine === null ? null : $this->myRequest($mine, $viewerId),
             'note' => $trip->note,
+            'route' => $this->routeSummary(TripRoute::liveFor($trip->series_id)),
+            // The line and its meeting points: for the organiser and campers who were accepted, to keep offline.
+            'routeDetail' => $isOrganiser || in_array($status, [RequestStatus::ACCEPTED, RequestStatus::JOINED], true)
+                ? $this->routeDetail(TripRoute::liveFor($trip->series_id))
+                : null,
             'series' => $trip->series_id === null ? null : [
                 'id' => $trip->series_id,
                 'dates' => Trip::query()->where('series_id', $trip->series_id)->where('id', '!=', $trip->id)
@@ -62,6 +68,20 @@ final class TripPresenter
         ]);
     }
 
+    /** @return array{id: string, lengthM: int, climbM: int, meetingPoints: int, status: string}|null */
+    public function routeSummary(?TripRoute $route): ?array
+    {
+        return $route === null ? null : ['id' => $route->id, 'lengthM' => $route->length_m, 'climbM' => $route->climb_m,
+            'meetingPoints' => count($route->meeting_points), 'status' => $route->status];
+    }
+
+    /** @return array{id: string, points: list<array>, meetingPoints: list<array>, corridorUrl: ?string}|null */
+    public function routeDetail(?TripRoute $route): ?array
+    {
+        return $route === null ? null : ['id' => $route->id, 'points' => $route->points, 'meetingPoints' => $route->meeting_points,
+            'corridorUrl' => $route->corridor_hash === null ? null : url("/media/corridors/{$route->corridor_hash}.pmtiles")];
+    }
+
     /** A prepared trip and its dates, for its organiser. @return array<string, mixed> */
     public function series(TripSeries $series): array
     {
@@ -73,7 +93,8 @@ final class TripPresenter
             'kind' => $series->kind,
             'title' => $series->title,
             'destination' => array_merge(['kind' => $series->destination_kind, 'id' => $series->destination_id], $series->destination),
-            'route' => null,
+            'route' => $this->routeSummary(TripRoute::liveFor($series->id)
+                ?? TripRoute::query()->where('series_id', $series->id)->latest('created_at')->first()),
             'dates' => $dates->map(fn (Trip $t) => [
                 'tripId' => $t->id, 'startsAt' => Iso::format($t->starts_at), 'seats' => $t->seats,
                 'seatsTaken' => $taken[$t->id] ?? 0, 'status' => $t->status,

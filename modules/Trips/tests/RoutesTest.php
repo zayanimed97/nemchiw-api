@@ -1,0 +1,159 @@
+<?php
+
+use Modules\Identity\Models\User;
+use Modules\Organisers\Models\Organiser;
+use Modules\Spots\Models\Spot;
+use Modules\Trails\Models\Trail;
+use Modules\Trips\Models\TripRoute;
+use Modules\Trips\Tests\Factories\TripRequestFactory;
+
+beforeEach(function () {
+    $this->travelTo('2026-11-10 10:00:00');
+    Spot::factory()->create(['id' => 'ain-draham']);
+    Trail::factory()->create(['id' => 'water-temple']);
+});
+
+const M_PER_DEG_LAT = 111195;
+
+function routeHost(bool $certified = true): User
+{
+    $user = tripReady();
+    if ($certified) {
+        Organiser::query()->create(['user_id' => $user->id, 'certified_at' => now(), 'public_phone' => '+21671000000']);
+    }
+
+    return $user;
+}
+
+function hikeFor(User $host, array $overrides = []): array
+{
+    $community = $overrides['kind'] ?? 'hike_pro';
+
+    return test()->withToken(tokenFor($host))->postJson('/api/v1/trips', array_merge([
+        'kind' => 'hike_pro', 'title' => 'Zaghouan aqueduct', 'description' => 'Up the old aqueduct.',
+        'destination' => ['kind' => 'trail', 'id' => 'water-temple'],
+        'meetupUrl' => 'https://maps.app.goo.gl/abc123', 'meetupAt' => '2026-11-14T05:30:00.000Z',
+        'startsAt' => '2026-11-14T06:00:00.000Z', 'endsAt' => '2026-11-14T13:00:00.000Z',
+        'seats' => 20, 'priceTnd' => $community === 'hike_community' ? null : 35, 'womenOnly' => false,
+    ], $overrides))->assertCreated()->json();
+}
+
+/** A straight line north, one point every 100 m, `$km` long, altitude climbing 10 m per point. */
+function northLine(float $km): array
+{
+    $points = [];
+    for ($i = 0; $i <= $km * 10; $i++) {
+        $points[] = [10.13, 36.40 + ($i * 100) / M_PER_DEG_LAT, 200 + 10 * $i];
+    }
+
+    return $points;
+}
+
+/** Meeting points every `$everyM` along northLine, starting at the trailhead. */
+function pointsEvery(float $km, int $everyM): array
+{
+    $out = [];
+    for ($m = 0; $m <= $km * 1000; $m += $everyM) {
+        $out[] = ['lng' => 10.13, 'lat' => 36.40 + $m / M_PER_DEG_LAT, 'source' => $m === 0 ? 'hand' : 'app',
+            'label' => null, 'operator' => null, 'checkedAt' => null];
+    }
+
+    return $out;
+}
+
+function publish(User $host, string $seriesId, array $points, array $meetingPoints)
+{
+    return test()->withToken(tokenFor($host))->postJson("/api/v1/series/{$seriesId}/route", [
+        'points' => $points, 'meetingPoints' => $meetingPoints, 'recordedAt' => '2026-11-03T08:00:00.000Z',
+    ]);
+}
+
+it('makes a certified organiser\'s route live on every date', function () {
+    $momen = routeHost();
+    $a = hikeFor($momen);
+    $b = hikeFor($momen, ['seriesId' => $a['series']['id'], 'meetupAt' => '2026-11-21T05:30:00.000Z',
+        'startsAt' => '2026-11-21T06:00:00.000Z', 'endsAt' => '2026-11-21T13:00:00.000Z']);
+
+    publish($momen, $a['series']['id'], northLine(2), pointsEvery(2, 400))
+        ->assertCreated()->assertJsonPath('status', 'live')->assertJsonPath('route.meetingPoints', 6);
+
+    foreach ([$a['id'], $b['id']] as $id) {
+        $this->getJson("/api/v1/trips/{$id}")->assertJsonPath('route.status', 'live')
+            ->assertJsonPath('route.lengthM', 2000)->assertJsonPath('route.climbM', 200);
+    }
+});
+
+it('keeps a community host\'s route waiting for the admin', function () {
+    $host = routeHost(certified: false);
+    $a = hikeFor($host, ['kind' => 'hike_community']);
+
+    publish($host, $a['series']['id'], northLine(1), pointsEvery(1, 500))->assertCreated()->assertJsonPath('status', 'pending');
+
+    $this->getJson("/api/v1/trips/{$a['id']}")->assertJsonPath('route', null);
+});
+
+it('refuses a jump of more than a kilometre', function () {
+    $momen = routeHost();
+    $a = hikeFor($momen);
+    $points = northLine(1);
+    $points[] = [10.13, 36.40 + 2200 / M_PER_DEG_LAT, 400];
+
+    publish($momen, $a['series']['id'], $points, pointsEvery(1, 500))->assertStatus(422)->assertJsonPath('code', 'route_invalid');
+});
+
+it('refuses a meeting point off the line', function () {
+    $momen = routeHost();
+    $a = hikeFor($momen);
+    $mps = pointsEvery(1, 500);
+    $mps[1]['lng'] = 10.13 + 0.001; // about 90 m east
+
+    publish($momen, $a['series']['id'], northLine(1), $mps)->assertStatus(422)->assertJsonPath('code', 'route_invalid');
+});
+
+it('refuses a route with a stretch over 500 m without a meeting point', function () {
+    $momen = routeHost();
+    $a = hikeFor($momen);
+
+    publish($momen, $a['series']['id'], northLine(3), pointsEvery(3, 3000))->assertStatus(422)->assertJsonPath('code', 'route_invalid');
+});
+
+it('takes routes for hikes only', function () {
+    $momen = routeHost();
+    $a = hikeFor($momen, ['kind' => 'camping', 'destination' => ['kind' => 'spot', 'id' => 'ain-draham'],
+        'endsAt' => '2026-11-16T13:00:00.000Z', 'priceTnd' => 120]);
+
+    publish($momen, $a['series']['id'], northLine(1), pointsEvery(1, 500))->assertStatus(422)->assertJsonPath('code', 'route_not_hike');
+});
+
+it('only takes a route from the organiser', function () {
+    $a = hikeFor(routeHost());
+
+    publish(routeHost(), $a['series']['id'], northLine(1), pointsEvery(1, 500))->assertStatus(403);
+});
+
+it('gives the route detail to accepted campers and the organiser, not to someone still asking', function () {
+    $momen = routeHost();
+    $a = hikeFor($momen);
+    publish($momen, $a['series']['id'], northLine(1), pointsEvery(1, 500))->assertCreated();
+    $accepted = TripRequestFactory::new()->create(['trip_id' => $a['id'], 'status' => 'accepted']);
+    $pending = TripRequestFactory::new()->create(['trip_id' => $a['id'], 'status' => 'pending']);
+
+    $going = fn ($request) => $this->withToken(tokenFor(User::find($request->leader_id)))->getJson('/api/v1/me/trips')->json('going.0');
+
+    expect($going($accepted)['routeDetail']['meetingPoints'])->toHaveCount(3)
+        ->and($going($accepted)['routeDetail']['points'])->toHaveCount(11)
+        ->and($going($pending)['routeDetail'])->toBeNull();
+    $this->withToken(tokenFor($momen))->getJson('/api/v1/me/trips')->assertJsonPath('hosting.0.trip.routeDetail.id', TripRoute::query()->sole()->id);
+});
+
+it('replaces the live route when a new one is published', function () {
+    $momen = routeHost();
+    $a = hikeFor($momen);
+    publish($momen, $a['series']['id'], northLine(1), pointsEvery(1, 500));
+    publish($momen, $a['series']['id'], northLine(2), pointsEvery(2, 500));
+
+    expect(TripRoute::query()->where('status', 'live')->count())->toBe(1)
+        ->and(TripRoute::query()->where('status', 'replaced')->count())->toBe(1);
+    $this->getJson("/api/v1/trips/{$a['id']}")->assertJsonPath('route.lengthM', 2000);
+    $this->withToken(tokenFor($momen))->getJson('/api/v1/me/series')->assertJsonPath('data.0.route.lengthM', 2000);
+});

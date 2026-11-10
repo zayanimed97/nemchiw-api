@@ -16,4 +16,15 @@ return [
     // The window is wider than an hour so each trip is caught once.
     'reminder_from_hours' => 20,
     'reminder_to_hours' => 30,
+    // Recorded routes (S.3): limits the server checks, the meeting-point rule (500 m, with some
+    // slack for the phone's own spacing), and the detailed map cut around each live route.
+    'routes' => [
+        'max_points' => 2000,
+        'max_gap_m' => 600,
+        'max_jump_m' => 1000,
+        'on_line_m' => 30,
+        'corridor_m' => 1000,
+        'pmtiles_bin' => env('PMTILES_BIN', 'pmtiles'),
+        'pmtiles_source' => env('PMTILES_SOURCE'),
+    ],
 ];
