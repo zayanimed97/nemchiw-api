@@ -30,6 +30,8 @@ final class SaveTripRequest extends FormRequest
             'seats' => [$req, 'integer', 'between:1,20'],
             'priceTnd' => [$create ? 'present' : 'sometimes', 'nullable', 'integer', 'between:1,5000'],
             'womenOnly' => [$create ? 'required' : 'sometimes', 'boolean'],
+            'seriesId' => [$create ? 'sometimes' : 'prohibited', 'string', 'size:26'],
+            'note' => ['sometimes', 'nullable', 'string', 'max:200'],
             'tripContact' => ['sometimes', 'nullable', 'array:name,phone,locale'],
             'tripContact.name' => ['required_with:tripContact', 'string', 'max:60'],
             'tripContact.phone' => ['required_with:tripContact', 'string', 'regex:'.TunisianPhone::PATTERN],

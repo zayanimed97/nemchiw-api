@@ -17,7 +17,7 @@ final class Trip extends Model
     protected $fillable = [
         'organiser_id', 'kind', 'title', 'description', 'destination_kind', 'destination_id', 'destination',
         'meetup_url', 'meetup_at', 'starts_at', 'ends_at', 'seats', 'price_tnd', 'women_only', 'status', 'cancelled_at',
-        'contact_name', 'contact_phone', 'contact_locale',
+        'contact_name', 'contact_phone', 'contact_locale', 'series_id', 'note',
     ];
 
     protected function casts(): array
@@ -39,6 +39,12 @@ final class Trip extends Model
     public function requests(): HasMany
     {
         return $this->hasMany(TripRequest::class);
+    }
+
+    /** Whether anyone has been accepted (or has joined): from then on the price and women-only are fixed. */
+    public function hasAccepted(): bool
+    {
+        return $this->requests()->whereIn('status', [RequestStatus::ACCEPTED, RequestStatus::JOINED])->exists();
     }
 
     /** People holding a seat: members of joined requests. */

@@ -5,6 +5,7 @@ use Modules\Shared\Http\LimitBodySize;
 use Modules\Trips\Http\MyTripsController;
 use Modules\Trips\Http\PlacesController;
 use Modules\Trips\Http\ReportsController;
+use Modules\Trips\Http\SeriesController;
 use Modules\Trips\Http\TripRequestsController;
 use Modules\Trips\Http\TripsController;
 
@@ -24,6 +25,8 @@ Route::middleware('auth:sanctum')->group(function () use ($ulid) {
     Route::post('requests/{id}/{action}', [TripRequestsController::class, 'transition'])
         ->where(['id' => $ulid, 'action' => 'accept|decline|withdraw|cancel']);
     Route::get('me/trips', MyTripsController::class);
+    Route::get('me/series', [SeriesController::class, 'mine']);
+    Route::match(['post', 'patch'], 'series/{id}', [SeriesController::class, 'update'])->where('id', $ulid);
     Route::post('places/{kind}', [PlacesController::class, 'store'])->where('kind', 'spot|trail')->middleware('throttle:place-submissions');
     Route::post('places/{kind}/{id}/photos', [PlacesController::class, 'photo'])
         ->where(['kind' => 'spot|trail', 'id' => '[a-z0-9-]{1,64}'])

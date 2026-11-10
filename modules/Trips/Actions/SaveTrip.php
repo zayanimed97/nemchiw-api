@@ -15,12 +15,16 @@ use Modules\Shared\Events\TripEdited;
 use Modules\Shared\Places\PlaceDirectory;
 use Modules\Shared\Places\PlaceStatus;
 use Modules\Trips\Models\Trip;
+use Modules\Trips\Models\TripSeries;
 use Modules\Trips\Support\TripKind;
 use Modules\Trips\Support\TripStatus;
 
 final class SaveTrip
 {
     private const LOCKED = ['kind', 'startsAt', 'endsAt', 'priceTnd', 'destination'];
+
+    /** Fixed once someone is accepted: what they were accepted with. */
+    private const LOCKED_ON_ACCEPT = ['priceTnd', 'womenOnly'];
 
     public function __construct(
         private readonly People $people,
@@ -31,17 +35,45 @@ final class SaveTrip
     /** @param array<string, mixed> $data validated SaveTripRequest data */
     public function create(string $organiserId, array $data): Trip
     {
+        $series = null;
+        if (isset($data['seriesId'])) {
+            $series = TripSeries::query()->find($data['seriesId']);
+            if ($series === null || $series->organiser_id !== $organiserId) {
+                throw new ApiException(ApiErrorCode::Forbidden, 'Only the organiser can add a date to this trip');
+            }
+            // A new date takes what the series holds; the request only brings the date's own fields.
+            $data = array_merge($data, $this->seriesData($series));
+        }
         $this->checkHost($organiserId, $data['kind']);
         $this->checkRules($data);
         [$snapshot, $status] = $this->destination($data['destination'], $organiserId);
 
-        return Trip::query()->create(array_merge($this->columns($data), [
-            'organiser_id' => $organiserId,
-            'destination_kind' => $data['destination']['kind'],
-            'destination_id' => $data['destination']['id'],
-            'destination' => $snapshot,
-            'status' => $status,
-        ]));
+        return DB::transaction(function () use ($data, $organiserId, $snapshot, $status, $series) {
+            $trip = Trip::query()->create(array_merge($this->columns($data), [
+                'organiser_id' => $organiserId,
+                'destination_kind' => $data['destination']['kind'],
+                'destination_id' => $data['destination']['id'],
+                'destination' => $snapshot,
+                'status' => $status,
+                'note' => $data['note'] ?? null,
+            ]));
+            $trip->forceFill(['series_id' => ($series ?? TripSeries::fromTrip($trip))->id])->save();
+
+            return $trip;
+        });
+    }
+
+    /** @return array<string, mixed> the series as request data */
+    private function seriesData(TripSeries $series): array
+    {
+        return [
+            'kind' => $series->kind,
+            'title' => $series->title,
+            'description' => $series->description,
+            'destination' => ['kind' => $series->destination_kind, 'id' => $series->destination_id],
+            'tripContact' => $series->contact_phone === null ? null
+                : ['name' => $series->contact_name, 'phone' => $series->contact_phone, 'locale' => $series->contact_locale ?? 'ar'],
+        ];
     }
 
     /** @param array<string, mixed> $data */
@@ -64,6 +96,13 @@ final class SaveTrip
                     }
                 }
             }
+            if ($trip->hasAccepted()) {
+                foreach (self::LOCKED_ON_ACCEPT as $field) {
+                    if (array_key_exists($field, $data) && $this->changes($trip, $field, $data[$field])) {
+                        throw new ApiException(ApiErrorCode::TripLocked, 'The price and women-only are fixed once someone is accepted');
+                    }
+                }
+            }
             if (array_key_exists('seats', $data) && $data['seats'] < max(1, $joined)) {
                 throw ValidationException::withMessages(['seats' => "At least {$joined} seats are already paid"]);
             }
@@ -73,6 +112,9 @@ final class SaveTrip
             }
             $this->checkRules($merged, array_keys($data));
             $columns = $this->columns(Arr::only($merged, array_keys($data)));
+            if (array_key_exists('note', $data)) {
+                $columns['note'] = $data['note'];
+            }
             if (array_key_exists('destination', $data)) {
                 [$snapshot, $status] = $this->destination($data['destination'], $actorId);
                 $columns += ['destination_kind' => $data['destination']['kind'], 'destination_id' => $data['destination']['id'], 'destination' => $snapshot, 'status' => $status];
@@ -198,6 +240,7 @@ final class SaveTrip
             'destination' => $value['kind'] !== $trip->destination_kind || $value['id'] !== $trip->destination_id,
             'meetupAt' => ! CarbonImmutable::parse($value)->equalTo($trip->meetup_at),
             'meetupUrl' => $value !== $trip->meetup_url,
+            'womenOnly' => (bool) $value !== $trip->women_only,
         };
     }
 }

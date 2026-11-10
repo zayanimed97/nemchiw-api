@@ -7,10 +7,12 @@ use Modules\Identity\Contracts\People;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Shared\Support\Iso;
 use Modules\Trips\Models\Trip;
+use Modules\Trips\Models\TripSeries;
 use Modules\Trips\Models\TripReport;
 use Modules\Trips\Models\TripRequest;
 use Modules\Trips\Models\TripRequestMember;
 use Modules\Trips\Support\RequestStatus;
+use Modules\Trips\Support\TripStatus;
 
 /** Builds the app's wire shapes for trips (TripSummary, Trip, MyRequest). */
 final class TripPresenter
@@ -44,12 +46,39 @@ final class TripPresenter
                 ? ['url' => $trip->meetup_url, 'at' => Iso::format($trip->meetup_at)]
                 : null,
             'myRequest' => $mine === null ? null : $this->myRequest($mine, $viewerId),
+            'note' => $trip->note,
+            'series' => $trip->series_id === null ? null : [
+                'id' => $trip->series_id,
+                'dates' => Trip::query()->where('series_id', $trip->series_id)->where('id', '!=', $trip->id)
+                    ->where('status', TripStatus::PUBLISHED)->where('starts_at', '>', now())
+                    ->orderBy('starts_at')->get(['id', 'starts_at'])
+                    ->map(fn (Trip $t) => ['tripId' => $t->id, 'startsAt' => Iso::format($t->starts_at)])->values()->all(),
+            ],
             'contact' => $status === RequestStatus::JOINED
                 ? ['phone' => $this->records->isCertified($trip->organiser_id)
                     ? ($this->records->publicPhone($trip->organiser_id) ?? $this->people->phone($trip->organiser_id))
                     : $this->people->phone($trip->organiser_id)]
                 : null,
         ]);
+    }
+
+    /** A prepared trip and its dates, for its organiser. @return array<string, mixed> */
+    public function series(TripSeries $series): array
+    {
+        $dates = $series->dates()->orderBy('starts_at')->get();
+        $taken = $this->seatsTaken($dates->pluck('id')->all());
+
+        return [
+            'id' => $series->id,
+            'kind' => $series->kind,
+            'title' => $series->title,
+            'destination' => array_merge(['kind' => $series->destination_kind, 'id' => $series->destination_id], $series->destination),
+            'route' => null,
+            'dates' => $dates->map(fn (Trip $t) => [
+                'tripId' => $t->id, 'startsAt' => Iso::format($t->starts_at), 'seats' => $t->seats,
+                'seatsTaken' => $taken[$t->id] ?? 0, 'status' => $t->status,
+            ])->values()->all(),
+        ];
     }
 
     /** @return array{id: string, status: string, note: ?string, createdAt: string, acceptedAt: ?string, joinedAt: ?string, report: ?array{reason: string, status: string}, partyId: ?string, role: 'leader'|'member', members: int} */
