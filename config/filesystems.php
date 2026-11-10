@@ -30,6 +30,14 @@ return [
 
     'disks' => [
 
+        // The detailed offline map around each live route: public, named by content hash.
+        'route_corridors' => [
+            'driver' => 'local',
+            'root' => public_path('media/corridors'),
+            'visibility' => 'public',
+            'throw' => true,
+        ],
+
         // Place photos: public, immutable (named by content hash), served by the web server.
         'place_photos' => [
             'driver' => 'local',
