@@ -3,6 +3,8 @@
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
+use Modules\Media\Testing\Images;
 use Modules\Reviews\Actions\DecideReview;
 use Modules\Reviews\Actions\SendInvites;
 use Modules\Reviews\Models\Review;
@@ -73,11 +75,11 @@ it('refuses a review before check-out or from someone not scanned', function () 
 });
 
 it('takes photos for a stay review and lists them on it', function () {
-    \Illuminate\Support\Facades\Storage::fake('review_photos_private');
+    Storage::fake('review_photos_private');
     [$booking, $token] = finishedStay($this);
 
     $hash = $this->withToken($token)
-        ->post('/api/v1/reviews/photos', ['bookingId' => $booking->id, 'photo' => \Modules\Media\Testing\Images::upload(\Modules\Media\Testing\Images::jpeg())], ['Accept' => 'application/json'])
+        ->post('/api/v1/reviews/photos', ['bookingId' => $booking->id, 'photo' => Images::upload(Images::jpeg())], ['Accept' => 'application/json'])
         ->assertOk()->json('hash');
 
     $this->withToken($token)->postJson("/api/v1/bookings/{$booking->id}/review", ['place' => ['stars' => 5, 'photos' => [$hash]]])

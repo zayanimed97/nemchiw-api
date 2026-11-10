@@ -11,6 +11,7 @@ use Modules\Identity\Contracts\People;
 use Modules\Reviews\Contracts\Ratings;
 use Modules\Reviews\Services\ReviewPresenter;
 use Modules\Shared\Places\PlaceDirectory;
+use Modules\Trips\Contracts\TripRequests;
 
 /**
  * Public, no sign-in: approved reviews with words and approved camper photos, newest decision
@@ -27,6 +28,14 @@ final class PublicReviewsController
     public function organiser(Request $request, string $id): JsonResponse
     {
         $query = $this->live('organiser')->where('reviews.organiser_id', strtolower($id));
+
+        return $this->reviews($request, $query, 'organiser');
+    }
+
+    /** Every date of a recurring trip: its organiser reviews add up (S.3). */
+    public function series(Request $request, string $id, TripRequests $trips): JsonResponse
+    {
+        $query = $this->live('organiser')->whereIn('reviews.trip_id', $trips->tripIdsOfSeries(strtolower($id)));
 
         return $this->reviews($request, $query, 'organiser');
     }

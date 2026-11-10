@@ -5,6 +5,7 @@ namespace Modules\Trips\Services;
 use Illuminate\Support\Collection;
 use Modules\Identity\Contracts\People;
 use Modules\Organisers\Contracts\OrganiserRecords;
+use Modules\Reviews\Contracts\Ratings;
 use Modules\Shared\Support\Iso;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Models\TripReport;
@@ -18,7 +19,11 @@ use Modules\Trips\Support\TripStatus;
 /** Builds the app's wire shapes for trips (TripSummary, Trip, MyRequest). */
 final class TripPresenter
 {
-    public function __construct(private readonly People $people, private readonly OrganiserRecords $records) {}
+    public function __construct(
+        private readonly People $people,
+        private readonly OrganiserRecords $records,
+        private readonly Ratings $ratings,
+    ) {}
 
     /** @param Collection<int, Trip> $trips @return list<array<string, mixed>> */
     public function summaries(Collection $trips): array
@@ -59,6 +64,11 @@ final class TripPresenter
                     ->where('status', TripStatus::PUBLISHED)->where('starts_at', '>', now())
                     ->orderBy('starts_at')->get(['id', 'starts_at'])
                     ->map(fn (Trip $t) => ['tripId' => $t->id, 'startsAt' => Iso::format($t->starts_at)])->values()->all(),
+                'rating' => (function () use ($trip) {
+                    $r = $this->ratings->for('series', [$trip->series_id])[$trip->series_id];
+
+                    return ['average' => $r['average'], 'count' => $r['ratings']];
+                })(),
             ],
             'contact' => $status === RequestStatus::JOINED
                 ? ['phone' => $this->records->isCertified($trip->organiser_id)

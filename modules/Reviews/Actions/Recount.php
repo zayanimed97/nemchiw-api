@@ -18,15 +18,18 @@ final class Recount
 
     public function subject(string $type, string $id): void
     {
-        $organiser = $type === 'organiser';
+        $series = $type === 'series';
+        $organiser = $type === 'organiser' || $series; // a series counts its organiser stars
         [$stars, $text] = $organiser ? ['organiser_stars', 'organiser_text'] : ['place_stars', 'place_text'];
         $live = DB::table('reviews')
             ->join('review_versions', 'review_versions.id', '=', 'reviews.live_version_id')
             ->whereNull('reviews.removed_at')->whereNull('reviews.hidden_at')
             ->whereNotNull("review_versions.{$stars}")
-            ->when($organiser,
-                fn ($q) => $q->where('reviews.organiser_id', $id),
-                fn ($q) => $q->where('reviews.place_kind', $type)->where('reviews.place_id', $id));
+            ->when($series,
+                fn ($q) => $q->whereIn('reviews.trip_id', $this->trips->tripIdsOfSeries($id)),
+                fn ($q) => $q->when($organiser,
+                    fn ($q) => $q->where('reviews.organiser_id', $id),
+                    fn ($q) => $q->where('reviews.place_kind', $type)->where('reviews.place_id', $id)));
 
         DB::table('ratings')->upsert([[
             'subject_type' => $type,
@@ -43,12 +46,21 @@ final class Recount
         }
     }
 
-    /** Both subjects of a review. */
-    public function review(?string $organiserId, string $placeKind, string $placeId): void
+    /** Every subject of a review: the organiser, the place, and the series of its trip. */
+    public function review(?string $organiserId, string $placeKind, string $placeId, ?string $tripId = null): void
     {
         if ($organiserId !== null) {
             $this->subject('organiser', $organiserId);
         }
         $this->subject($placeKind, $placeId);
+        $this->seriesOfTrip($tripId);
+    }
+
+    public function seriesOfTrip(?string $tripId): void
+    {
+        $series = $tripId === null ? null : $this->trips->seriesOf($tripId);
+        if ($series !== null) {
+            $this->subject('series', $series);
+        }
     }
 }

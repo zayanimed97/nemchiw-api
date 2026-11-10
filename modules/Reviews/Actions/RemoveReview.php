@@ -22,7 +22,7 @@ final class RemoveReview
             foreach (ReviewVersion::query()->find($review->live_version_id)?->photos ?? [] as $hash) {
                 $this->photos->unpublish($hash);
             }
-            $this->recount->review($review->organiser_id, $review->place_kind, $review->place_id);
+            $this->recount->review($review->organiser_id, $review->place_kind, $review->place_id, $review->trip_id);
         });
     }
 

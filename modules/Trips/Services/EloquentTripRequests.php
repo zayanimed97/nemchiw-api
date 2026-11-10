@@ -204,6 +204,16 @@ final class EloquentTripRequests implements TripRequests
         ])->values()->all();
     }
 
+    public function seriesOf(string $tripId): ?string
+    {
+        return Trip::query()->whereKey($tripId)->value('series_id');
+    }
+
+    public function tripIdsOfSeries(string $seriesId): array
+    {
+        return Trip::query()->where('series_id', $seriesId)->pluck('id')->all();
+    }
+
     public function wentTo(string $kind, string $placeId): int
     {
         return TripRequestMember::query()

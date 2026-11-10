@@ -104,6 +104,16 @@ function fakeTripRequests(): object
             return 0;
         }
 
+        public function seriesOf(string $tripId): ?string
+        {
+            return null;
+        }
+
+        public function tripIdsOfSeries(string $seriesId): array
+        {
+            return [];
+        }
+
         public function scannedMembers(string $requestId): ?array
         {
             return null;

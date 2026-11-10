@@ -22,6 +22,9 @@ final class HideOnBan
             foreach ($reviews->pluck('organiser_id')->unique() as $organiserId) {
                 $this->recount->subject('organiser', $organiserId);
             }
+            foreach ($reviews->pluck('trip_id')->filter()->unique() as $tripId) {
+                $this->recount->seriesOfTrip($tripId);
+            }
             foreach ($reviews->map(fn (Review $r) => [$r->place_kind, $r->place_id])->unique(fn ($p) => implode(':', $p)) as [$kind, $id]) {
                 $this->recount->subject($kind, $id);
             }

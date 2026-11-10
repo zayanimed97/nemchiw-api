@@ -83,6 +83,12 @@ interface TripRequests
     /** Scanned members of finished trips to this place. */
     public function wentTo(string $kind, string $placeId): int;
 
+    /** The series a trip is a date of (S.3), or null. */
+    public function seriesOf(string $tripId): ?string;
+
+    /** Every date of a series. @return list<string> */
+    public function tripIdsOfSeries(string $seriesId): array;
+
     /**
      * A request's scanned members (leader included) with the trip's price, for billing. Null when unknown.
      *

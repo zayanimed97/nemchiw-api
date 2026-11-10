@@ -4,11 +4,11 @@ namespace Modules\Reviews\Actions;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Modules\Bookings\Contracts\Stays;
 use Modules\Reviews\Models\Review;
 use Modules\Reviews\Models\ReviewVersion;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
-use Modules\Bookings\Contracts\Stays;
 use Modules\Trips\Contracts\TripRequests;
 
 /**

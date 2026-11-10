@@ -11,7 +11,7 @@ final class EloquentRatings implements Ratings
     {
         $rows = DB::table('ratings')->where('subject_type', $subjectType)->whereIn('subject_id', $ids)->get()->keyBy('subject_id');
         $min = (int) config('reviews.min_ratings');
-        $place = $subjectType !== 'organiser';
+        $place = ! in_array($subjectType, ['organiser', 'series'], true);
         $out = [];
         foreach ($ids as $id) {
             $row = $rows[$id] ?? null;

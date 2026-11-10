@@ -29,7 +29,7 @@ final class DecideReview
             foreach (array_diff($previous?->photos ?? [], $version->photos) as $hash) {
                 $this->photos->unpublish($hash);
             }
-            $this->recount->review($review->organiser_id, $review->place_kind, $review->place_id);
+            $this->recount->review($review->organiser_id, $review->place_kind, $review->place_id, $review->trip_id);
             event(new ReviewDecided($review->id, $review->user_id, $review->trip_id, 'approved', $this->placeName($review), $review->booking_id));
         });
     }

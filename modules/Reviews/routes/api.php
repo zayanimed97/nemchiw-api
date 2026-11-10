@@ -9,6 +9,7 @@ use Modules\Shared\Http\LimitBodySize;
 $ulid = '[0-9A-Za-z]{26}'; // Laravel stores ULIDs lowercase
 
 Route::get('organisers/{id}/reviews', [PublicReviewsController::class, 'organiser'])->where('id', $ulid);
+Route::get('series/{id}/reviews', [PublicReviewsController::class, 'series'])->where('id', $ulid);
 Route::get('places/{kind}/{id}/reviews', [PublicReviewsController::class, 'place'])->where('id', '[a-z0-9-]{1,64}');
 Route::get('places/{kind}/{id}/photos', [PublicReviewsController::class, 'photos'])->where('id', '[a-z0-9-]{1,64}');
 
