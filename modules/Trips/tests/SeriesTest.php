@@ -124,3 +124,11 @@ it('gives every trip from before series a series of its own', function () {
     expect($series)->not->toBeNull()->and($series->title)->toBe('Old trip')
         ->and($series->organiser_id)->toBe($old->organiser_id);
 });
+
+it('backfills more trips than one chunk', function () {
+    TripFactory::new()->count(1205)->create(['series_id' => null]);
+
+    TripSeries::backfill();
+
+    expect(Trip::query()->whereNull('series_id')->count())->toBe(0);
+});

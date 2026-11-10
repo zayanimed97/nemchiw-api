@@ -16,6 +16,7 @@ final class CutCorridorsCommand extends Command
     {
         TripRoute::query()->where('status', TripRoute::LIVE)
             ->where(fn ($q) => $q->whereNull('corridor_for')->orWhereColumn('corridor_for', '!=', 'id'))
+            ->lazyById(50)
             ->each(fn (TripRoute $route) => $cut($route));
 
         return self::SUCCESS;

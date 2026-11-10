@@ -53,10 +53,12 @@ final class TripPresenter
                 : null,
             'myRequest' => $mine === null ? null : $this->myRequest($mine, $viewerId),
             'note' => $trip->note,
-            'route' => $this->routeSummary(TripRoute::liveFor($trip->series_id)),
-            // The line and its meeting points: for the organiser and campers who were accepted, to keep offline.
-            'routeDetail' => $isOrganiser || in_array($status, [RequestStatus::ACCEPTED, RequestStatus::JOINED], true)
-                ? $this->routeDetail(TripRoute::liveFor($trip->series_id))
+            'route' => $this->routeSummary($this->liveRoute($trip->series_id)),
+            // The line and its meeting points: for the organiser and campers who were accepted, to keep
+            // offline. Only for dates starting within a week, so a weekly hike doesn't send it 20 times.
+            'routeDetail' => ($isOrganiser || in_array($status, [RequestStatus::ACCEPTED, RequestStatus::JOINED], true))
+                && $trip->starts_at->lessThanOrEqualTo(now()->addDays(self::ROUTE_DETAIL_DAYS))
+                ? $this->routeDetail($this->liveRoute($trip->series_id))
                 : null,
             'series' => $trip->series_id === null ? null : [
                 'id' => $trip->series_id,
@@ -78,6 +80,20 @@ final class TripPresenter
         ]);
     }
 
+    private const ROUTE_DETAIL_DAYS = 7;
+
+    /** @var array<string, TripRoute|null> live route per series, for one response */
+    private array $liveRoutes = [];
+
+    private function liveRoute(?string $seriesId): ?TripRoute
+    {
+        if ($seriesId === null) {
+            return null;
+        }
+
+        return $this->liveRoutes[$seriesId] ??= TripRoute::liveFor($seriesId);
+    }
+
     /** @return array{id: string, lengthM: int, climbM: int, meetingPoints: int, status: string}|null */
     public function routeSummary(?TripRoute $route): ?array
     {
@@ -89,7 +105,14 @@ final class TripPresenter
     public function routeDetail(?TripRoute $route): ?array
     {
         return $route === null ? null : ['id' => $route->id, 'points' => $route->points, 'meetingPoints' => $route->meeting_points,
-            'corridorUrl' => $route->corridor_hash === null ? null : url("/media/corridors/{$route->corridor_hash}.pmtiles")];
+            'corridorUrl' => ($hash = $route->corridor_hash ?? $this->previousCorridor($route)) === null ? null : url("/media/corridors/{$hash}.pmtiles")];
+    }
+
+    /** A re-recorded route has no corridor until the next cut: the series' last one stands in meanwhile. */
+    private function previousCorridor(TripRoute $route): ?string
+    {
+        return TripRoute::query()->where('series_id', $route->series_id)->whereNotNull('corridor_hash')
+            ->latest('created_at')->value('corridor_hash');
     }
 
     /** A prepared trip and its dates, for its organiser. @return array<string, mixed> */

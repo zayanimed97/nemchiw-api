@@ -35,6 +35,9 @@ final class PublishRoute
         $this->check($points, $data['meetingPoints']);
 
         return DB::transaction(function () use ($series, $actorId, $data, $points) {
+            // A newer recording supersedes any still waiting for the admin, so an older one can't be approved over it.
+            TripRoute::query()->where('series_id', $series->id)->where('status', TripRoute::PENDING)
+                ->update(['status' => TripRoute::REPLACED]);
             $route = TripRoute::query()->create([
                 'series_id' => $series->id,
                 'organiser_id' => $actorId,

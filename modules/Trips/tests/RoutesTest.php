@@ -157,3 +157,38 @@ it('replaces the live route when a new one is published', function () {
     $this->getJson("/api/v1/trips/{$a['id']}")->assertJsonPath('route.lengthM', 2000);
     $this->withToken(tokenFor($momen))->getJson('/api/v1/me/series')->assertJsonPath('data.0.route.lengthM', 2000);
 });
+
+it('keeps serving the previous corridor until a re-recorded route has its own', function () {
+    $momen = routeHost();
+    $a = hikeFor($momen);
+    publish($momen, $a['series']['id'], northLine(1), pointsEvery(1, 500));
+    TripRoute::query()->sole()->forceFill(['corridor_hash' => str_repeat('a', 64)])->save();
+    publish($momen, $a['series']['id'], northLine(2), pointsEvery(2, 500));
+
+    $this->withToken(tokenFor($momen))->getJson('/api/v1/me/trips')
+        ->assertJsonPath('hosting.0.trip.routeDetail.corridorUrl', url('/media/corridors/'.str_repeat('a', 64).'.pmtiles'));
+});
+
+it('sends the route line only for dates within a week', function () {
+    $momen = routeHost();
+    $a = hikeFor($momen);
+    hikeFor($momen, ['seriesId' => $a['series']['id'], 'meetupAt' => '2026-12-05T05:30:00.000Z',
+        'startsAt' => '2026-12-05T06:00:00.000Z', 'endsAt' => '2026-12-05T13:00:00.000Z']);
+    publish($momen, $a['series']['id'], northLine(1), pointsEvery(1, 500));
+
+    $hosting = collect($this->withToken(tokenFor($momen))->getJson('/api/v1/me/trips')->json('hosting'));
+
+    expect($hosting->firstWhere('trip.startsAt', '2026-11-14T06:00:00.000Z')['trip']['routeDetail'])->not->toBeNull()
+        ->and($hosting->firstWhere('trip.startsAt', '2026-12-05T06:00:00.000Z')['trip']['routeDetail'])->toBeNull()
+        ->and($hosting->firstWhere('trip.startsAt', '2026-12-05T06:00:00.000Z')['trip']['route']['status'])->toBe('live');
+});
+
+it('retires an older pending route when a newer one is published', function () {
+    $host = routeHost(certified: false);
+    $a = hikeFor($host, ['kind' => 'hike_community']);
+    publish($host, $a['series']['id'], northLine(1), pointsEvery(1, 500));
+    publish($host, $a['series']['id'], northLine(2), pointsEvery(2, 500));
+
+    expect(TripRoute::query()->where('status', 'pending')->count())->toBe(1)
+        ->and(TripRoute::query()->where('status', 'pending')->sole()->length_m)->toBe(2000);
+});

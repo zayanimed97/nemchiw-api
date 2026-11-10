@@ -43,7 +43,8 @@ final class TripSeries extends Model
     /** Every trip without a series gets one of its own (the migration, and trips made by older code paths). */
     public static function backfill(): void
     {
-        Trip::query()->whereNull('series_id')->each(function (Trip $trip) {
+        // By id, not by offset: the rows leave the filter as they are updated.
+        Trip::query()->whereNull('series_id')->lazyById(500)->each(function (Trip $trip) {
             $trip->forceFill(['series_id' => self::fromTrip($trip)->id])->save();
         });
     }
