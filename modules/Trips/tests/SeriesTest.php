@@ -111,6 +111,7 @@ it('lists my series with their dates', function () {
     $this->withToken(tokenFor($momen))->getJson('/api/v1/me/series')
         ->assertOk()->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.title', 'Zaghouan aqueduct')
+        ->assertJsonPath('data.0.description', 'Up the old aqueduct.')
         ->assertJsonCount(2, 'data.0.dates')
         ->assertJsonPath('data.0.route', null);
 });

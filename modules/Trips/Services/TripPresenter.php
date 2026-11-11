@@ -125,6 +125,7 @@ final class TripPresenter
             'id' => $series->id,
             'kind' => $series->kind,
             'title' => $series->title,
+            'description' => $series->description,
             'destination' => array_merge(['kind' => $series->destination_kind, 'id' => $series->destination_id], $series->destination),
             'route' => $this->routeSummary(TripRoute::liveFor($series->id)
                 ?? TripRoute::query()->where('series_id', $series->id)->latest('created_at')->first()),
