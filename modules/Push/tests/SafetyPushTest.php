@@ -5,6 +5,7 @@ use Modules\Identity\Models\User;
 use Modules\Push\Models\PushToken;
 use Modules\Shared\Events\SafetyEventStored;
 use Modules\Shared\Events\SafetyNudgeDue;
+use Modules\Shared\Events\SafetyRosterChanged;
 use Modules\Shared\Events\SafetyRoundRequested;
 
 beforeEach(function () {
@@ -78,4 +79,14 @@ it('says it in the target\'s gender in Darija', function () {
     expect($her['title'])->toBe('أميرة تحتاج معاونة')
         ->and($him['title'])->toBe('أنس يحتاج معاونة')
         ->and($her['body'])->toBe('تنبيه خطر من ياسمين. حلّ باش تعرف شنوّة تعمل.');
+});
+
+it('asks the people already in to fetch the list again, silently', function () {
+    [$anas, $fathi] = [safetyPhone(), safetyPhone()];
+
+    event(new SafetyRosterChanged('net1', [$anas->id]));
+
+    expect(safetyPushes($anas)[0])->toMatchArray(['_contentAvailable' => true, 'priority' => 'high', 'data' => ['type' => 'safety_roster', 'networkId' => 'net1']])
+        ->and(safetyPushes($anas)[0])->not->toHaveKeys(['title', 'body', 'sound', 'channelId'])
+        ->and(safetyPushes($fathi))->toBe([]);
 });

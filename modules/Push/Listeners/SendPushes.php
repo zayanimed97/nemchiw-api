@@ -23,6 +23,7 @@ use Modules\Shared\Events\ReviewDecided;
 use Modules\Shared\Events\ReviewInviteDue;
 use Modules\Shared\Events\SafetyEventStored;
 use Modules\Shared\Events\SafetyNudgeDue;
+use Modules\Shared\Events\SafetyRosterChanged;
 use Modules\Shared\Events\SafetyRoundRequested;
 use Modules\Shared\Events\StayReminderDue;
 use Modules\Shared\Events\StayReviewInviteDue;
@@ -322,6 +323,15 @@ final class SendPushes
     {
         $this->sender->send(array_map(
             fn (string $userId) => new Notice($userId, 'safety_round', data: ['type' => 'safety_round', 'networkId' => $event->networkId], silent: true),
+            $event->userIds,
+        ));
+    }
+
+    /** Someone joined: these phones fetch the network's list again, without a banner. */
+    public function safetyRoster(SafetyRosterChanged $event): void
+    {
+        $this->sender->send(array_map(
+            fn (string $userId) => new Notice($userId, 'safety_roster', data: ['type' => 'safety_roster', 'networkId' => $event->networkId], silent: true),
             $event->userIds,
         ));
     }

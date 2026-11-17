@@ -10,6 +10,7 @@ use Modules\Safety\Models\SafetyLink;
 use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyNetwork;
 use Modules\Safety\Models\SafetyRecipient;
+use Modules\Shared\Events\SafetyRosterChanged;
 use Modules\Trips\Contracts\TripRequests;
 
 /**
@@ -38,7 +39,8 @@ final class JoinNetwork
         }
 
         $joined = [];
-        $network = DB::transaction(function () use ($kind, $subjectId, $context, &$joined) {
+        $before = [];
+        $network = DB::transaction(function () use ($kind, $subjectId, $context, &$joined, &$before) {
             $network = SafetyNetwork::query()->lockForUpdate()->firstOrCreate(
                 ['kind' => $kind, 'subject_id' => $subjectId],
                 [
@@ -53,6 +55,7 @@ final class JoinNetwork
                 $network->forceFill(['ends_at' => $ends, 'ended_notified_at' => null])->save();
             }
             $known = SafetyMember::query()->where('network_id', $network->id)->pluck('member_index', 'user_id');
+            $before = array_map('strval', $known->keys()->all());
             $next = $known->isEmpty() ? 0 : $known->max() + 1;
             $people = array_values(array_filter([$context['organiserId'], ...$context['memberIds']]));
             foreach (array_unique($people) as $userId) {
@@ -75,6 +78,10 @@ final class JoinNetwork
         // The base contact is asked once someone is actually scanned, not at the first accept.
         if ($kind === 'trip' && $context['memberIds'] !== []) {
             $this->linkTripContact($network, $context);
+        }
+        // The phones already in fetch the list again, so they can name the newcomer at camp.
+        if ($joined !== [] && $before !== []) {
+            event(new SafetyRosterChanged($network->id, $before));
         }
         // Contacts set before safety existed are asked at the person's first scan. The organiser's
         // (or manager's) too, when the network forms: a danger alarm on the trip reaches them.

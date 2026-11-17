@@ -1,11 +1,13 @@
 <?php
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Event;
 use Modules\Centres\Models\Centre;
 use Modules\Identity\Models\User;
 use Modules\Safety\Actions\JoinNetwork;
 use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyNetwork;
+use Modules\Shared\Events\SafetyRosterChanged;
 use Modules\Trips\Tests\Factories\TripFactory;
 use Modules\Trips\Tests\Factories\TripRequestFactory;
 
@@ -122,4 +124,31 @@ it('gives members who joined before secrets existed one at the next refresh', fu
     $secret = $this->withToken(tokenFor($amira))->getJson('/api/v1/safety/networks')->assertOk()->json('data.0.memberSecret');
 
     expect(strlen(base64_decode($secret, true)))->toBe(32);
+});
+
+// Field test 2026-11-14: Fathi joined while Anas's app was closed, and Anas's phone never learnt his name.
+it('tells the people already in when someone joins, not the newcomer', function () {
+    Event::fake([SafetyRosterChanged::class]);
+    $trip = TripFactory::new()->create();
+    $first = TripRequestFactory::new()->accepted()->forTrip($trip)->create();
+    $second = TripRequestFactory::new()->accepted()->forTrip($trip)->create();
+    scan($this, $first, codeFor($first))->assertOk();
+    Event::fake([SafetyRosterChanged::class]);
+
+    scan($this, $second, codeFor($second))->assertOk();
+
+    $network = SafetyNetwork::query()->sole();
+    Event::assertDispatched(SafetyRosterChanged::class, fn (SafetyRosterChanged $e) => $e->networkId === $network->id
+        && collect($e->userIds)->sort()->values()->all() === collect([$trip->organiser_id, $first->leader_id])->sort()->values()->all());
+});
+
+it('tells nobody when nobody new joined', function () {
+    $trip = TripFactory::new()->create();
+    $first = TripRequestFactory::new()->accepted()->forTrip($trip)->create();
+    scan($this, $first, codeFor($first))->assertOk();
+    Event::fake([SafetyRosterChanged::class]);
+
+    app(JoinNetwork::class)('trip', $trip->id);
+
+    Event::assertNotDispatched(SafetyRosterChanged::class);
 });
