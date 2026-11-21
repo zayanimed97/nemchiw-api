@@ -703,6 +703,61 @@
           "note": null
         }
       ]
+    },
+    {
+      "name": "lost, found and path events change no danger alarm",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "7777777777777777",
+          "kind": 7,
+          "author": 5,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1005,
+          "text": null
+        },
+        {
+          "id": "9999999999999999",
+          "kind": 9,
+          "author": 5,
+          "target": 5,
+          "ref": "7777777777777777",
+          "at": 1006,
+          "text": "AAA2s0MAEAAAJp3__wAQAAU"
+        },
+        {
+          "id": "8888888888888888",
+          "kind": 8,
+          "author": 3,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1010,
+          "text": null
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": null,
+          "confirmedAt": null,
+          "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
     }
   ]
 }
