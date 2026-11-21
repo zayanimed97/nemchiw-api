@@ -37,13 +37,25 @@ final class StoreEvents
         $members = SafetyMember::query()->where('network_id', $network->id)->get()->keyBy('member_index');
         $limit = now()->getTimestamp() + self::FUTURE_SLACK_SECONDS;
         $new = [];
+        $lostAnnouncements = [];
 
+        // Oldest first, so a lost lands before its path whatever order the phone sent them in.
+        $decoded = [];
         foreach ($events as $base64) {
             $bytes = base64_decode($base64, true);
             $e = $bytes === false ? null : EventCodec::decode($bytes, $key, $network->id);
-            $author = $e === null ? null : $members->get($e['author']);
-            if ($e === null || $author === null || $e['at'] > $limit || $e['kind'] < 1 || $e['kind'] > 9
+            if ($e !== null) {
+                $decoded[] = [$e, $bytes, $base64];
+            }
+        }
+        usort($decoded, fn ($a, $b) => [$a[0]['at'], $a[0]['id']] <=> [$b[0]['at'], $b[0]['id']]);
+
+        foreach ($decoded as [$e, $bytes, $base64]) {
+            $author = $members->get($e['author']);
+            if ($author === null || $e['at'] > $limit || $e['kind'] < 1 || $e['kind'] > 9
                 || (in_array($e['kind'], self::FOR_YOURSELF, true) && $e['author'] !== $e['target'])
+                || ($e['kind'] === 7 && $this->openLostOf($network->id, $e['target']) !== null)
+                || ($e['kind'] === 9 && $this->openLostOf($network->id, $e['target']) !== $e['ref'])
                 || ! EventCodec::memberMacValid($e, base64_decode($author->secretOrNew(), true) ?: '')) {
                 continue;
             }
@@ -58,7 +70,18 @@ final class StoreEvents
                 continue; // already held: another phone carried it first
             }
             $new[] = array_diff_key($e, ['signed' => true, 'memberMac' => true]);
-            $this->announce($network, $members, $e, $base64);
+            if ($e['kind'] === 7) {
+                $lostAnnouncements[] = [$e, $base64]; // rung below, only if still open
+            } else {
+                $this->announce($network, $members, $e, $base64);
+            }
+        }
+
+        // Lost and found carried up together (found by Bluetooth, uploaded later): nobody is rung for it.
+        foreach ($lostAnnouncements as [$e, $base64]) {
+            if (! SafetyEvent::query()->where(['network_id' => $network->id, 'kind' => 8, 'ref' => $e['id']])->exists()) {
+                $this->announce($network, $members, $e, $base64);
+            }
         }
 
         if ($new !== []) {
@@ -66,6 +89,15 @@ final class StoreEvents
         }
 
         return $new;
+    }
+
+    /** The id of this person's open lost (a lost with no found for it), if any. */
+    private function openLostOf(string $networkId, int $target): ?string
+    {
+        $found = SafetyEvent::query()->where(['network_id' => $networkId, 'kind' => 8])->pluck('ref')->all();
+
+        return SafetyEvent::query()->where(['network_id' => $networkId, 'kind' => 7, 'target_index' => $target])
+            ->whereNotIn('id', $found)->orderByDesc('at')->value('id');
     }
 
     /** @param  Collection<int, SafetyMember>  $members */
