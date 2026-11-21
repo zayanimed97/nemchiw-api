@@ -48,7 +48,8 @@ final class StoreEvents
                 $decoded[] = [$e, $bytes, $base64];
             }
         }
-        usort($decoded, fn ($a, $b) => [$a[0]['at'], $a[0]['id']] <=> [$b[0]['at'], $b[0]['id']]);
+        // Within a second a lost comes first: the phone sends it and its path in the same second.
+        usort($decoded, fn ($a, $b) => [$a[0]['at'], $a[0]['kind'] === 7 ? 0 : 1, $a[0]['id']] <=> [$b[0]['at'], $b[0]['kind'] === 7 ? 0 : 1, $b[0]['id']]);
 
         foreach ($decoded as [$e, $bytes, $base64]) {
             $author = $members->get($e['author']);

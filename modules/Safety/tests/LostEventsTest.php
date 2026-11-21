@@ -83,6 +83,16 @@ it('refuses a path for a lost that is not open, and a second lost while one is o
     expect(SafetyEvent::query()->orderBy('kind')->pluck('kind')->all())->toBe([7, 8]);
 });
 
+it('keeps a path sent in the same second as its lost, whatever the ids', function () {
+    $this->travelTo('2026-10-10 10:00:00');
+    [$network, , [$amira]] = safetyTrip($this, 2);
+    $at = now()->getTimestamp();
+    uploadLostEvents($network, $amira, [
+        safetyEvent($network, 1, ['id' => '0000000000000001', 'kind' => 9, 'target' => 1, 'ref' => LOST_ID, 'at' => $at, 'text' => 'AAA2s0MAEAAAJp3__wAQAAU']),
+        safetyEvent($network, 1, ['id' => LOST_ID, 'kind' => 7, 'target' => 1, 'at' => $at]),
+    ])->assertJsonPath('stored', 2);
+});
+
 it('keeps lost and path in one batch whatever their order', function () {
     $this->travelTo('2026-10-10 10:00:00');
     [$network, , [$amira]] = safetyTrip($this, 2);
