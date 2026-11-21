@@ -6,7 +6,7 @@ use InvalidArgumentException;
 
 /**
  * An alarm event phones swap over Bluetooth and upload, big-endian: id (8), kind (1: 1 raised,
- * 2 confirmed, 3 request, 4 take, 5 untake, 6 solved), author index (1), target index (1), ref (8:
+ * 2 confirmed, 3 request, 4 take, 5 untake, 6 solved, 7 lost, 8 found, 9 path), author index (1), target index (1), ref (8:
  * the alarm's or the request's id), time (4, epoch seconds), text length (2), text (UTF-8, ≤ 450
  * bytes), then a 6-byte network MAC (HMAC-SHA256 with the network key over the bytes before it ‖
  * network id) and a 6-byte member MAC (HMAC-SHA256 with the author's own secret over the same
