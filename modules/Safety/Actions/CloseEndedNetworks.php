@@ -12,7 +12,7 @@ use Modules\Safety\Services\NetworkState;
 
 /**
  * When a network's window closes, each contact gets one last line so the silence after it means
- * nothing. Statuses and asks go 7 days later, message logs after 30 days.
+ * nothing. Shared paths go at once, statuses and asks 7 days later, message logs after 30 days.
  */
 final class CloseEndedNetworks
 {
@@ -38,6 +38,10 @@ final class CloseEndedNetworks
             }
             $network->forceFill(['ended_notified_at' => now()])->save();
         }
+
+        // A lost hiker's shared path leaves with the network (S.3b): it was only for finding them.
+        $ended = SafetyNetwork::query()->where('ends_at', '<=', now())->select('id');
+        DB::table('safety_events')->whereIn('network_id', $ended)->where('kind', 9)->delete();
 
         $old = SafetyNetwork::query()->where('ends_at', '<', now()->subDays(self::KEEP_STATUSES_DAYS))->select('id');
         DB::table('safety_statuses')->whereIn('network_id', $old)->delete();

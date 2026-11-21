@@ -81,6 +81,26 @@ it('says it in the target\'s gender in Darija', function () {
         ->and($her['body'])->toBe('تنبيه خطر من ياسمين. حلّ باش تعرف شنوّة تعمل.');
 });
 
+it('tells the group someone is lost, says who found them, and sends the path silently', function () {
+    [$momen, $anas] = [safetyPhone(), safetyPhone('ar')];
+    $event = fn (int $kind, ?string $gender = null) => new SafetyEventStored('net1', $kind, 'ZXZlbnQ=', [$momen->id, $anas->id], 'Amira', $kind === 8 ? 'Momen' : 'Amira', $gender);
+
+    event($event(7, 'female'));
+    event($event(9, 'female'));
+    event($event(8, 'female'));
+
+    [$lost, $path, $found] = safetyPushes($momen);
+    expect($lost)->toMatchArray([
+        'title' => 'Amira is lost', 'body' => 'Open With you to see where to look first.',
+        'priority' => 'high', 'interruptionLevel' => 'time-sensitive', 'channelId' => 'danger',
+        'data' => ['type' => 'safety_event', 'networkId' => 'net1', 'event' => 'ZXZlbnQ=', 'kind' => '7'],
+    ])
+        ->and($path)->toMatchArray(['_contentAvailable' => true, 'data' => ['type' => 'safety_event', 'networkId' => 'net1', 'event' => 'ZXZlbnQ=', 'kind' => '9']])
+        ->and($path)->not->toHaveKeys(['title', 'sound'])
+        ->and($found)->toMatchArray(['title' => 'Momen found Amira', 'channelId' => 'default'])
+        ->and(safetyPushes($anas)[0]['title'])->toBe('Amira ضايعة');
+});
+
 it('asks the people already in to fetch the list again, silently', function () {
     [$anas, $fathi] = [safetyPhone(), safetyPhone()];
 

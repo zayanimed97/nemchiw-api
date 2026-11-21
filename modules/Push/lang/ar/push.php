@@ -63,5 +63,9 @@ return [
     'danger_raised_female' => ':name تحتاج معاونة',
     'danger_raised_body' => 'تنبيه خطر من :raiser. حلّ باش تعرف شنوّة تعمل.',
     'danger_solved' => 'الخطر تحلّ لـ :name',
+    'lost_raised' => ':name ضايع',
+    'lost_raised_female' => ':name ضايعة',
+    'lost_raised_body' => 'حلّ «معاك» باش تشوف وين تلوّجو الأول.',
+    'lost_found' => 'لقاو :name',
     'safety_nudge' => 'حلّ نمشيو باش الجماعة يوصلهم خبرك',
 ];

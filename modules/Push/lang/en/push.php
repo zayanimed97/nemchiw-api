@@ -63,5 +63,9 @@ return [
     'danger_raised_female' => ':name needs help',
     'danger_raised_body' => ':raiser raised danger. Open for what to do.',
     'danger_solved' => 'Danger solved for :name',
+    'lost_raised' => ':name is lost',
+    'lost_raised_female' => ':name is lost',
+    'lost_raised_body' => 'Open With you to see where to look first.',
+    'lost_found' => ':raiser found :name',
     'safety_nudge' => 'Open Nemchiw to keep your group informed',
 ];

@@ -13,14 +13,17 @@ use Modules\Safety\Support\EventCodec;
 use Modules\Shared\Events\SafetyEventStored;
 
 /**
- * Keeps the alarm events a phone carried. An event is kept when it checks out with the network key
- * and its author's own secret, isn't more than 5 minutes in the future, and is new. Anything else is
+ * Keeps the alarm and lost events a phone carried. An event is kept when it checks out with the network
+ * key and its author's own secret (a lost or a path only from the hiker themselves), isn't more than 5 minutes in the future, and is new. Anything else is
  * skipped, never an error: a phone uploads whatever it heard. Each new event is pushed to the other
  * members once.
  */
 final class StoreEvents
 {
     private const FUTURE_SLACK_SECONDS = 300;
+
+    /** Lost (7) and its path (9): only the hiker says they're lost, and only they send their path. */
+    private const FOR_YOURSELF = [7, 9];
 
     public function __construct(private readonly People $people, private readonly ApplyAlarm $alarms) {}
 
@@ -39,7 +42,8 @@ final class StoreEvents
             $bytes = base64_decode($base64, true);
             $e = $bytes === false ? null : EventCodec::decode($bytes, $key, $network->id);
             $author = $e === null ? null : $members->get($e['author']);
-            if ($e === null || $author === null || $e['at'] > $limit || $e['kind'] < 1 || $e['kind'] > 6
+            if ($e === null || $author === null || $e['at'] > $limit || $e['kind'] < 1 || $e['kind'] > 9
+                || (in_array($e['kind'], self::FOR_YOURSELF, true) && $e['author'] !== $e['target'])
                 || ! EventCodec::memberMacValid($e, base64_decode($author->secretOrNew(), true) ?: '')) {
                 continue;
             }

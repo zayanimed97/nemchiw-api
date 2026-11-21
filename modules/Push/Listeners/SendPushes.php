@@ -337,8 +337,8 @@ final class SendPushes
     }
 
     /**
-     * An alarm event: every other member's phone applies it. Danger rings; a solve is told; requests,
-     * takes and confirmations travel silently.
+     * An alarm or lost event: every other member's phone applies it. Danger and lost ring; a solve and
+     * a found are told; requests, takes, confirmations and paths travel silently.
      */
     public function safetyEvent(SafetyEventStored $event): void
     {
@@ -347,6 +347,9 @@ final class SendPushes
         $this->sender->send(array_map(fn (string $userId) => match ($event->kind) {
             1 => new Notice($userId, $event->targetGender === 'female' ? 'danger_raised_female' : 'danger_raised', $params, body: 'danger_raised_body', data: $data, thread: "danger-{$event->networkId}", urgent: true),
             6 => new Notice($userId, 'danger_solved', $params, data: $data, thread: "danger-{$event->networkId}"),
+            // Lost goes to the group only, like every safety push: never to anyone outside the trip.
+            7 => new Notice($userId, $event->targetGender === 'female' ? 'lost_raised_female' : 'lost_raised', $params, body: 'lost_raised_body', data: $data, thread: "lost-{$event->networkId}", urgent: true),
+            8 => new Notice($userId, 'lost_found', $params, data: $data, thread: "lost-{$event->networkId}"),
             default => new Notice($userId, 'safety_event', data: $data, silent: true),
         }, $event->recipientIds));
     }
