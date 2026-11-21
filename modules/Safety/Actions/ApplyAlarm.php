@@ -17,7 +17,8 @@ use Modules\Safety\Support\AlarmProjection;
 
 /**
  * Tells the outside world about a network's alarms, once each. A danger message goes out only once
- * a second person confirmed the alarm (a prank never reaches a mother), to the emergency contact of
+ * a second person confirmed the alarm (a prank never reaches a mother), or at once when the person
+ * raised it for themselves (nobody pranks their own contact), to the emergency contact of
  * the person in danger, the organiser's (the centre manager's on a stay) and the trip's base contact.
  * The solved message goes to the same people, and only if they were told of the danger.
  */
@@ -37,13 +38,15 @@ final class ApplyAlarm
 
         foreach (AlarmProjection::project($events) as $alarm) {
             $target = $userOf[$alarm['target']] ?? null;
-            if ($target === null || $alarm['confirmedBy'] === null) {
-                continue; // nobody outside hears of an alarm only one person raised
+            $self = $alarm['raisedBy'] === $alarm['target'];
+            if ($target === null || ($alarm['confirmedBy'] === null && ! $self)) {
+                continue; // nobody outside hears of an alarm one person raised for someone else
             }
             $toldDanger = $this->noticed($alarm['id'], 'danger');
             if (! $toldDanger && $alarm['solvedAt'] === null && $this->claim($alarm['id'], 'danger')) {
                 $state ??= NetworkState::load($network, CarbonImmutable::now());
                 foreach ($this->recipients($network, $target) as [$phone, $template]) {
+                    $template = $self ? ($template === 'danger' ? 'danger_self' : 'danger_self_organiser') : $template;
                     $locale = SafetyRecipient::localeOf($phone);
                     $m = $this->composer->danger($state, $template, $target, (string) ($userOf[$alarm['raisedBy']] ?? ''), (string) ($userOf[$alarm['confirmedBy']] ?? ''), CarbonImmutable::createFromTimestamp($alarm['raisedAt']), $locale);
                     $this->messenger->send($phone, $m['template'], $locale, $m['params'], $network->id, $target);

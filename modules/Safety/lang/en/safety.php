@@ -62,6 +62,8 @@ return [
     'nothing_to_share_reply' => "There's no update to share right now.",
     'danger' => "*Nemchiw: :name needs help.*\n:raiser raised a danger alarm at :time (:trip, with :organiser), and :confirmer confirmed it.\n:position\nThe group is with them. :reachable\nEmergency: 190 (SAMU), 198 (civil protection).",
     'danger_organiser' => "*Nemchiw: :name needs help* on the trip :organiser is leading (:trip).\n:raiser raised a danger alarm at :time, and :confirmer confirmed it.\n:position\n:reachable\nEmergency: 190 (SAMU), 198 (civil protection).",
+    'danger_self' => "*Nemchiw: :name needs help.*\n:name raised a danger alarm for themselves at :time (:trip, with :organiser).\n:position\nThe group is with them. :reachable\nEmergency: 190 (SAMU), 198 (civil protection).",
+    'danger_self_organiser' => "*Nemchiw: :name needs help* on the trip :organiser is leading (:trip).\n:name raised a danger alarm for themselves at :time.\n:position\n:reachable\nEmergency: 190 (SAMU), 198 (civil protection).",
     'solved' => "*Nemchiw: danger solved for :name.*\n:solver closed the alarm at :time.:note\n:reachable",
     'solved_note' => ' ":note"',
 ];

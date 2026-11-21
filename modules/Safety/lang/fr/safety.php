@@ -61,6 +61,8 @@ return [
     'nothing_to_share_reply' => 'Pas de nouvelles à partager pour le moment.',
     'danger' => "*Nemchiw : :name a besoin d'aide.*\n:raiser a signalé un danger à :time (:trip, avec :organiser), et :confirmer l'a confirmé.\n:position\nLe groupe est sur place. :reachable\nUrgences : 190 (SAMU), 198 (protection civile).",
     'danger_organiser' => "*Nemchiw : :name a besoin d'aide* pendant la sortie que mène :organiser (:trip).\n:raiser a signalé un danger à :time, et :confirmer l'a confirmé.\n:position\n:reachable\nUrgences : 190 (SAMU), 198 (protection civile).",
+    'danger_self' => "*Nemchiw : :name a besoin d'aide.*\n:name a signalé un danger depuis son propre téléphone à :time (:trip, avec :organiser).\n:position\nLe groupe est sur place. :reachable\nUrgences : 190 (SAMU), 198 (protection civile).",
+    'danger_self_organiser' => "*Nemchiw : :name a besoin d'aide* pendant la sortie que mène :organiser (:trip).\n:name a signalé un danger depuis son propre téléphone à :time.\n:position\n:reachable\nUrgences : 190 (SAMU), 198 (protection civile).",
     'solved' => "*Nemchiw : danger résolu pour :name.*\n:solver a clos l'alerte à :time.:note\n:reachable",
     'solved_note' => ' « :note »',
 ];

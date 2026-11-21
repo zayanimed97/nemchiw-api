@@ -108,3 +108,29 @@ it('counts a second raise by someone else as the confirmation', function () {
 
     expect(dangerSent('danger'))->toHaveCount(1);
 });
+
+it('sends danger raised for yourself at once, without a second person', function () {
+    [$network, $organiser, [$amira]] = dangerTrip($this);
+
+    press($network, $amira->id, 1, ['id' => ALARM, 'kind' => 1, 'target' => 1]);
+
+    $sent = collect(dangerSent());
+    expect($sent->pluck('template', 'phone')->all())->toBe(['+21698000000' => 'danger_self', '+21697000000' => 'danger_self_organiser'])
+        ->and($sent->firstWhere('phone', '+21698000000')['body'])->toContain($amira->first_name)->toContain($organiser->first_name)->toContain('190');
+});
+
+it('still waits for a second person when danger is raised for someone else', function () {
+    [$network, , [, $yasmine]] = dangerTrip($this);
+
+    press($network, $yasmine->id, 2, ['id' => ALARM, 'kind' => 1, 'target' => 1]);
+
+    expect(dangerSent())->toBe([]);
+});
+
+it('tells the same people when danger raised for yourself is solved', function () {
+    [$network, $organiser, [$amira]] = dangerTrip($this);
+    press($network, $amira->id, 1, ['id' => ALARM, 'kind' => 1, 'target' => 1]);
+    press($network, $organiser->id, 0, ['id' => 'cccccccccccccccc', 'kind' => 6, 'target' => 1, 'ref' => ALARM, 'at' => now()->addMinute()->getTimestamp()]);
+
+    expect(collect(dangerSent('solved'))->pluck('phone')->sort()->values()->all())->toBe(['+21697000000', '+21698000000']);
+});

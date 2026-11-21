@@ -62,6 +62,8 @@ return [
     'nothing_to_share_reply' => 'ما فمّاش خبر نقسموه توّا.',
     'danger' => "*نمشيو: تنبيه خطر على :name.*\nعلى :time: تنبيه من :raiser، وتأكيد من :confirmer (:trip، مع :organiser).\n:position\nالمجموعة موجودة. :reachable\nالطوارئ: 190 (SAMU)، 198 (الحماية المدنية).",
     'danger_organiser' => "*نمشيو: تنبيه خطر على :name* في الخرجة اللي يقودها :organiser (:trip).\nعلى :time: تنبيه من :raiser، وتأكيد من :confirmer.\n:position\n:reachable\nالطوارئ: 190 (SAMU)، 198 (الحماية المدنية).",
+    'danger_self' => "*نمشيو: تنبيه خطر على :name.*\nعلى :time: التنبيه جا من تليفون :name (:trip، مع :organiser).\n:position\nالمجموعة موجودة. :reachable\nالطوارئ: 190 (SAMU)، 198 (الحماية المدنية).",
+    'danger_self_organiser' => "*نمشيو: تنبيه خطر على :name* في الخرجة اللي يقودها :organiser (:trip).\nعلى :time: التنبيه جا من تليفون :name.\n:position\n:reachable\nالطوارئ: 190 (SAMU)، 198 (الحماية المدنية).",
     'solved' => "*نمشيو: الخطر تحلّ لـ :name.*\nالتنبيه تسكّر من :solver على :time.:note\n:reachable",
     'solved_note' => ' «:note»',
 ];

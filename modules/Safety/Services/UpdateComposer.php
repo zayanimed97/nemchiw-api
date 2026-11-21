@@ -85,10 +85,11 @@ final class UpdateComposer
     }
 
     /**
-     * A danger alarm, once a second person confirmed it: who, who raised and confirmed it, when,
-     * where, who to call. The organiser's contact gets the same facts, worded about the trip they lead.
+     * A danger alarm, once a second person confirmed it (or at once, raised for yourself: the
+     * `_self` templates, with no raiser or confirmer): who, when, where, who to call. The
+     * organiser's contact gets the same facts, worded about the trip they lead.
      *
-     * @param  'danger'|'danger_organiser'  $template
+     * @param  'danger'|'danger_organiser'|'danger_self'|'danger_self_organiser'  $template
      * @return array{template: string, params: array<string, string>}
      */
     public function danger(NetworkState $s, string $template, string $targetId, string $raiserId, string $confirmerId, CarbonImmutable $raisedAt, string $locale): array

@@ -16,6 +16,8 @@ return [
         'sharing_off' => 'nemchiw_sharing_off',
         'danger' => 'nemchiw_danger',
         'danger_organiser' => 'nemchiw_danger_organiser',
+        'danger_self' => 'nemchiw_danger_self',
+        'danger_self_organiser' => 'nemchiw_danger_self_organiser',
         'solved' => 'nemchiw_solved',
     ],
     'whatsapp' => [
