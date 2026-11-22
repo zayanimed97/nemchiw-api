@@ -89,7 +89,7 @@ final class UpdateComposer
      * `_self` templates, with no raiser or confirmer): who, when, where, who to call. The
      * organiser's contact gets the same facts, worded about the trip they lead.
      *
-     * @param  'danger'|'danger_organiser'|'danger_self'|'danger_self_organiser'  $template
+     * @param  'danger'|'danger_organiser'|'danger_self'|'danger_self_organiser'|'danger_outing'|'danger_self_outing'  $template
      * @return array{template: string, params: array<string, string>}
      */
     public function danger(NetworkState $s, string $template, string $targetId, string $raiserId, string $confirmerId, CarbonImmutable $raisedAt, string $locale): array
@@ -100,17 +100,24 @@ final class UpdateComposer
             'confirmer' => $s->member($confirmerId)['firstName'] ?? '',
             'time' => $raisedAt->setTimezone(self::TZ)->format('H:i'),
             'trip' => $s->title($locale),
+            'outing' => $s->title($locale),
             'organiser' => $s->organiserName($locale),
             'position' => $this->position($s, $s->member($targetId), $locale),
             'reachable' => $this->reachable($s, $targetId, $locale),
         ]];
     }
 
-    /** The alarm is over, with the line written when solving it. @return array{template: 'solved', params: array<string, string>} */
-    public function solved(NetworkState $s, string $targetId, string $solverId, CarbonImmutable $solvedAt, ?string $note, string $locale): array
+    /**
+     * The alarm is over, with the line written when solving it.
+     *
+     * @param  'solved'|'solved_outing'  $template
+     * @return array{template: string, params: array<string, string>}
+     */
+    public function solved(NetworkState $s, string $template, string $targetId, string $solverId, CarbonImmutable $solvedAt, ?string $note, string $locale): array
     {
-        return ['template' => 'solved', 'params' => [
+        return ['template' => $template, 'params' => [
             'name' => $s->member($targetId)['firstName'] ?? '',
+            'outing' => $s->title($locale),
             'solver' => $s->member($solverId)['firstName'] ?? '',
             'time' => $solvedAt->setTimezone(self::TZ)->format('H:i'),
             'note' => $note === null || trim($note) === '' ? '' : $this->t('solved_note', $locale, ['note' => trim($note)]),

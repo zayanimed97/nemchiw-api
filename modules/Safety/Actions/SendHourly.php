@@ -30,7 +30,8 @@ final class SendHourly
             return 0;
         }
         $sent = 0;
-        foreach (SafetyNetwork::query()->where('ends_at', '>', $now)->get() as $network) {
+        // Outings (S.4) get no hourly message: danger, solved, ended and "update" only.
+        foreach (SafetyNetwork::query()->where('ends_at', '>', $now)->where('kind', '!=', 'outing')->get() as $network) {
             $state = NetworkState::load($network, $now);
             $base = $network->kind === 'trip' ? $this->contacts->tripContactFor($network->subject_id, $now) : null;
             if ($base !== null) {

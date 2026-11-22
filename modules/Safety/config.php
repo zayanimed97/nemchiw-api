@@ -19,6 +19,10 @@ return [
         'danger_self' => 'nemchiw_danger_self',
         'danger_self_organiser' => 'nemchiw_danger_self_organiser',
         'solved' => 'nemchiw_solved',
+        'danger_outing' => 'nemchiw_danger_outing',
+        'danger_self_outing' => 'nemchiw_danger_self_outing',
+        'solved_outing' => 'nemchiw_solved_outing',
+        'ended_outing' => 'nemchiw_ended_outing',
     ],
     // Outings (S.4): the server signs identity passes (Ed25519) and opens sealed member secrets
     // (X25519). Base64 of 32 random bytes each: php artisan outings:keys.

@@ -9,6 +9,7 @@ use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyNetwork;
 use Modules\Safety\Models\SafetySetting;
 use Modules\Safety\Models\SafetyStatus;
+use Modules\Safety\Outings\Outing;
 use Modules\Safety\Support\Distance;
 use Modules\Trips\Contracts\TripRequests;
 
@@ -67,6 +68,16 @@ final class NetworkState
                 'title' => (string) ($trip['title'] ?? ''), 'endsAt' => CarbonImmutable::parse($trip['endsAt'] ?? $network->ends_at),
                 'lat' => $trip['latitude'] ?? null, 'lng' => $trip['longitude'] ?? null,
                 'organiserName' => $organiser['firstName'] ?? null, 'organiserPhone' => $organiser['phone'] ?? null,
+            ];
+        }
+        if ($network->kind === 'outing') {
+            $outing = Outing::query()->find($network->id);
+
+            // No organiser on an outing: nobody's number is listed first.
+            return [
+                'title' => (string) ($outing->name ?? ''), 'endsAt' => CarbonImmutable::parse($network->ends_at),
+                'lat' => $outing?->place_lat, 'lng' => $outing?->place_lng,
+                'organiserName' => null, 'organiserPhone' => null,
             ];
         }
         $stay = app(Stays::class)->safetyContext($network->subject_id);

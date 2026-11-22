@@ -34,7 +34,7 @@ final class CloseEndedNetworks
                 if ($member['userId'] === $network->organiser_id || ($link = $this->contacts->emergencyFor($member['userId'])) === null) {
                     continue;
                 }
-                $this->messenger->send($link->phone, 'ended', SafetyRecipient::localeOf($link->phone), ['name' => $member['firstName']], $network->id, $member['userId']);
+                $this->messenger->send($link->phone, $network->kind === 'outing' ? 'ended_outing' : 'ended', SafetyRecipient::localeOf($link->phone), ['name' => $member['firstName']], $network->id, $member['userId']);
             }
             $network->forceFill(['ended_notified_at' => now()])->save();
         }

@@ -6,7 +6,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Modules\Identity\Contracts\People;
+use Modules\Safety\Actions\LinkEmergencyContact;
 use Modules\Safety\Models\SafetyEvent;
+use Modules\Safety\Models\SafetyLink;
 use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyNetwork;
 use Modules\Safety\Support\EventCodec;
@@ -20,7 +22,7 @@ final class ApplyOutingEvents
 {
     public const MAX_PEOPLE = 20;
 
-    public function __construct(private readonly People $people) {}
+    public function __construct(private readonly People $people, private readonly LinkEmergencyContact $link) {}
 
     /**
      * @param  list<array{0: array, 1: string}>  $events  decoded event and its bytes, kinds 10 and 11 only
@@ -38,6 +40,10 @@ final class ApplyOutingEvents
         foreach ($members as [$e, $bytes]) {
             if (($userId = $this->member($network, $e, $bytes)) !== null) {
                 $added[] = $userId;
+                // As at a trip scan: a contact set before is asked now, once.
+                if (! SafetyLink::query()->where(['user_id' => $userId, 'kind' => 'emergency'])->exists()) {
+                    ($this->link)($userId);
+                }
             }
         }
 

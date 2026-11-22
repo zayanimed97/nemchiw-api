@@ -47,6 +47,7 @@ final class ApplyAlarm
                 $state ??= NetworkState::load($network, CarbonImmutable::now());
                 foreach ($this->recipients($network, $target) as [$phone, $template]) {
                     $template = $self ? ($template === 'danger' ? 'danger_self' : 'danger_self_organiser') : $template;
+                    $template = $network->kind === 'outing' ? $template.'_outing' : $template;
                     $locale = SafetyRecipient::localeOf($phone);
                     $m = $this->composer->danger($state, $template, $target, (string) ($userOf[$alarm['raisedBy']] ?? ''), (string) ($userOf[$alarm['confirmedBy']] ?? ''), CarbonImmutable::createFromTimestamp($alarm['raisedAt']), $locale);
                     $this->messenger->send($phone, $m['template'], $locale, $m['params'], $network->id, $target);
@@ -58,7 +59,7 @@ final class ApplyAlarm
                 $state ??= NetworkState::load($network, CarbonImmutable::now());
                 foreach ($this->recipients($network, $target) as [$phone]) {
                     $locale = SafetyRecipient::localeOf($phone);
-                    $m = $this->composer->solved($state, $target, (string) ($userOf[$alarm['solvedBy']] ?? ''), CarbonImmutable::createFromTimestamp($alarm['solvedAt']), $alarm['note'], $locale);
+                    $m = $this->composer->solved($state, $network->kind === 'outing' ? 'solved_outing' : 'solved', $target, (string) ($userOf[$alarm['solvedBy']] ?? ''), CarbonImmutable::createFromTimestamp($alarm['solvedAt']), $alarm['note'], $locale);
                     $this->messenger->send($phone, $m['template'], $locale, $m['params'], $network->id, $target);
                 }
             }

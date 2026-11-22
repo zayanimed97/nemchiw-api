@@ -65,4 +65,8 @@ return [
     'danger_self_organiser' => "*Nemchiw : :name a besoin d'aide* pendant la sortie que mène :organiser (:trip).\n:name a signalé un danger depuis son propre téléphone à :time.\n:position\n:reachable\nUrgences : 190 (SAMU), 198 (protection civile).",
     'solved' => "*Nemchiw : danger résolu pour :name.*\n:solver a clos l'alerte à :time.:note\n:reachable",
     'solved_note' => ' « :note »',
+    'danger_outing' => "*Nemchiw : :name a besoin d'aide.*\n:raiser a signalé un danger à :time (sortie entre amis : :outing), et :confirmer l'a confirmé.\n:position\nLes amis sont sur place. :reachable\nUrgences : 190 (SAMU), 198 (protection civile).",
+    'danger_self_outing' => "*Nemchiw : :name a besoin d'aide.*\n:name a signalé un danger depuis son propre téléphone à :time (sortie entre amis : :outing).\n:position\nLes amis sont sur place. :reachable\nUrgences : 190 (SAMU), 198 (protection civile).",
+    'solved_outing' => "*Nemchiw : danger résolu pour :name* (sortie entre amis : :outing).\n:solver a clos l'alerte à :time.:note\n:reachable",
+    'ended_outing' => '*La sortie entre amis de :name est terminée.* Les messages s’arrêtent ici.',
 ];

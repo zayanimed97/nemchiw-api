@@ -66,4 +66,8 @@ return [
     'danger_self_organiser' => "*Nemchiw: :name needs help* on the trip :organiser is leading (:trip).\n:name raised a danger alarm for themselves at :time.\n:position\n:reachable\nEmergency: 190 (SAMU), 198 (civil protection).",
     'solved' => "*Nemchiw: danger solved for :name.*\n:solver closed the alarm at :time.:note\n:reachable",
     'solved_note' => ' ":note"',
+    'danger_outing' => "*Nemchiw: :name needs help.*\n:raiser raised a danger alarm at :time (outing: :outing), and :confirmer confirmed it.\n:position\nThe friends are with them. :reachable\nEmergency: 190 (SAMU), 198 (civil protection).",
+    'danger_self_outing' => "*Nemchiw: :name needs help.*\n:name raised a danger alarm for themselves at :time (outing: :outing).\n:position\nThe friends are with them. :reachable\nEmergency: 190 (SAMU), 198 (civil protection).",
+    'solved_outing' => "*Nemchiw: danger solved for :name* (outing: :outing).\n:solver closed the alarm at :time.:note\n:reachable",
+    'ended_outing' => "*:name's outing has ended.* Messages stop here.",
 ];

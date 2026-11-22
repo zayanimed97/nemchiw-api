@@ -1,6 +1,7 @@
 <?php
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 use Modules\Identity\Models\User;
 use Modules\Safety\Actions\LinkEmergencyContact;
 use Modules\Safety\Actions\StoreStatuses;
@@ -146,4 +147,33 @@ function syncOuting($test, User $user, string $id, string $key, array $events, a
         'endsAt' => now()->addDay()->toIso8601String(), 'place' => ['lat' => 36.4, 'lng' => 10.14],
         'key' => base64_encode($key), 'events' => $events,
     ], $meta));
+}
+
+/**
+ * An outing running now: Anas leads (index 0), then `$friends` friends at 1..n, each with an
+ * emergency contact +2169900000<i> (the leader +21699000009) that said yes.
+ *
+ * @return array{0: SafetyNetwork, 1: User, 2: list<User>}
+ */
+function runningOuting($test, int $friends = 2): array
+{
+    $test->travelTo(CarbonImmutable::parse('2026-10-10 09:00', 'Africa/Tunis'));
+    useOutingKeys();
+    $id = strtolower((string) Str::ulid());
+    $key = random_bytes(32);
+    $leader = outingPhone(tripReady(['first_name' => 'Anas', 'emergency_contact' => ['name' => 'Mama', 'phone' => '+21699000009']]));
+    $t = now()->getTimestamp();
+    $events = [joinEvent($id, $key, $leader, $t), memberEvent($id, $key, $leader, $leader, 0, $t + 1)];
+    $people = [];
+    for ($i = 1; $i <= $friends; $i++) {
+        $phone = outingPhone(tripReady(['first_name' => ['Khalil', 'Sarra', 'Amine'][$i - 1] ?? "Friend$i", 'emergency_contact' => ['name' => 'Mama', 'phone' => sprintf('+2169900000%d', $i - 1)]]));
+        $events[] = joinEvent($id, $key, $phone, $t + 2);
+        $events[] = memberEvent($id, $key, $leader, $phone, $i, $t + 3 + $i);
+        $people[] = $phone['user'];
+    }
+    syncOuting($test, $leader['user'], $id, $key, $events, ['name' => 'Zaghouan', 'endsAt' => now()->addDays(2)->toIso8601String()])->assertOk();
+    SafetyRecipient::query()->update(['state' => 'confirmed']);
+    SafetyMessage::query()->delete();
+
+    return [SafetyNetwork::query()->findOrFail($id), $leader['user'], $people];
 }

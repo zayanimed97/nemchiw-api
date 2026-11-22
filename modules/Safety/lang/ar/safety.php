@@ -66,4 +66,8 @@ return [
     'danger_self_organiser' => "*نمشيو: تنبيه خطر على :name* في الخرجة اللي يقودها :organiser (:trip).\nعلى :time: التنبيه جا من تليفون :name.\n:position\n:reachable\nالطوارئ: 190 (SAMU)، 198 (الحماية المدنية).",
     'solved' => "*نمشيو: الخطر تحلّ لـ :name.*\nالتنبيه تسكّر من :solver على :time.:note\n:reachable",
     'solved_note' => ' «:note»',
+    'danger_outing' => "*نمشيو: تنبيه خطر على :name.*\nعلى :time: :raiser عمل تنبيه خطر (طلعة مع الصحاب: :outing)، و:confirmer أكّدو.\n:position\nالصحاب موجودين معاه. :reachable\nالطوارئ: 190 (SAMU)، 198 (الحماية المدنية).",
+    'danger_self_outing' => "*نمشيو: تنبيه خطر على :name.*\nعلى :time: التنبيه جا من تليفون :name (طلعة مع الصحاب: :outing).\n:position\nالصحاب موجودين معاه. :reachable\nالطوارئ: 190 (SAMU)، 198 (الحماية المدنية).",
+    'solved_outing' => "*نمشيو: الخطر تحلّ لـ :name* (طلعة مع الصحاب: :outing).\nالتنبيه تسكّر من :solver على :time.:note\n:reachable",
+    'ended_outing' => '*الطلعة متاع :name مع الصحاب وفات.* الميساجات توقف هوني.',
 ];
