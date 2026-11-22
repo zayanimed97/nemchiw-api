@@ -20,6 +20,12 @@ return [
         'danger_self_organiser' => 'nemchiw_danger_self_organiser',
         'solved' => 'nemchiw_solved',
     ],
+    // Outings (S.4): the server signs identity passes (Ed25519) and opens sealed member secrets
+    // (X25519). Base64 of 32 random bytes each: php artisan outings:keys.
+    'outings' => [
+        'signing_key' => env('OUTINGS_SIGNING_KEY'),
+        'sealing_key' => env('OUTINGS_SEALING_KEY'),
+    ],
     'whatsapp' => [
         // Meta signs webhook calls with the app secret (X-Hub-Signature-256).
         'app_secret' => (string) env('SAFETY_WHATSAPP_APP_SECRET', ''),

@@ -1,0 +1,33 @@
+{
+  "serverSigningSecret": "Hyw5RlNgbXqHlKGuu8jV4u_8CRYjMD1KV2RxfouYpbI",
+  "serverSigningPublic": "6984ykRh-XvgtYU6IBGJ0ldTwL7XRDi9GzZnJv0p44c",
+  "serverSealingSecret": "PktYZXJ_jJmms8DN2uf0AQ4bKDVCT1xpdoOQnaq3xNE",
+  "serverSealingPublic": "mnixWxHM8Fgzd73RLejSDPxwnYG8O31eoZQCZPcUKHo",
+  "phoneSecret": "XWp3hJGeq7jF0t_s-QYTIC06R1RhbnuIlaKvvMnW4_A",
+  "passBody": {
+    "userId": "01hzx8k2m3n4p5q6r7s8t9v0aa",
+    "adult": true,
+    "gender": "female",
+    "expiresAt": 1795000000,
+    "publicKey": "CaR2tlhuQstc9bqkYvhJrLRY5pkB23RHYpwNWx0v-tk",
+    "firstName": "أميرة"
+  },
+  "pass": "AQGP-omKg6ksW5sHyjSdgUoFav2GwAmkdrZYbkLLXPW6pGL4Say0WOaZAdt0R2KcDVsdL_rZCtij2YXZitix2Km3qm78ZRpFT6-ADilE4snluejCkXLMoxUMi_IUhwOXov2_opVNRrgYzCQyeI3zuS6hd_WZ5MpZim-Gmt6jUeUF",
+  "networkId": "01hzx8k2m3n4p5q6r7s8t9v0wx",
+  "eventId": "5152535455565758",
+  "at": 1793302000,
+  "proof": "IdUAAT2-Uts2xZt-RaNaIzoThwIjocLCxQZkc9vtm6dj_H0rMw4Nr635zhnpssqiZLHFQiv73w4Otkag8754CQ",
+  "memberSecret": "fImWo7C9ytfk8f4LGCUyP0xZZnOAjZqntMHO2-j1Ag8",
+  "ephemeralSecret": "m6i1ws_c6fYDEB0qN0RRXmt4hZKfrLnG0-Dt-gcUIS4",
+  "sealed": "k6SwpY0Z44FjxOQpgwBsPA_YAn0i07DHQCx1jnf4WieQFbuFdiMgdSZCCsBBuIFVUz5IW1gRaSPlHt0df7BTk6CCpIH4XTICscIeqAJRPAA",
+  "joinText": "gQEBj_qJioOpLFubB8o0nYFKBWr9hsAJpHa2WG5Cy1z1uqRi-EmstFjmmQHbdEdinA1bHS_62QrYo9mF2YrYsdipt6pu_GUaRU-vgA4pROLJ5bnowpFyzKMVDIvyFIcDl6L9v6KVTUa4GMwkMniN87kuoXf1meTKWYpvhpreo1HlBSHVAAE9vlLbNsWbfkWjWiM6E4cCI6HCwsUGZHPb7ZunY_x9KzMODa-t-c4Z6bLKomSxxUIr-98ODrZGoPO-eAmTpLCljRnjgWPE5CmDAGw8D9gCfSLTsMdALHWOd_haJ5AVu4V2IyB1JkIKwEG4gVVTPkhbWBFpI-Ue3R1_sFOToIKkgfhdMgKxwh6oAlE8AA",
+  "networkKey": "usfU4e77CBUiLzxJVmNwfYqXpLG-y9jl8v8MGSYzQE0",
+  "careNonce": "2ebzAA0aJzRBTltodYKPnKm2w9Dd6vcE",
+  "care": {
+    "firstAid": true,
+    "medical": "ربو، عندي البخّاخ في الساك"
+  },
+  "careTexts": [
+    "1/1:2ebzAA0aJzRBTltodYKPnKm2w9Dd6vcEObsVZnEjKmAWDHHlR0BM9wqR2czV-6wCVaxhEXTWbwVCq88--8maD-LAYiIS_y8RAdbJHi5Q52MEBItONtpJhT1J7Rsifvdb_Jb4K3mJYEi8xKphSAfteMs6gkLBzw"
+  ]
+}

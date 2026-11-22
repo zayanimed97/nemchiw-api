@@ -13,6 +13,7 @@ use Modules\Safety\Channels\LogSafetyMessenger;
 use Modules\Safety\Channels\WhatsAppSafetyMessenger;
 use Modules\Safety\Console\HourlyCommand;
 use Modules\Safety\Console\InboundCommand;
+use Modules\Safety\Console\OutingKeysCommand;
 use Modules\Safety\Contracts\SafetyMessenger;
 use Modules\Safety\Listeners\JoinOnScan;
 use Modules\Safety\Listeners\LinkOnContactChange;
@@ -49,7 +50,7 @@ class SafetyServiceProvider extends ModuleServiceProvider
         parent::boot();
         $this->loadTranslationsFrom($this->modulePath('lang'), 'safety');
         if ($this->app->runningInConsole()) {
-            $this->commands([InboundCommand::class, HourlyCommand::class]);
+            $this->commands([InboundCommand::class, HourlyCommand::class, OutingKeysCommand::class]);
         }
         Event::listen([RequestChanged::class, BookingChanged::class], JoinOnScan::class);
         Event::listen(EmergencyContactChanged::class, LinkOnContactChange::class);

@@ -758,6 +758,70 @@
           "note": null
         }
       ]
+    },
+    {
+      "name": "outing events (join, member, changed, care) change no danger alarm",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 2,
+          "target": 5,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "e1e1e1e1e1e1e1e1",
+          "kind": 10,
+          "author": 255,
+          "target": 255,
+          "ref": "0000000000000000",
+          "at": 1010,
+          "text": "join"
+        },
+        {
+          "id": "e2e2e2e2e2e2e2e2",
+          "kind": 11,
+          "author": 0,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1011,
+          "text": "pass"
+        },
+        {
+          "id": "e3e3e3e3e3e3e3e3",
+          "kind": 12,
+          "author": 0,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1012,
+          "text": "ended"
+        },
+        {
+          "id": "e4e4e4e4e4e4e4e4",
+          "kind": 13,
+          "author": 5,
+          "target": 5,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1013,
+          "text": "1/1:eA"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "target": 5,
+          "raisedBy": 2,
+          "raisedAt": 1000,
+          "confirmedBy": null,
+          "confirmedAt": null,
+          "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
     }
   ]
 }

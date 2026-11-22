@@ -95,6 +95,22 @@ it('matches the shared vectors byte for byte', function () {
     $secret = base64_decode($v['secret']);
 
     foreach ($v['events'] as $name => $e) {
-        expect(base64_encode(EventCodec::encode($e['event'], $key, $secret, $v['networkId'])))->toBe($e['base64'], $name);
+        // A join request (J) is signed with the all-zero secret: the newcomer has no index yet.
+        $own = isset($e['secret']) ? base64_decode($e['secret']) : $secret;
+        expect(base64_encode(EventCodec::encode($e['event'], $key, $own, $v['networkId'])))->toBe($e['base64'], $name);
     }
+});
+
+it('decodes the outing kinds 10 to 13 from the shared vectors', function () {
+    $v = eventVectors();
+    $key = base64_decode($v['key']);
+
+    foreach (['J' => 10, 'M' => 11, 'C' => 12, 'K' => 13] as $name => $kind) {
+        $e = EventCodec::decode(base64_decode($v['events'][$name]['base64']), $key, $v['networkId']);
+        expect($e['kind'])->toBe($kind, $name)
+            ->and($e['text'])->toBe($v['events'][$name]['event']['text']);
+    }
+    $join = EventCodec::decode(base64_decode($v['events']['J']['base64']), $key, $v['networkId']);
+    expect($join['author'])->toBe(255)
+        ->and(EventCodec::memberMacValid($join, str_repeat("\0", 32)))->toBeTrue();
 });

@@ -74,6 +74,55 @@
                 "text": null
             },
             "base64": "UVJTVFVWV1gIAAQxMjM0NTY3OGrjnYwAACNuz94dTyB8a40oSw=="
+        },
+        "J": {
+            "event": {
+                "id": "5152535455565758",
+                "kind": 10,
+                "author": 255,
+                "target": 255,
+                "ref": "0000000000000000",
+                "at": 1793302000,
+                "text": "join-request-test"
+            },
+            "base64": "UVJTVFVWV1gK//8AAAAAAAAAAGrjnfAAEWpvaW4tcmVxdWVzdC10ZXN0rrBfGSpu5Jsftuuy",
+            "secret": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        },
+        "M": {
+            "event": {
+                "id": "6162636465666768",
+                "kind": 11,
+                "author": 0,
+                "target": 3,
+                "ref": "0000000000000000",
+                "at": 1793302010,
+                "text": "member-pass-test"
+            },
+            "base64": "YWJjZGVmZ2gLAAMAAAAAAAAAAGrjnfoAEG1lbWJlci1wYXNzLXRlc3QyVW8FDufvyrF0OBc="
+        },
+        "C": {
+            "event": {
+                "id": "7172737475767778",
+                "kind": 12,
+                "author": 0,
+                "target": 0,
+                "ref": "0000000000000000",
+                "at": 1793302020,
+                "text": "end:2026-11-23T19:00:00Z"
+            },
+            "base64": "cXJzdHV2d3gMAAAAAAAAAAAAAGrjngQAGGVuZDoyMDI2LTExLTIzVDE5OjAwOjAwWrdCvciTacsFooIwzg=="
+        },
+        "K": {
+            "event": {
+                "id": "8182838485868788",
+                "kind": 13,
+                "author": 3,
+                "target": 3,
+                "ref": "9192939495969798",
+                "at": 1793302030,
+                "text": "1/1:Y2FyZS10ZXN0"
+            },
+            "base64": "gYKDhIWGh4gNAwORkpOUlZaXmGrjng4AEDEvMTpZMkZ5WlMxMFpYTjDlpZfHSlvyVYMrY+M="
         }
     }
 }
