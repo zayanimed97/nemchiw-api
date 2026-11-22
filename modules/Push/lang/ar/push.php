@@ -68,4 +68,6 @@ return [
     'lost_raised_body' => 'حلّ «معاك» باش تشوف وين تلوّجو الأول.',
     'lost_found' => 'لقاو :name',
     'safety_nudge' => 'حلّ نمشيو باش الجماعة يوصلهم خبرك',
+    'outing_started' => 'طلعة مع :name نهار :day',
+    'outing_started_body' => 'كي تتلاقاو، سكانيو الكود.',
 ];

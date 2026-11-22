@@ -15,6 +15,7 @@ use Modules\Shared\Events\FriendRequestChanged;
 use Modules\Shared\Events\InvoiceIssued;
 use Modules\Shared\Events\InvoiceReminderDue;
 use Modules\Shared\Events\NoticeIssued;
+use Modules\Shared\Events\OutingStarted;
 use Modules\Shared\Events\PartyChanged;
 use Modules\Shared\Events\PaymentDecided;
 use Modules\Shared\Events\ReportResolved;
@@ -352,6 +353,16 @@ final class SendPushes
             8 => new Notice($userId, 'lost_found', $params, data: $data, thread: "lost-{$event->networkId}"),
             default => new Notice($userId, 'safety_event', data: $data, silent: true),
         }, $event->recipientIds));
+    }
+
+    /** A party leader started an outing: their party hears to scan the code when they meet (S.4). */
+    public function outingStarted(OutingStarted $event): void
+    {
+        $params = ['name' => $event->leaderName, 'day' => $this->day($event->startsAt)];
+        $this->sender->send(array_map(
+            fn (string $userId) => new Notice($userId, 'outing_started', $params, body: 'outing_started_body', data: ['type' => 'outing_started', 'outingId' => $event->outingId]),
+            $event->recipientIds,
+        ));
     }
 
     public function safetyNudge(SafetyNudgeDue $event): void

@@ -11,6 +11,7 @@ use Modules\Shared\Events\FriendRequestChanged;
 use Modules\Shared\Events\InvoiceIssued;
 use Modules\Shared\Events\InvoiceReminderDue;
 use Modules\Shared\Events\NoticeIssued;
+use Modules\Shared\Events\OutingStarted;
 use Modules\Shared\Events\PartyChanged;
 use Modules\Shared\Events\PaymentDecided;
 use Modules\Shared\Events\ReportResolved;
@@ -51,6 +52,7 @@ class PushServiceProvider extends ModuleServiceProvider
         Event::listen(SafetyRoundRequested::class, [SendPushes::class, 'safetyRound']);
         Event::listen(SafetyRosterChanged::class, [SendPushes::class, 'safetyRoster']);
         Event::listen(SafetyNudgeDue::class, [SendPushes::class, 'safetyNudge']);
+        Event::listen(OutingStarted::class, [SendPushes::class, 'outingStarted']);
         Event::listen(FriendRequestChanged::class, [SendPushes::class, 'friend']);
         Event::listen(ReportResolved::class, [SendPushes::class, 'report']);
         Event::listen(ReviewInviteDue::class, [SendPushes::class, 'reviewInvite']);

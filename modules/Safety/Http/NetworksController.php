@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Modules\Identity\Contracts\People;
 use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyNetwork;
+use Modules\Safety\Outings\Outing;
 use Modules\Safety\Services\NetworkPlace;
 
 final class NetworksController
@@ -25,6 +26,7 @@ final class NetworksController
         $profiles = $people->publicProfiles($ids);
         // Shown only on the danger page of the person in danger, but held ahead so it works offline.
         $medical = $people->medicalNotesFor($ids);
+        $outings = Outing::query()->whereIn('id', $networks->where('kind', 'outing')->pluck('id'))->get()->keyBy('id');
 
         return response()->json([
             'data' => $networks->map(fn (SafetyNetwork $n) => [
@@ -34,6 +36,7 @@ final class NetworksController
                 'key' => $n->key,
                 'endsAt' => $n->ends_at->toIso8601String(),
                 'place' => $places->of($n),
+                'outing' => ($o = $outings->get($n->id)) === null ? null : ['name' => $o->name, 'kind' => $o->kind, 'startsAt' => $o->starts_at->toIso8601String()],
                 'myIndex' => $n->members->firstWhere('user_id', $me)?->member_index,
                 'memberSecret' => $n->members->firstWhere('user_id', $me)?->secretOrNew(),
                 'members' => $n->members->map(fn (SafetyMember $m) => [

@@ -9,8 +9,11 @@ use Modules\Identity\Contracts\People;
 use Modules\Safety\Models\SafetyEvent;
 use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyNetwork;
+use Modules\Safety\Outings\ApplyOutingChange;
+use Modules\Safety\Outings\ApplyOutingEvents;
 use Modules\Safety\Support\EventCodec;
 use Modules\Shared\Events\SafetyEventStored;
+use Modules\Shared\Events\SafetyRosterChanged;
 
 /**
  * Keeps the alarm and lost events a phone carried. An event is kept when it checks out with the network
@@ -25,7 +28,12 @@ final class StoreEvents
     /** Lost (7) and its path (9): only the hiker says they're lost, and only they send their path. */
     private const FOR_YOURSELF = [7, 9];
 
-    public function __construct(private readonly People $people, private readonly ApplyAlarm $alarms) {}
+    public function __construct(
+        private readonly People $people,
+        private readonly ApplyAlarm $alarms,
+        private readonly ApplyOutingEvents $outings,
+        private readonly ApplyOutingChange $outingChange,
+    ) {}
 
     /**
      * @param  list<string>  $events  base64
@@ -34,7 +42,8 @@ final class StoreEvents
     public function __invoke(SafetyNetwork $network, string $uploaderId, array $events): array
     {
         $key = base64_decode($network->key, true) ?: '';
-        $members = SafetyMember::query()->where('network_id', $network->id)->get()->keyBy('member_index');
+        $isOuting = $network->kind === 'outing';
+        $maxKind = $isOuting ? 13 : 9;
         $limit = now()->getTimestamp() + self::FUTURE_SLACK_SECONDS;
         $new = [];
         $lostAnnouncements = [];
@@ -51,9 +60,19 @@ final class StoreEvents
         // Within a second a lost comes first: the phone sends it and its path in the same second.
         usort($decoded, fn ($a, $b) => [$a[0]['at'], $a[0]['kind'] === 7 ? 0 : 1, $a[0]['id']] <=> [$b[0]['at'], $b[0]['kind'] === 7 ? 0 : 1, $b[0]['id']]);
 
+        // Outings (S.4): joins and member events build the roster first; a join is never kept.
+        $joined = [];
+        if ($isOuting) {
+            $roster = array_values(array_filter($decoded, fn ($d) => in_array($d[0]['kind'], [10, 11], true)));
+            $joined = ($this->outings)($network, array_map(fn ($d) => [$d[0], $d[1]], $roster));
+            $decoded = array_values(array_filter($decoded, fn ($d) => $d[0]['kind'] < 10 || $d[0]['kind'] > 11));
+        }
+        $members = SafetyMember::query()->where('network_id', $network->id)->get()->keyBy('member_index');
+
         foreach ($decoded as [$e, $bytes, $base64]) {
             $author = $members->get($e['author']);
-            if ($author === null || $e['at'] > $limit || $e['kind'] < 1 || $e['kind'] > 9
+            if ($author === null || $e['at'] > $limit || $e['kind'] < 1 || $e['kind'] > $maxKind
+                || ($e['kind'] === 12 && $e['author'] !== 0 && $e['text'] !== 'left')
                 || (in_array($e['kind'], self::FOR_YOURSELF, true) && $e['author'] !== $e['target'])
                 || ($e['kind'] === 7 && $this->openLostOf($network->id, $e['target']) !== null)
                 || ($e['kind'] === 9 && $this->openLostOf($network->id, $e['target']) !== $e['ref'])
@@ -71,6 +90,9 @@ final class StoreEvents
                 continue; // already held: another phone carried it first
             }
             $new[] = array_diff_key($e, ['signed' => true, 'memberMac' => true]);
+            if ($e['kind'] === 12) {
+                ($this->outingChange)($network, $e);
+            }
             if ($e['kind'] === 7) {
                 $lostAnnouncements[] = [$e, $base64]; // rung below, only if still open
             } else {
@@ -87,6 +109,12 @@ final class StoreEvents
 
         if ($new !== []) {
             ($this->alarms)($network);
+        }
+        if ($joined !== []) {
+            $before = $members->pluck('user_id')->map(fn ($id) => (string) $id)->diff($joined)->values()->all();
+            if ($before !== []) {
+                event(new SafetyRosterChanged($network->id, $before));
+            }
         }
 
         return $new;

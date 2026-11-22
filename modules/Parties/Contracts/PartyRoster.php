@@ -26,4 +26,7 @@ interface PartyRoster
      * @return array{memberIds: list<string>}
      */
     public function forStay(string $partyId, string $leaderId): array;
+
+    /** The `in` members of the party this person leads (not over), for an outing push. Empty when none. */
+    public function inMembersLedBy(string $leaderId): array;
 }

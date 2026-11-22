@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Parties\Actions\Parties;
 use Modules\Parties\Contracts\PartyRoster;
 use Modules\Parties\Models\Party;
+use Modules\Parties\Models\PartyMember;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
 
@@ -58,5 +59,16 @@ final class EloquentPartyRoster implements PartyRoster
 
             return ['memberIds' => $party->memberIds()];
         });
+    }
+
+    public function inMembersLedBy(string $leaderId): array
+    {
+        $party = Party::query()->where('leader_id', $leaderId)->where('state', '!=', Party::OVER)->latest()->first();
+        if ($party === null) {
+            return [];
+        }
+
+        return PartyMember::query()->where('party_id', $party->id)->where('state', 'in')->whereNotNull('user_id')
+            ->orderBy('answered_at')->pluck('user_id')->map(fn ($id) => (string) $id)->values()->all();
     }
 }

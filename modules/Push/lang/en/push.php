@@ -68,4 +68,6 @@ return [
     'lost_raised_body' => 'Open With you to see where to look first.',
     'lost_found' => ':raiser found :name',
     'safety_nudge' => 'Open Nemchiw to keep your group informed',
+    'outing_started' => ':name started an outing for :day',
+    'outing_started_body' => 'Scan their code when you meet.',
 ];
