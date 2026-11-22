@@ -83,3 +83,14 @@ function safetyEvent(SafetyNetwork $network, int $author, array $event = []): st
         'ref' => str_repeat('0', 16), 'at' => now()->getTimestamp(), 'text' => null,
     ], $event), base64_decode($network->key), base64_decode($member->secretOrNew()), $network->id));
 }
+
+/** The outing keys from the shared vectors, so passes signed here read in the app's tests too. */
+function useOutingKeys(): array
+{
+    $v = json_decode((string) file_get_contents(base_path('tests/fixtures/outing-crypto-vectors.json')), true);
+    $raw = fn (string $s) => (string) base64_decode(strtr($s, '-_', '+/'));
+    config()->set('safety.outings.signing_key', base64_encode($raw($v['serverSigningSecret'])));
+    config()->set('safety.outings.sealing_key', base64_encode($raw($v['serverSealingSecret'])));
+
+    return $v;
+}
