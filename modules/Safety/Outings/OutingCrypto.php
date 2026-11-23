@@ -63,9 +63,50 @@ final class OutingCrypto
         ];
     }
 
-    public static function proofValid(string $networkId, string $eventId, int $at, string $proof, string $publicKey): bool
+    /** The proof signs networkId ‖ eventId ‖ at ‖ sha256(sealed): it covers the secret it carries. */
+    public static function proofValid(string $networkId, string $eventId, int $at, string $sealed, string $proof, string $publicKey): bool
     {
-        return self::verify($proof, $networkId.hex2bin($eventId).pack('N', $at), $publicKey);
+        return self::verify($proof, $networkId.hex2bin($eventId).pack('N', $at).hash('sha256', $sealed, true), $publicKey);
+    }
+
+    /**
+     * The payload of a member (11), outing changed (12) or care (13) text when it is signed by
+     * `$publicKey` for exactly this event; else null. Text = payload ~ base64url(signature).
+     *
+     * @param  array{networkId: string, id: string, kind: int, author: int, target: int, ref: string, at: int}  $h
+     */
+    public static function signedPayload(array $h, string $text, string $publicKey): ?string
+    {
+        $cut = strrpos($text, '~');
+        if ($cut === false || strlen($text) - $cut !== 87) {
+            return null;
+        }
+        $payload = substr($text, 0, $cut);
+        $sig = base64_decode(strtr(substr($text, $cut + 1), '-_', '+/'), true);
+        $message = $h['networkId'].hex2bin($h['id']).pack('CCC', $h['kind'], $h['author'], $h['target']).hex2bin($h['ref']).pack('N', $h['at']).$payload;
+
+        return $sig !== false && self::verify($sig, $message, $publicKey) ? $payload : null;
+    }
+
+    /**
+     * The fields a signed text covers, from a decoded event.
+     *
+     * @return array{networkId: string, id: string, kind: int, author: int, target: int, ref: string, at: int}
+     */
+    public static function head(string $networkId, array $e): array
+    {
+        return ['networkId' => $networkId, 'id' => $e['id'], 'kind' => $e['kind'], 'author' => $e['author'], 'target' => $e['target'], 'ref' => $e['ref'], 'at' => $e['at']];
+    }
+
+    /** The outing id's last 80 bits are sha256('nemchiw-outing' ‖ leader key ‖ its time): only that leader can create it. */
+    public static function outingIdMatches(string $id, string $leaderKey): bool
+    {
+        if (! preg_match('/^[0-7][0-9a-hjkmnp-tv-z]{25}$/', $id) || strlen($leaderKey) !== 32) {
+            return false;
+        }
+        $b = self::ulidToBytes($id);
+
+        return hash_equals(substr(hash('sha256', 'nemchiw-outing'.$leaderKey.substr($b, 0, 6), true), 0, 10), substr($b, 6));
     }
 
     /** The member secret a join request sealed for the server; null when it doesn't open. */

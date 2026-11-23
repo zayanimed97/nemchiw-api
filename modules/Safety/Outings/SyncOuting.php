@@ -15,8 +15,9 @@ use Modules\Shared\Events\OutingStarted;
 
 /**
  * An outing reaches the server from the first phone with data: the leader's, or a friend's that
- * holds the key. It is created from what that phone says, then its events are applied. The caller
- * must be in the outing afterwards, or nothing is kept.
+ * holds the key. It is created from what that phone says (the id must be bound to the leader's
+ * key), then its events are applied. The caller must be in the outing once the roster is applied,
+ * or nothing else is kept.
  */
 final class SyncOuting
 {
@@ -30,41 +31,50 @@ final class SyncOuting
      * @param  array{kind: string, name: string, startsAt: string, endsAt: string, place: ?array{lat: float, lng: float}}  $meta
      * @param  list<string>  $events  base64
      */
-    public function __invoke(string $id, string $uploaderId, array $meta, string $key, array $events): int
+    public function __invoke(string $id, string $uploaderId, array $meta, string $key, string $leaderKey, array $events): int
     {
-        $created = false;
-        $stored = DB::transaction(function () use ($id, $uploaderId, $meta, $key, $events, &$created) {
+        $created = DB::transaction(function () use ($id, $uploaderId, $meta, $key, $leaderKey) {
             $network = SafetyNetwork::query()->lockForUpdate()->find($id);
             if ($network === null) {
-                $network = $this->create($id, $uploaderId, $meta, $key);
-                $created = true;
-            } elseif ($network->kind !== 'outing' || ! hash_equals((string) base64_decode($network->key), $key)) {
+                // The id is bound to the leader's key: whoever uploads first, the leader stays the leader (review C3).
+                if (! OutingCrypto::outingIdMatches($id, $leaderKey)) {
+                    throw new ApiException(ApiErrorCode::Forbidden, 'Not this outing');
+                }
+                $this->create($id, $uploaderId, $meta, $key, $leaderKey);
+
+                return true;
+            }
+            $outing = Outing::query()->find($id);
+            if ($network->kind !== 'outing' || ! hash_equals((string) base64_decode($network->key), $key)
+                || $outing === null || ! hash_equals((string) $outing->leader_key, base64_encode($leaderKey))) {
                 throw new ApiException(ApiErrorCode::Forbidden, 'Not this outing');
             }
-            $isMember = fn () => SafetyMember::query()->where(['network_id' => $id, 'user_id' => $uploaderId])->exists();
-            $was = $isMember(); // someone who just left still delivers their own "left"
-            $new = ($this->store)($network, $uploaderId, $events);
-            if (! $was && ! $isMember()) {
-                throw new ApiException(ApiErrorCode::Forbidden, 'Not in this outing');
-            }
 
-            return count($new);
+            return false;
         });
+        $network = SafetyNetwork::query()->findOrFail($id);
+
+        // No transaction around the events: what they send (danger, opt-ins) must never be undone by
+        // a rollback and sent again (review I4). Roster events are the leader's, signed: they stand
+        // whoever carried them; the rest is kept only from someone in the outing.
+        $isMember = fn () => SafetyMember::query()->where(['network_id' => $id, 'user_id' => $uploaderId])->exists();
+        $was = $isMember(); // someone who just left still delivers their own "left"
+        $new = ($this->store)($network, $uploaderId, $events, fn () => $was || $isMember());
         if ($created) {
             $this->tellParty($id, $uploaderId, $meta['startsAt']);
         }
 
-        return $stored;
+        return count($new);
     }
 
-    private function create(string $id, string $uploaderId, array $meta, string $key): SafetyNetwork
+    private function create(string $id, string $uploaderId, array $meta, string $key, string $leaderKey): SafetyNetwork
     {
         $ends = CarbonImmutable::parse($meta['endsAt'])->utc();
         Outing::query()->create([
             'id' => $id, 'kind' => $meta['kind'], 'name' => $meta['name'],
             'starts_at' => CarbonImmutable::parse($meta['startsAt'])->utc(),
             'place_lat' => $meta['place']['lat'] ?? null, 'place_lng' => $meta['place']['lng'] ?? null,
-            'created_by' => $uploaderId,
+            'created_by' => $uploaderId, 'leader_key' => base64_encode($leaderKey),
         ]);
 
         return SafetyNetwork::query()->create([

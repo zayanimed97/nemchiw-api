@@ -15,8 +15,9 @@ use Modules\Safety\Support\EventCodec;
 
 /**
  * The roster of an outing, built from what phones carried: join requests (10) open the newcomer's
- * sealed secret once their pass, proof and age check out; the leader's member events (11) give an
- * index. Same rules as the app's roster.ts. Anything that doesn't check out is skipped.
+ * sealed secret once their pass, proof and age check out; member events (11) signed by the leader's
+ * pass key give an index. Someone who left or was removed comes back only with a join made after
+ * that. Same rules as the app's roster.ts. Anything that doesn't check out is skipped.
  */
 final class ApplyOutingEvents
 {
@@ -30,6 +31,10 @@ final class ApplyOutingEvents
      */
     public function __invoke(SafetyNetwork $network, array $events): array
     {
+        $leaderKey = self::leaderKey($network->id);
+        if ($leaderKey === null) {
+            return [];
+        }
         $joins = array_values(array_filter($events, fn ($e) => $e[0]['kind'] === 10));
         $members = array_values(array_filter($events, fn ($e) => $e[0]['kind'] === 11));
         foreach ($joins as [$e]) {
@@ -38,7 +43,7 @@ final class ApplyOutingEvents
         usort($members, fn ($a, $b) => [$a[0]['at'], $a[0]['id']] <=> [$b[0]['at'], $b[0]['id']]);
         $added = [];
         foreach ($members as [$e, $bytes]) {
-            if (($userId = $this->member($network, $e, $bytes)) !== null) {
+            if (($userId = $this->member($network, $e, $bytes, $leaderKey)) !== null) {
                 $added[] = $userId;
                 // As at a trip scan: a contact set before is asked now, once.
                 if (! SafetyLink::query()->where(['user_id' => $userId, 'kind' => 'emergency'])->exists()) {
@@ -55,28 +60,43 @@ final class ApplyOutingEvents
         $join = $e['text'] === null ? null : OutingCrypto::readJoinText($e['text']);
         $pass = $join === null ? null : OutingCrypto::readPass($join['pass']);
         if ($pass === null || $e['author'] !== 255 || ! $pass['adult'] || $pass['expiresAt'] < $e['at']
-            || ! OutingCrypto::proofValid($network->id, $e['id'], $e['at'], $join['proof'], $pass['publicKey'])
-            || ! $this->allowed($pass['userId'])) {
+            || ! OutingCrypto::proofValid($network->id, $e['id'], $e['at'], $join['sealed'], $join['proof'], $pass['publicKey'])
+            || self::departedAt($network->id, $pass['userId']) >= $e['at'] || ! $this->allowed($pass['userId'])) {
             return;
         }
         $secret = OutingCrypto::unseal($join['sealed']);
         if ($secret === null) {
             return;
         }
+        $row = [
+            'secret' => encrypt(base64_encode($secret), false), 'public_key' => base64_encode($pass['publicKey']),
+            'joined_at' => $e['at'], 'created_at' => now(),
+        ];
+        $where = ['network_id' => $network->id, 'user_id' => $pass['userId']];
+        $held = DB::table('outing_joins')->where($where)->first();
+        if ($held !== null) {
+            // The first join per person wins, unless they left since: a new scan then replaces it.
+            if ((int) $held->joined_at < self::departedAt($network->id, $pass['userId'])) {
+                DB::table('outing_joins')->where($where)->update($row);
+            }
+
+            return;
+        }
         try {
-            DB::table('outing_joins')->insert([
-                'network_id' => $network->id, 'user_id' => $pass['userId'],
-                'secret' => encrypt(base64_encode($secret), false), 'created_at' => now(),
-            ]);
+            DB::table('outing_joins')->insert($where + $row);
         } catch (QueryException) {
-            // The first join request per person wins.
+            // Another upload carried it at the same moment.
         }
     }
 
-    private function member(SafetyNetwork $network, array $e, string $bytes): ?string
+    private function member(SafetyNetwork $network, array $e, string $bytes, string $leaderKey): ?string
     {
-        $pass = $e['text'] === null ? null : OutingCrypto::readPass((string) base64_decode(strtr($e['text'], '-_', '+/'), true));
-        if ($pass === null || $e['author'] !== 0 || $e['target'] > 254) {
+        // Only the leader's phone gives an index: the text is signed by the key the outing's id is bound to.
+        $payload = $e['text'] === null ? null : OutingCrypto::signedPayload(OutingCrypto::head($network->id, $e), $e['text'], $leaderKey);
+        $pass = $payload === null ? null : OutingCrypto::readPass((string) base64_decode(strtr($payload, '-_', '+/'), true));
+        if ($pass === null || $e['author'] !== 0 || $e['target'] > 254 || ! $pass['adult'] || $pass['expiresAt'] < $e['at']
+            || ($e['target'] === 0) !== hash_equals($leaderKey, $pass['publicKey'])
+            || self::departedAt($network->id, $pass['userId']) >= $e['at']) {
             return null;
         }
         $userId = $pass['userId'];
@@ -111,12 +131,42 @@ final class ApplyOutingEvents
         return $userId;
     }
 
+    /** The leader's pass key: the outing's id is bound to it. */
+    public static function leaderKey(string $networkId): ?string
+    {
+        $key = Outing::query()->whereKey($networkId)->value('leader_key');
+        $raw = $key === null ? false : base64_decode((string) $key, true);
+
+        return $raw === false || strlen($raw) !== 32 ? null : $raw;
+    }
+
+    /** This member's own pass key, from their checked join: their "left" and care notes are signed with it. */
+    public static function memberKey(string $networkId, string $userId): ?string
+    {
+        $key = DB::table('outing_joins')->where(['network_id' => $networkId, 'user_id' => $userId])->value('public_key');
+        $raw = $key === null ? false : base64_decode((string) $key, true);
+
+        return $raw === false || strlen($raw) !== 32 ? null : $raw;
+    }
+
+    /** When this person last left or was removed (epoch s); -1 when never. */
+    public static function departedAt(string $networkId, string $userId): int
+    {
+        $at = DB::table('outing_departures')->where(['network_id' => $networkId, 'user_id' => $userId])->value('at');
+
+        return $at === null ? -1 : (int) $at;
+    }
+
     /** base64 of the secret this person's join request sealed, if one checked out. */
     private function joinedSecret(string $networkId, string $userId): ?string
     {
-        $sealed = DB::table('outing_joins')->where(['network_id' => $networkId, 'user_id' => $userId])->value('secret');
+        $row = DB::table('outing_joins')->where(['network_id' => $networkId, 'user_id' => $userId])->first();
+        // A join from before they left never brings them back (review C1).
+        if ($row === null || (int) $row->joined_at <= self::departedAt($networkId, $userId)) {
+            return null;
+        }
 
-        return $sealed === null ? null : (string) decrypt($sealed, false);
+        return (string) decrypt($row->secret, false);
     }
 
     /** An account that exists, isn't banned and is 18 or over today. */

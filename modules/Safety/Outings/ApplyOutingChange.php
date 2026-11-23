@@ -3,11 +3,13 @@
 namespace Modules\Safety\Outings;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyNetwork;
 
 /**
- * An outing changed (kind 12, already checked: the leader, or a member leaving). The newest end or
+ * An outing changed (kind 12, already checked and its signature taken off: the leader, or a member
+ * leaving). The newest end or
  * "ended" wins; removing and leaving take the person out (they lose the key on their next refresh).
  */
 final class ApplyOutingChange
@@ -22,13 +24,13 @@ final class ApplyOutingChange
     {
         $text = (string) $e['text'];
         if ($text === 'left') {
-            SafetyMember::query()->where(['network_id' => $network->id, 'member_index' => $e['author']])->delete();
+            $this->depart($network, (int) $e['author'], (int) $e['at']);
 
             return;
         }
         if (preg_match('/^removed:(\d{1,3})$/', $text, $m)) {
             if ((int) $m[1] !== 0) {
-                SafetyMember::query()->where(['network_id' => $network->id, 'member_index' => (int) $m[1]])->delete();
+                $this->depart($network, (int) $m[1], (int) $e['at']);
             }
 
             return;
@@ -46,6 +48,22 @@ final class ApplyOutingChange
         }
         $network->forceFill(['ends_at' => $ends, 'ended_notified_at' => null])->save();
         $outing->forceFill(['end_changed_at' => $e['at']])->save();
+    }
+
+    /** Out of the roster, and remembered: a join or member event from before never brings them back (review C1). */
+    private function depart(SafetyNetwork $network, int $index, int $at): void
+    {
+        $member = SafetyMember::query()->where(['network_id' => $network->id, 'member_index' => $index])->first();
+        if ($member === null) {
+            return;
+        }
+        $where = ['network_id' => $network->id, 'user_id' => (string) $member->user_id];
+        if (DB::table('outing_departures')->where($where)->exists()) {
+            DB::table('outing_departures')->where($where)->where('at', '<', $at)->update(['at' => $at]);
+        } else {
+            DB::table('outing_departures')->insert($where + ['at' => $at]);
+        }
+        $member->delete();
     }
 
     private function time(string $iso): ?CarbonImmutable

@@ -43,8 +43,9 @@ it('checks the proof, opens the sealed secret and reads the join text', function
 
     expect($join)->not->toBeNull()
         ->and($join['pass'])->toBe(b64u($v['pass']))
-        ->and(OutingCrypto::proofValid($v['networkId'], $v['eventId'], $v['at'], $join['proof'], b64u($v['passBody']['publicKey'])))->toBeTrue()
-        ->and(OutingCrypto::proofValid($v['networkId'], $v['eventId'], $v['at'] + 1, $join['proof'], b64u($v['passBody']['publicKey'])))->toBeFalse()
+        ->and(OutingCrypto::proofValid($v['networkId'], $v['eventId'], $v['at'], $join['sealed'], $join['proof'], b64u($v['passBody']['publicKey'])))->toBeTrue()
+        ->and(OutingCrypto::proofValid($v['networkId'], $v['eventId'], $v['at'] + 1, $join['sealed'], $join['proof'], b64u($v['passBody']['publicKey'])))->toBeFalse()
+        ->and(OutingCrypto::proofValid($v['networkId'], $v['eventId'], $v['at'], str_repeat('x', 80), $join['proof'], b64u($v['passBody']['publicKey'])))->toBeFalse()
         ->and(OutingCrypto::unseal($join['sealed']))->toBe(b64u($v['memberSecret']));
 });
 
@@ -68,4 +69,16 @@ it('gives the public halves the phones cache with their pass', function () {
         'signing' => base64_encode(b64u($v['serverSigningPublic'])),
         'sealing' => base64_encode(b64u($v['serverSealingPublic'])),
     ]);
+});
+
+it('reads a signed text only with the signer\'s key, and binds the id to the leader', function () {
+    $v = outingVectors();
+    $key = b64u($v['passBody']['publicKey']);
+    $h = $v['signedHead'];
+
+    expect(OutingCrypto::signedPayload($h, $v['signedText'], $key))->toBe($v['signedPayload'])
+        ->and(OutingCrypto::signedPayload(array_merge($h, ['target' => 4]), $v['signedText'], $key))->toBeNull()
+        ->and(OutingCrypto::signedPayload($h, $v['signedText'], str_repeat('k', 32)))->toBeNull()
+        ->and(OutingCrypto::outingIdMatches($v['outingId'], $key))->toBeTrue()
+        ->and(OutingCrypto::outingIdMatches($v['outingId'], str_repeat('k', 32)))->toBeFalse();
 });

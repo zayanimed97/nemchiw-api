@@ -1,7 +1,6 @@
 <?php
 
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Str;
 use Modules\Identity\Models\User;
 use Modules\Safety\Actions\LinkEmergencyContact;
 use Modules\Safety\Actions\StoreStatuses;
@@ -111,41 +110,78 @@ function outingPhone(User $user, array $pass = []): array
     ];
 }
 
+/** The leader's pass key for each outing id made by outingId(): syncOuting() sends it. */
+function outingLeaders(?string $id = null, ?string $key = null): ?string
+{
+    static $keys = [];
+    if ($id !== null && $key !== null) {
+        $keys[$id] = $key;
+    }
+
+    return $id === null ? null : ($keys[$id] ?? null);
+}
+
+/** A new outing id bound to `$leader`'s pass key, as the app's outingIdFor() makes it. */
+function outingId(array $leader, ?int $ms = null): string
+{
+    $pub = sodium_crypto_sign_publickey_from_secretkey($leader['sign']);
+    $ms ??= (int) floor(microtime(true) * 1000) + random_int(0, 999);
+    $time = substr(pack('J', $ms), 2);
+    $id = strtolower(OutingCrypto::bytesToUlid($time.substr(hash('sha256', 'nemchiw-outing'.$pub.$time, true), 0, 10)));
+    outingLeaders($id, $pub);
+
+    return $id;
+}
+
+/** payload ~ base64url(Ed25519 over networkId ‖ id ‖ kind ‖ author ‖ target ‖ ref ‖ at ‖ payload), as the app's signText(). */
+function signedText(string $networkId, array $e, string $payload, string $sign): string
+{
+    $message = $networkId.hex2bin($e['id']).pack('CCC', $e['kind'], $e['author'], $e['target']).hex2bin($e['ref']).pack('N', $e['at']).$payload;
+
+    return $payload.'~'.rtrim(strtr(base64_encode(sodium_crypto_sign_detached($message, $sign)), '+/', '-_'), '=');
+}
+
 /** Kind 10: the newcomer's pass, proof and sealed secret, from no index yet (all-zero member MAC). */
 function joinEvent(string $networkId, string $key, array $phone, int $at, ?string $id = null): string
 {
     $id ??= bin2hex(random_bytes(8));
-    $proof = sodium_crypto_sign_detached($networkId.hex2bin($id).pack('N', $at), $phone['sign']);
     $serverPub = base64_decode(OutingCrypto::publicKeys()['sealing']);
     $eph = random_bytes(32);
     $ephPub = sodium_crypto_scalarmult_base($eph);
     $okm = hash_hkdf('sha256', sodium_crypto_scalarmult($eph, $serverPub), 56, 'nemchiw-seal', $ephPub.$serverPub);
     $sealed = $ephPub.sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($phone['secret'], '', substr($okm, 32, 24), substr($okm, 0, 32));
+    $proof = sodium_crypto_sign_detached($networkId.hex2bin($id).pack('N', $at).hash('sha256', $sealed, true), $phone['sign']);
     $text = rtrim(strtr(base64_encode(chr(strlen($phone['pass'])).$phone['pass'].$proof.$sealed), '+/', '-_'), '=');
 
     return base64_encode(EventCodec::encode(['id' => $id, 'kind' => 10, 'author' => 255, 'target' => 255, 'ref' => str_repeat('0', 16), 'at' => $at, 'text' => $text], $key, str_repeat("\0", 32), $networkId));
 }
 
-/** Kind 11: the leader (index 0, signing with their own secret) adds `$phone` at `$index`. */
+/** Kind 11: the leader (index 0, MAC'd with their secret, signed with their pass key) adds `$phone` at `$index`. */
 function memberEvent(string $networkId, string $key, array $leader, array $phone, int $index, int $at, ?string $id = null): string
 {
-    $text = rtrim(strtr(base64_encode($phone['pass']), '+/', '-_'), '=');
+    $e = ['id' => $id ?? bin2hex(random_bytes(8)), 'kind' => 11, 'author' => 0, 'target' => $index, 'ref' => str_repeat('0', 16), 'at' => $at];
+    $e['text'] = signedText($networkId, $e, rtrim(strtr(base64_encode($phone['pass']), '+/', '-_'), '='), $leader['sign']);
 
-    return base64_encode(EventCodec::encode(['id' => $id ?? bin2hex(random_bytes(8)), 'kind' => 11, 'author' => 0, 'target' => $index, 'ref' => str_repeat('0', 16), 'at' => $at, 'text' => $text], $key, $leader['secret'], $networkId));
+    return base64_encode(EventCodec::encode($e, $key, $leader['secret'], $networkId));
 }
 
-/** Kind 12, by `$author` (signing with `$phone`'s secret). */
-function outingChange(string $networkId, string $key, array $phone, int $author, string $text, int $at): string
+/** Kind 12, by `$author` (MAC'd with `$phone`'s secret, signed with its pass key, or `$signer`'s). */
+function outingChange(string $networkId, string $key, array $phone, int $author, string $text, int $at, ?array $signer = null): string
 {
-    return base64_encode(EventCodec::encode(['id' => bin2hex(random_bytes(8)), 'kind' => 12, 'author' => $author, 'target' => $author, 'ref' => str_repeat('0', 16), 'at' => $at, 'text' => $text], $key, $phone['secret'], $networkId));
+    $e = ['id' => bin2hex(random_bytes(8)), 'kind' => 12, 'author' => $author, 'target' => $author, 'ref' => str_repeat('0', 16), 'at' => $at];
+    $e['text'] = signedText($networkId, $e, $text, ($signer ?? $phone)['sign']);
+
+    return base64_encode(EventCodec::encode($e, $key, $phone['secret'], $networkId));
 }
 
 function syncOuting($test, User $user, string $id, string $key, array $events, array $meta = [])
 {
+    $leaderKey = outingLeaders($id) ?? random_bytes(32);
+
     return $test->withToken(tokenFor($user))->postJson("/api/v1/outings/{$id}/sync", array_merge([
         'kind' => 'camp', 'name' => 'Zaghouan with the guys', 'startsAt' => now()->toIso8601String(),
         'endsAt' => now()->addDay()->toIso8601String(), 'place' => ['lat' => 36.4, 'lng' => 10.14],
-        'key' => base64_encode($key), 'events' => $events,
+        'key' => base64_encode($key), 'leaderKey' => base64_encode($leaderKey), 'events' => $events,
     ], $meta));
 }
 
@@ -159,9 +195,9 @@ function runningOuting($test, int $friends = 2): array
 {
     $test->travelTo(CarbonImmutable::parse('2026-10-10 09:00', 'Africa/Tunis'));
     useOutingKeys();
-    $id = strtolower((string) Str::ulid());
     $key = random_bytes(32);
     $leader = outingPhone(tripReady(['first_name' => 'Anas', 'emergency_contact' => ['name' => 'Mama', 'phone' => '+21699000009']]));
+    $id = outingId($leader);
     $t = now()->getTimestamp();
     $events = [joinEvent($id, $key, $leader, $t), memberEvent($id, $key, $leader, $leader, 0, $t + 1)];
     $people = [];

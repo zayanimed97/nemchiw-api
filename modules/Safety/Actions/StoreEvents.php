@@ -11,7 +11,10 @@ use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyNetwork;
 use Modules\Safety\Outings\ApplyOutingChange;
 use Modules\Safety\Outings\ApplyOutingEvents;
+use Modules\Safety\Outings\OutingCrypto;
 use Modules\Safety\Support\EventCodec;
+use Modules\Shared\Errors\ApiErrorCode;
+use Modules\Shared\Errors\ApiException;
 use Modules\Shared\Events\SafetyEventStored;
 use Modules\Shared\Events\SafetyRosterChanged;
 
@@ -39,7 +42,11 @@ final class StoreEvents
      * @param  list<string>  $events  base64
      * @return list<array{id: string, kind: int, author: int, target: int, ref: string, at: int, text: ?string}> the new ones
      */
-    public function __invoke(SafetyNetwork $network, string $uploaderId, array $events): array
+    /**
+     * @param  list<string>  $events  base64
+     * @param  (callable(): bool)|null  $allowed  outings: asked once the roster is applied; false refuses the rest
+     */
+    public function __invoke(SafetyNetwork $network, string $uploaderId, array $events, ?callable $allowed = null): array
     {
         $key = base64_decode($network->key, true) ?: '';
         $isOuting = $network->kind === 'outing';
@@ -66,13 +73,20 @@ final class StoreEvents
             $roster = array_values(array_filter($decoded, fn ($d) => in_array($d[0]['kind'], [10, 11], true)));
             $joined = ($this->outings)($network, array_map(fn ($d) => [$d[0], $d[1]], $roster));
             $decoded = array_values(array_filter($decoded, fn ($d) => $d[0]['kind'] < 10 || $d[0]['kind'] > 11));
+            if ($allowed !== null && ! $allowed()) {
+                throw new ApiException(ApiErrorCode::Forbidden, 'Not in this outing');
+            }
         }
         $members = SafetyMember::query()->where('network_id', $network->id)->get()->keyBy('member_index');
 
         foreach ($decoded as [$e, $bytes, $base64]) {
             $author = $members->get($e['author']);
+            // Outing changes and care notes say who spoke with a signature: the leader's key for a
+            // change, the member's own for "left" and care (the network key is in every QR, review C2).
+            $said = $isOuting && $author !== null && in_array($e['kind'], [12, 13], true) ? $this->signedBy($network, $author, $e) : $e['text'];
             if ($author === null || $e['at'] > $limit || $e['kind'] < 1 || $e['kind'] > $maxKind
-                || ($e['kind'] === 12 && $e['author'] !== 0 && $e['text'] !== 'left')
+                || ($isOuting && in_array($e['kind'], [12, 13], true) && $said === null)
+                || ($e['kind'] === 12 && $e['author'] !== 0 && $said !== 'left')
                 || (in_array($e['kind'], self::FOR_YOURSELF, true) && $e['author'] !== $e['target'])
                 || ($e['kind'] === 7 && $this->openLostOf($network->id, $e['target']) !== null)
                 || ($e['kind'] === 9 && $this->openLostOf($network->id, $e['target']) !== $e['ref'])
@@ -91,7 +105,7 @@ final class StoreEvents
             }
             $new[] = array_diff_key($e, ['signed' => true, 'memberMac' => true]);
             if ($e['kind'] === 12) {
-                ($this->outingChange)($network, $e);
+                ($this->outingChange)($network, ['text' => $said] + $e);
             }
             if ($e['kind'] === 7) {
                 $lostAnnouncements[] = [$e, $base64]; // rung below, only if still open
@@ -118,6 +132,25 @@ final class StoreEvents
         }
 
         return $new;
+    }
+
+    /** The text without its signature when the right phone signed it; null otherwise. */
+    private function signedBy(SafetyNetwork $network, SafetyMember $author, array $e): ?string
+    {
+        $leader = ApplyOutingEvents::leaderKey($network->id);
+        // "left" is the member's own; any other change is the leader's; care notes are their author's.
+        $own = ApplyOutingEvents::memberKey($network->id, (string) $author->user_id);
+        $head = OutingCrypto::head($network->id, $e);
+        $text = (string) $e['text'];
+        if ($e['kind'] === 13) {
+            return $own === null ? null : OutingCrypto::signedPayload($head, $text, $own);
+        }
+        $asOwn = $own === null ? null : OutingCrypto::signedPayload($head, $text, $own);
+        if ($asOwn === 'left') {
+            return 'left';
+        }
+
+        return $e['author'] === 0 && $leader !== null ? OutingCrypto::signedPayload($head, $text, $leader) : null;
     }
 
     /** The id of this person's open lost (a lost with no found for it), if any. */

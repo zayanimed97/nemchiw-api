@@ -16,11 +16,11 @@
   "networkId": "01hzx8k2m3n4p5q6r7s8t9v0wx",
   "eventId": "5152535455565758",
   "at": 1793302000,
-  "proof": "IdUAAT2-Uts2xZt-RaNaIzoThwIjocLCxQZkc9vtm6dj_H0rMw4Nr635zhnpssqiZLHFQiv73w4Otkag8754CQ",
+  "proof": "7JRdJGIPZdI71Ss-_l3tnap-rkMMEzjDOtETpCcB9ccQ-5TosESlVPMzn7xnuBBoaT78x8ZwxaIRsOu3ZG9gAQ",
   "memberSecret": "fImWo7C9ytfk8f4LGCUyP0xZZnOAjZqntMHO2-j1Ag8",
   "ephemeralSecret": "m6i1ws_c6fYDEB0qN0RRXmt4hZKfrLnG0-Dt-gcUIS4",
   "sealed": "k6SwpY0Z44FjxOQpgwBsPA_YAn0i07DHQCx1jnf4WieQFbuFdiMgdSZCCsBBuIFVUz5IW1gRaSPlHt0df7BTk6CCpIH4XTICscIeqAJRPAA",
-  "joinText": "gQEBj_qJioOpLFubB8o0nYFKBWr9hsAJpHa2WG5Cy1z1uqRi-EmstFjmmQHbdEdinA1bHS_62QrYo9mF2YrYsdipt6pu_GUaRU-vgA4pROLJ5bnowpFyzKMVDIvyFIcDl6L9v6KVTUa4GMwkMniN87kuoXf1meTKWYpvhpreo1HlBSHVAAE9vlLbNsWbfkWjWiM6E4cCI6HCwsUGZHPb7ZunY_x9KzMODa-t-c4Z6bLKomSxxUIr-98ODrZGoPO-eAmTpLCljRnjgWPE5CmDAGw8D9gCfSLTsMdALHWOd_haJ5AVu4V2IyB1JkIKwEG4gVVTPkhbWBFpI-Ue3R1_sFOToIKkgfhdMgKxwh6oAlE8AA",
+  "joinText": "gQEBj_qJioOpLFubB8o0nYFKBWr9hsAJpHa2WG5Cy1z1uqRi-EmstFjmmQHbdEdinA1bHS_62QrYo9mF2YrYsdipt6pu_GUaRU-vgA4pROLJ5bnowpFyzKMVDIvyFIcDl6L9v6KVTUa4GMwkMniN87kuoXf1meTKWYpvhpreo1HlBeyUXSRiD2XSO9UrPv5d7Z2qfq5DDBM4wzrRE6QnAfXHEPuU6LBEpVTzM5-8Z7gQaGk-_MfGcMWiEbDrt2RvYAGTpLCljRnjgWPE5CmDAGw8D9gCfSLTsMdALHWOd_haJ5AVu4V2IyB1JkIKwEG4gVVTPkhbWBFpI-Ue3R1_sFOToIKkgfhdMgKxwh6oAlE8AA",
   "networkKey": "usfU4e77CBUiLzxJVmNwfYqXpLG-y9jl8v8MGSYzQE0",
   "careNonce": "2ebzAA0aJzRBTltodYKPnKm2w9Dd6vcE",
   "care": {
@@ -29,5 +29,18 @@
   },
   "careTexts": [
     "1/1:2ebzAA0aJzRBTltodYKPnKm2w9Dd6vcEObsVZnEjKmAWDHHlR0BM9wqR2czV-6wCVaxhEXTWbwVCq88--8maD-LAYiIS_y8RAdbJHi5Q52MEBItONtpJhT1J7Rsifvdb_Jb4K3mJYEi8xKphSAfteMs6gkLBzw"
-  ]
+  ],
+  "signedHead": {
+    "networkId": "01hzx8k2m3n4p5q6r7s8t9v0wx",
+    "id": "6162636465666768",
+    "kind": 11,
+    "author": 0,
+    "target": 3,
+    "ref": "0000000000000000",
+    "at": 1793302001
+  },
+  "signedPayload": "member-pass-payload",
+  "signedText": "member-pass-payload~OG5zc-hJMrtqodsIvTAsiXBwgJpk6XUitHi6f6VFfq4LkipZ3bl2a2cYQiM3Q4QQNzSAq-1NzfpPB3bUCs3IBQ",
+  "idTimeMs": 1793302000123,
+  "outingId": "01m64j1wfvjqtq5c0f09z2fnjy"
 }
