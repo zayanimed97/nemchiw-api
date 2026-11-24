@@ -5,6 +5,7 @@ namespace Modules\Billing\Services;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\Billing\Contracts\CentreSubscriptions;
+use Modules\Shared\Events\CentreSubscriptionChanged;
 
 final class EloquentCentreSubscriptions implements CentreSubscriptions
 {
@@ -29,6 +30,7 @@ final class EloquentCentreSubscriptions implements CentreSubscriptions
         DB::table('centre_subscriptions')->updateOrInsert(['centre_id' => $centreId], [
             'until' => $until, 'updated_at' => now()->format('Y-m-d H:i:s.v'), 'created_at' => now()->format('Y-m-d H:i:s.v'),
         ]);
+        event(new CentreSubscriptionChanged($centreId));
     }
 
     /** A renewal of `$months` accepted: from the later of today and the current end. Returns the new end. */
@@ -41,6 +43,7 @@ final class EloquentCentreSubscriptions implements CentreSubscriptions
         DB::table('centre_subscriptions')->updateOrInsert(['centre_id' => $centreId], [
             'until' => $until, 'updated_at' => now()->format('Y-m-d H:i:s.v'), 'created_at' => now()->format('Y-m-d H:i:s.v'),
         ]);
+        event(new CentreSubscriptionChanged($centreId));
 
         return $until;
     }

@@ -62,6 +62,7 @@ enum ApiErrorCode: string
     case RouteNotHike = 'route_not_hike';
     case NotEnoughCredits = 'not_enough_credits';
     case CommunityLimit = 'community_limit';
+    case PaymentWaiting = 'payment_waiting';
 
     public function status(): int
     {
@@ -79,7 +80,7 @@ enum ApiErrorCode: string
             self::AlreadyInParty, self::PartyFull, self::PartyLocked, self::PartyNotReady, self::AlreadyFriends, self::ReviewRemoved, self::NothingOwed,
             self::OrganiserAccount, self::AlreadyManaging, self::CentreHasManager, self::CentreManager,
             self::NotBookable, self::TooLateForToday, self::AlreadyBooked, self::NoRoom, self::PartyBusy, self::ScanWindowOver,
-            self::CentreClosed, self::PartyGrew, self::ManagerContactMissing => 409,
+            self::CentreClosed, self::PartyGrew, self::ManagerContactMissing, self::PaymentWaiting => 409,
             self::GroupDoesNotFit, self::MorePlacesThanPeople, self::RouteInvalid, self::RouteNotHike, self::CommunityLimit => 422,
             self::NotEnoughCredits => 402,
         };

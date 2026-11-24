@@ -15,6 +15,7 @@ return new class extends Migration
             $table->date('until')->nullable();
             $table->date('reminded_7_for')->nullable(); // the `until` each reminder was sent for
             $table->date('reminded_1_for')->nullable();
+            $table->date('lapsed_for')->nullable(); // the end the feed was told about
             $table->timestamps(3);
         });
 

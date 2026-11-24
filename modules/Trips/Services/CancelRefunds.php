@@ -39,9 +39,10 @@ final class CancelRefunds
             return array_merge($none, ['weather' => 'unavailable']);
         }
         $then = $this->weather->lastBeforeCancel($trip->id);
-        $turned = self::hasAvoid($now) && ! self::hasAvoid($then ?? []);
+        $turned = $then['known'] && self::hasAvoid($now) && ! self::hasAvoid($then['days']);
 
-        return ['refundable' => $turned ? $spent : 0, 'refundReason' => $turned ? 'weather' : null, 'weather' => 'ok', 'then' => $then, 'now' => $now];
+        return ['refundable' => $turned ? $spent : 0, 'refundReason' => $turned ? 'weather' : null, 'weather' => 'ok',
+            'then' => $then['known'] ? $then['days'] : null, 'now' => $now];
     }
 
     /** @param list<array{verdict: ?string}> $days */

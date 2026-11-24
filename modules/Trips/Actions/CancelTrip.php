@@ -32,17 +32,15 @@ final class CancelTrip
      */
     public function __invoke(Trip $trip, string $actorId, string $by = 'organiser', ?string $reason = null): array
     {
-        $decision = DB::transaction(function () use ($trip, $actorId, $by) {
-            $trip = Trip::query()->lockForUpdate()->findOrFail($trip->id);
-            if ($by === 'organiser' && $trip->organiser_id !== $actorId) {
-                throw new ApiException(ApiErrorCode::Forbidden, 'Only the organiser can cancel this trip');
-            }
-            if (! in_array($trip->status, [TripStatus::DRAFT, TripStatus::PUBLISHED], true)) {
-                throw new ApiException(ApiErrorCode::TripNotOpen, 'This trip is already closed');
-            }
-
-            return $this->refunds->decide($trip, $by);
-        });
+        // Decided without the row lock: the weather call may take seconds and must not block accepts.
+        $trip = Trip::query()->findOrFail($trip->id);
+        if ($by === 'organiser' && $trip->organiser_id !== $actorId) {
+            throw new ApiException(ApiErrorCode::Forbidden, 'Only the organiser can cancel this trip');
+        }
+        if (! in_array($trip->status, [TripStatus::DRAFT, TripStatus::PUBLISHED], true)) {
+            throw new ApiException(ApiErrorCode::TripNotOpen, 'This trip is already closed');
+        }
+        $decision = $this->refunds->decide($trip, $by);
         if ($decision['now'] !== null) {
             $this->weather->snapshot($trip, 'cancel', $decision['now']);
         }
@@ -71,6 +69,10 @@ final class CancelTrip
                 if ($cancelledCampers > 0) {
                     $this->records->bump($trip->organiser_id, 'cancelled_campers', $cancelledCampers);
                 }
+            }
+            // An accept that landed meanwhile ends "nobody was accepted".
+            if ($decision['refundReason'] === 'none_accepted' && $trip->first_accepted_at !== null) {
+                $decision['refundable'] = 0;
             }
             $refunded = $decision['refundable'] > 0
                 ? $this->credits->refund($trip->organiser_id, $trip->id, (string) $decision['refundReason'])

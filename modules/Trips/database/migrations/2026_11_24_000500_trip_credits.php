@@ -20,7 +20,7 @@ return new class extends Migration
             $table->ulid('id')->primary();
             $table->ulid('trip_id')->index();
             $table->string('reason', 12); // create | date_change | cancel
-            $table->json('days');
+            $table->json('days')->nullable(); // null: the forecast couldn't be fetched
             $table->timestamp('created_at', 3);
         });
     }

@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Http;
 use Modules\Billing\Services\CreditLedger;
 use Modules\Chat\Models\Conversation;
 use Modules\Chat\Models\Message;
+use Modules\Identity\Models\User;
 use Modules\Push\Models\PushToken;
 use Modules\Spots\Models\Spot;
 use Modules\Trips\Actions\CancelTrip;
@@ -122,4 +123,24 @@ it('tells every member of every open request why, and keeps the chat open a week
     expect($line->system_key)->toBe('trip_cancelled')
         ->and($line->system_params)->toMatchArray(['name' => 'Momen', 'reason' => 'Strong wind on Saturday, not safe on the cliffs.'])
         ->and($conversation->fresh()->closes_at->toDateString())->toBe('2026-10-19');
+});
+
+it('gives no weather refund when the forecast could not be checked at publishing', function () {
+    fakeWeather(down: true);
+    $this->tripId = $this->withToken(tokenFor($this->momen))->postJson('/api/v1/trips', weekendCamping(['title' => 'Blind']))->json('id');
+    acceptSomeone($this);
+    fakeWeather(['2026-10-17' => 'avoid']);
+
+    cancelWith($this)->assertJson(['refunded' => 0, 'refundReason' => null]);
+});
+
+it('shows the cancel reason only to the organiser and people who had a request', function () {
+    $requestId = acceptSomeone($this);
+    $amira = TripRequest::query()->find($requestId)->leader_id;
+    cancelWith($this)->assertOk();
+
+    $this->withToken(tokenFor(tripReady()))->getJson("/api/v1/trips/{$this->tripId}")->assertJsonPath('cancelReason', null);
+    $this->getJson("/api/v1/trips/{$this->tripId}")->assertJsonPath('cancelReason', null);
+    $this->withToken(tokenFor(User::find($amira)))->getJson("/api/v1/trips/{$this->tripId}")
+        ->assertJsonPath('cancelReason', 'Strong wind on Saturday, not safe on the cliffs.');
 });

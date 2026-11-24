@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Billing\Models\CreditEntry;
 use Modules\Billing\Services\CreditLedger;
 use Modules\Centres\Contracts\CentreManagers;
+use Modules\Shared\Events\CentreSubscriptionChanged;
 use Modules\Shared\Events\CreditsExpiring;
 use Modules\Shared\Events\SubscriptionEnding;
 use Modules\Shared\Support\Iso;
@@ -26,7 +27,7 @@ final class Tick
     {
         $now = CarbonImmutable::now();
 
-        return ['expired' => $this->ledger->expireDue($now), 'warned' => $this->warn($now), 'reminded' => $this->remindCentres($now)];
+        return ['expired' => $this->ledger->expireDue($now), 'warned' => $this->warn($now), 'reminded' => $this->remindCentres($now), 'lapsed' => $this->lapse($now)];
     }
 
     private function warn(CarbonImmutable $now): int
@@ -68,5 +69,19 @@ final class Tick
         }
 
         return $sent;
+    }
+
+    /** The day after a subscription's last covered day: once, so the feed resends the centre as not bookable. */
+    private function lapse(CarbonImmutable $now): int
+    {
+        $today = $now->setTimezone('Africa/Tunis')->toDateString();
+        $rows = DB::table('centre_subscriptions')->whereNotNull('until')->where('until', '<', $today)
+            ->where(fn ($q) => $q->whereNull('lapsed_for')->orWhereColumn('lapsed_for', '!=', 'until'))->get();
+        foreach ($rows as $row) {
+            DB::table('centre_subscriptions')->where('centre_id', $row->centre_id)->update(['lapsed_for' => $row->until]);
+            event(new CentreSubscriptionChanged($row->centre_id));
+        }
+
+        return $rows->count();
     }
 }

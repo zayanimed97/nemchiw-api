@@ -49,7 +49,8 @@ final class TripPresenter
         return array_merge($summary, $organiserOnly, [
             'creditsSpent' => $isOrganiser ? $trip->credits_spent : null,
             'datesLocked' => $trip->first_accepted_at !== null,
-            'cancelReason' => $trip->cancel_reason,
+            // The organiser's own words: for the organiser and the people who had a request only.
+            'cancelReason' => $isOrganiser || $mine !== null ? $trip->cancel_reason : null,
             'cancelledBy' => $trip->cancelled_by,
             'description' => $trip->description,
             'meetup' => $isOrganiser || in_array($status, [RequestStatus::ACCEPTED, RequestStatus::JOINED], true)

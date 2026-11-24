@@ -7,6 +7,7 @@ use Modules\Billing\Actions\DecidePayment;
 use Modules\Billing\Actions\Tick;
 use Modules\Billing\Contracts\CentreSubscriptions;
 use Modules\Billing\Models\Payment;
+use Modules\Centres\Models\Centre;
 use Modules\Centres\Models\StayOption;
 use Modules\Media\Testing\Images;
 use Modules\Shared\Events\PaymentDecided;
@@ -93,4 +94,30 @@ it('reminds the manager 7 days and 1 day before the end, once each', function ()
     Event::assertDispatchedTimes(SubscriptionEnding::class, 2);
     Event::assertDispatched(SubscriptionEnding::class, fn (SubscriptionEnding $e) => $e->daysLeft === 7 && $e->until === '2026-12-04');
     Event::assertDispatched(SubscriptionEnding::class, fn (SubscriptionEnding $e) => $e->daysLeft === 1);
+});
+
+it('never lets a renewal for other months erase a waiting one', function () {
+    [, $hedi] = pins();
+    renew($this, $hedi, 3)->assertOk();
+
+    renew($this, $hedi, 12)->assertStatus(409)->assertJsonPath('code', 'payment_waiting');
+    expect(Payment::query()->sole()->months)->toBe(3);
+});
+
+it('touches the centre when the subscription changes or lapses, so phones resync bookable', function () {
+    [$centre, $hedi] = pins();
+    $stamp = fn () => Centre::query()->find($centre->id)->updated_at->toIso8601String();
+
+    $this->travel(1)->minutes();
+    app(CentreSubscriptions::class)->setUntil($centre->id, '2026-11-30', 'admin');
+    $afterSet = $stamp();
+    expect($afterSet)->toBe(now()->toIso8601String());
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-01T09:00:00Z')); // the 30th was the last covered day
+    app(Tick::class)();
+    expect($stamp())->not->toBe($afterSet);
+    $afterLapse = $stamp();
+    $this->travel(1)->hours();
+    app(Tick::class)();
+    expect($stamp())->toBe($afterLapse); // once
 });

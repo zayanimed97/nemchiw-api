@@ -11,6 +11,7 @@ use Modules\Centres\Services\EloquentCentreListing;
 use Modules\Centres\Services\EloquentCentreManagers;
 use Modules\Centres\Services\NoHeldPlaces;
 use Modules\Media\Events\PlacePhotosChanged;
+use Modules\Shared\Events\CentreSubscriptionChanged;
 use Modules\Shared\Places\PlaceKind;
 use Modules\Shared\Providers\ModuleServiceProvider;
 
@@ -39,5 +40,7 @@ class CentresServiceProvider extends ModuleServiceProvider
                 Centre::withTrashed()->find($event->placeId)?->touch();
             }
         });
+        // Bookable follows the subscription: the feed resends a touched centre.
+        Event::listen(fn (CentreSubscriptionChanged $event) => Centre::withTrashed()->find($event->centreId)?->touch());
     }
 }

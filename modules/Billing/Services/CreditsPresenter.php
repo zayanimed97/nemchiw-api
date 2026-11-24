@@ -45,7 +45,7 @@ final class CreditsPresenter
             'balance' => $this->ledger->balance($userId),
             'expiring' => $soonest === null ? null : ['credits' => (int) $soonest->remaining, 'expiresAt' => Iso::format($soonest->expires_at)],
             'pending' => $latest !== null && in_array($latest->status, [Payment::PENDING, Payment::REJECTED], true) ? [
-                'id' => $latest->id, 'credits' => (int) $latest->credits, 'priceMillimes' => $latest->price_millimes,
+                'id' => $latest->id, 'packId' => $latest->pack_id, 'credits' => (int) $latest->credits, 'priceMillimes' => $latest->price_millimes,
                 'sentAt' => Iso::format($latest->created_at), 'status' => $latest->status, 'reason' => $latest->reason,
             ] : null,
             'entries' => $entries->map(fn (CreditEntry $e) => [

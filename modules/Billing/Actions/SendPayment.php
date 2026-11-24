@@ -64,8 +64,14 @@ final class SendPayment
         $hash = $this->receipts->store($receiptBytes);
 
         return DB::transaction(function () use ($userId, $hash, $what) {
-            Payment::query()->where('organiser_id', $userId)->where('kind', $what['kind'])
-                ->where('status', Payment::PENDING)->update(['status' => Payment::REPLACED]);
+            $waiting = Payment::query()->where('organiser_id', $userId)->where('kind', $what['kind'])
+                ->where('status', Payment::PENDING)->lockForUpdate()->get();
+            // Each purchase is its own bank transfer: only a new photo of the same one may replace it.
+            $same = $what['kind'] === Payment::CREDITS ? 'pack_id' : 'months';
+            if ($waiting->contains(fn (Payment $p) => $p->{$same} != $what[$same])) {
+                throw new ApiException(ApiErrorCode::PaymentWaiting, 'A payment is already waiting for the team');
+            }
+            Payment::query()->whereKey($waiting->modelKeys())->update(['status' => Payment::REPLACED]);
 
             return Payment::query()->create(array_merge($what, [
                 'organiser_id' => $userId, 'receipt_hash' => $hash, 'status' => Payment::PENDING,

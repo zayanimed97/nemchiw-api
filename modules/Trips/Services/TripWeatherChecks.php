@@ -52,26 +52,36 @@ final class TripWeatherChecks
             CarbonImmutable::instance($trip->starts_at), CarbonImmutable::instance($trip->ends_at));
     }
 
-    /** @return list<array{date: string, verdict: ?string, reasons: list<array<string, mixed>>}>|null saved, or null when unavailable */
+    /**
+     * Saves the forecast for the trip's current dates, or that it couldn't be fetched (days null):
+     * an unknown baseline can't later show the weather "turned".
+     *
+     * @return list<array{date: string, verdict: ?string, reasons: list<array<string, mixed>>}>|null
+     */
     public function snapshot(Trip $trip, string $reason, ?array $days = null): ?array
     {
         $days ??= $this->forTrip($trip);
-        if ($days !== null) {
-            DB::table('trip_weather_checks')->insert([
-                'id' => strtolower((string) Str::ulid()), 'trip_id' => $trip->id, 'reason' => $reason,
-                'days' => json_encode($days), 'created_at' => now()->format('Y-m-d H:i:s.v'),
-            ]);
-        }
+        DB::table('trip_weather_checks')->insert([
+            'id' => strtolower((string) Str::ulid()), 'trip_id' => $trip->id, 'reason' => $reason,
+            'days' => $days === null ? null : json_encode($days), 'created_at' => now()->format('Y-m-d H:i:s.v'),
+        ]);
 
         return $days;
     }
 
-    /** @return list<array{date: string, verdict: ?string, reasons: list<array<string, mixed>>}>|null the last check saved when publishing or moving the dates */
-    public function lastBeforeCancel(string $tripId): ?array
+    /**
+     * The last check saved when publishing or moving the dates: `known` false when there is none,
+     * or it couldn't be fetched (no weather refund can be proved then).
+     *
+     * @return array{known: bool, days: list<array{date: string, verdict: ?string, reasons: list<array<string, mixed>>}>}
+     */
+    public function lastBeforeCancel(string $tripId): array
     {
-        $json = DB::table('trip_weather_checks')->where('trip_id', $tripId)->where('reason', '!=', 'cancel')
-            ->orderByDesc('created_at')->orderByDesc('id')->value('days');
+        $row = DB::table('trip_weather_checks')->where('trip_id', $tripId)->where('reason', '!=', 'cancel')
+            ->orderByDesc('created_at')->orderByDesc('id')->first();
 
-        return $json === null ? null : json_decode((string) $json, true);
+        return $row === null || $row->days === null
+            ? ['known' => false, 'days' => []]
+            : ['known' => true, 'days' => json_decode((string) $row->days, true)];
     }
 }

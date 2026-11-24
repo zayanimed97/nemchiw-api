@@ -56,11 +56,19 @@ it('refuses an unknown or inactive pack', function () {
     buyPack($this, $this->momen, 'nope')->assertStatus(422);
 });
 
-it('replaces a waiting purchase', function () {
-    buyPack($this, $this->momen, creditPack(2)->id)->assertOk();
+it('replaces the receipt of a waiting purchase of the same pack', function () {
+    buyPack($this, $this->momen, creditPack(8)->id)->assertOk();
     buyPack($this, $this->momen, creditPack(8)->id)->assertOk();
 
     expect(Payment::query()->orderBy('created_at')->orderBy('id')->pluck('status')->all())->toBe(['replaced', 'pending']);
+});
+
+it('never lets a different purchase erase a waiting one (each is its own transfer)', function () {
+    buyPack($this, $this->momen, creditPack(2)->id)->assertOk();
+
+    buyPack($this, $this->momen, creditPack(20)->id)->assertStatus(409)->assertJsonPath('code', 'payment_waiting');
+    expect(Payment::query()->sole()->only(['status', 'credits']))->toBe(['status' => 'pending', 'credits' => 2]);
+    $this->withToken(tokenFor($this->momen))->getJson('/api/v1/me/credits')->assertJsonPath('pending.packId', creditPack(2)->id);
 });
 
 it('adds the credits when the team accepts, lasting 12 months', function () {
