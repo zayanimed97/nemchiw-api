@@ -9,8 +9,11 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Modules\Admin\Models\AdminAction;
+use Modules\Identity\Models\User;
 use Modules\Organisers\Actions\DecideApplication;
 use Modules\Organisers\Models\OrganiserApplication;
+use Modules\Organisers\Models\OrganiserDocument;
+use Modules\Organisers\Services\DuplicateFinder;
 
 final class OrganiserApplicationResource extends Resource
 {
@@ -36,6 +39,9 @@ final class OrganiserApplicationResource extends Resource
                 TextColumn::make('regions')->badge(),
                 TextColumn::make('experience_years')->label('Years'),
                 TextColumn::make('status')->badge(),
+                TextColumn::make('duplicates')->label('Duplicates')->badge()->color('warning')
+                    ->state(fn (OrganiserApplication $record) => count(app(DuplicateFinder::class)->forApplication($record->id)) ?: null)
+                    ->placeholder('None'),
                 TextColumn::make('submitted_at')->since()->sortable(),
             ])
             ->defaultSort('submitted_at')
@@ -46,12 +52,25 @@ final class OrganiserApplicationResource extends Resource
             ->recordActions([
                 Action::make('documents')
                     ->modalHeading('Documents')
-                    ->modalContent(fn (OrganiserApplication $record) => view('admin::organiser-documents', ['documents' => $record->documents]))
+                    ->modalContent(fn (OrganiserApplication $record) => view('admin::organiser-documents', [
+                        'documents' => $record->documents,
+                        'duplicates' => array_map(fn (array $flag) => $flag + [
+                            'otherName' => User::query()->whereKey($flag['otherUserId'])->value('first_name') ?? '',
+                            'otherDocument' => $flag['otherFileExists'] ? OrganiserDocument::query()->where('application_id', $flag['otherApplicationId'])->where('type', $flag['otherType'])->first() : null,
+                        ], app(DuplicateFinder::class)->forApplication($record->id)),
+                    ]))
                     ->modalSubmitAction(false),
-                Action::make('approve')->color('success')->requiresConfirmation()
+                Action::make('approveWithTrial')->label('Approve with trial (10 credits)')->color('success')->requiresConfirmation()
+                    ->modalDescription('Check the duplicate flags first: the trial is once per person.')
+                    ->visible(fn (OrganiserApplication $record) => $record->status === 'submitted' && ! app(DecideApplication::class)->trialGiven($record->user_id))
+                    ->action(function (OrganiserApplication $record) {
+                        app(DecideApplication::class)->approve($record, withTrial: true, adminId: (string) auth('admin')->id());
+                        self::log('approved_trial', $record);
+                    }),
+                Action::make('approve')->label('Approve without trial')->color('success')->requiresConfirmation()
                     ->visible(fn (OrganiserApplication $record) => $record->status === 'submitted')
                     ->action(function (OrganiserApplication $record) {
-                        app(DecideApplication::class)->approve($record);
+                        app(DecideApplication::class)->approve($record, withTrial: false, adminId: (string) auth('admin')->id());
                         self::log('approved', $record);
                     }),
                 Action::make('reject')->color('danger')

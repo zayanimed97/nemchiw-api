@@ -2,10 +2,12 @@
 
 namespace Modules\Admin\Filament\Resources\Centres;
 
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -15,7 +17,9 @@ use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\Admin\Models\AdminAction;
 use Modules\Admin\Places\PlaceForm;
+use Modules\Billing\Contracts\CentreSubscriptions;
 use Modules\Centres\Contracts\CentreManagers;
 use Modules\Centres\Models\Centre;
 use Modules\Identity\Models\User;
@@ -51,6 +55,8 @@ final class CentreResource extends Resource
                 TextColumn::make('manager')->label('Manager')->placeholder('None linked')
                     ->state(fn (Centre $centre) => self::manager($centre->getKey())),
                 TextColumn::make('price_from_tnd')->label('From (TND)'),
+                TextColumn::make('subscribed_until')->label('Paid until')->placeholder('Not subscribed')
+                    ->state(fn (Centre $record) => app(CentreSubscriptions::class)->untilOf($record->id)),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('updated_at')->since()->sortable(),
             ])
@@ -60,7 +66,20 @@ final class CentreResource extends Resource
                 SelectFilter::make('governorate')->options(array_combine(Governorates::ALL, Governorates::ALL)),
                 TrashedFilter::make(),
             ])
-            ->recordActions([EditAction::make(), DeleteAction::make(), RestoreAction::make()]);
+            ->recordActions([
+                EditAction::make(),
+                Action::make('subscription')->label('Subscription')->icon('heroicon-o-calendar')
+                    ->fillForm(fn (Centre $record) => ['until' => app(CentreSubscriptions::class)->untilOf($record->id)])
+                    ->schema([DatePicker::make('until')->label('Paid until (last covered day)')->helperText('Empty: not subscribed. Use it for free launch months.')])
+                    ->action(function (Centre $record, array $data) {
+                        $until = $data['until'] ? substr((string) $data['until'], 0, 10) : null;
+                        app(CentreSubscriptions::class)->setUntil($record->id, $until, (string) auth('admin')->id());
+                        AdminAction::query()->create(['admin_id' => auth('admin')->id(), 'action' => 'centre.subscription',
+                            'target_kind' => 'centre', 'target_id' => $record->id, 'changes' => ['until' => $until]]);
+                    }),
+                DeleteAction::make(),
+                RestoreAction::make(),
+            ]);
     }
 
     /** Who runs the centre, for the team: full name, with their phone or email when asked. */

@@ -5,8 +5,10 @@ namespace Modules\Admin\Filament\Pages;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Pages\Page;
+use Illuminate\Support\Facades\DB;
 use Modules\Admin\Models\AdminAction;
 use Modules\Billing\Services\Settings;
+use Modules\Billing\Support\Money;
 
 /** The account organisers and centres pay into. Changes show in the app at once. */
 final class BillingSettings extends Page
@@ -15,7 +17,7 @@ final class BillingSettings extends Page
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
-    protected static ?string $title = 'Billing';
+    protected static ?string $title = 'Payments settings';
 
     /** @return array{rib: ?string, holderName: ?string} */
     public function getCurrent(): array
@@ -28,7 +30,7 @@ final class BillingSettings extends Page
     /** @return list<array{at: string, changes: ?array}> */
     public function getChanges(): array
     {
-        return AdminAction::query()->where('target_kind', 'billing_settings')->latest('created_at')->limit(20)->get()
+        return AdminAction::query()->where('action', 'billing_settings.save')->latest('created_at')->limit(20)->get()
             ->map(fn (AdminAction $a) => ['at' => (string) $a->created_at, 'changes' => $a->changes])->values()->all();
     }
 
@@ -50,6 +52,35 @@ final class BillingSettings extends Page
                 AdminAction::query()->create([
                     'admin_id' => auth('admin')->id(), 'action' => 'billing_settings.save', 'target_kind' => 'billing_settings',
                     'target_id' => '1', 'changes' => $result,
+                ]);
+            });
+    }
+
+    /** @return array<int, string> months => price in TND */
+    public function getSubscriptionPrices(): array
+    {
+        return DB::table('subscription_options')->orderBy('months')->pluck('price_millimes', 'months')
+            ->map(fn ($m) => Money::format((int) $m))->all();
+    }
+
+    public function subscriptionPricesAction(): Action
+    {
+        return Action::make('subscriptionPrices')
+            ->label('Edit centre subscription prices')
+            ->fillForm(fn () => ['m1' => $this->getSubscriptionPrices()[1] ?? null, 'm3' => $this->getSubscriptionPrices()[3] ?? null, 'm12' => $this->getSubscriptionPrices()[12] ?? null])
+            ->schema([
+                TextInput::make('m1')->label('1 month (TND)')->required()->numeric()->minValue(0),
+                TextInput::make('m3')->label('3 months (TND)')->required()->numeric()->minValue(0),
+                TextInput::make('m12')->label('12 months (TND)')->required()->numeric()->minValue(0),
+            ])
+            ->action(function (array $data) {
+                $before = $this->getSubscriptionPrices();
+                foreach ([1 => 'm1', 3 => 'm3', 12 => 'm12'] as $months => $key) {
+                    DB::table('subscription_options')->updateOrInsert(['months' => $months], ['price_millimes' => (int) round(((float) $data[$key]) * 1000)]);
+                }
+                AdminAction::query()->create([
+                    'admin_id' => auth('admin')->id(), 'action' => 'subscription_prices.save', 'target_kind' => 'billing_settings',
+                    'target_id' => '1', 'changes' => ['before' => $before, 'after' => $this->getSubscriptionPrices()],
                 ]);
             });
     }
