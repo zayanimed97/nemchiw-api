@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Reviews\Http\LeadingController;
 use Modules\Reviews\Http\MyReviewController;
 use Modules\Reviews\Http\PublicReviewsController;
 use Modules\Reviews\Http\ReviewPhotoController;
@@ -15,6 +16,7 @@ Route::get('places/{kind}/{id}/photos', [PublicReviewsController::class, 'photos
 
 Route::middleware('auth:sanctum')->group(function () use ($ulid) {
     Route::post('trips/{id}/review', [MyReviewController::class, 'store'])->where('id', $ulid);
+    Route::post('trips/{id}/leading', LeadingController::class)->where('id', $ulid);
     Route::get('trips/{id}/review', [MyReviewController::class, 'show'])->where('id', $ulid);
     Route::post('bookings/{id}/review', [MyReviewController::class, 'storeStay'])->where('id', $ulid);
     Route::get('bookings/{id}/review', [MyReviewController::class, 'showStay'])->where('id', $ulid);

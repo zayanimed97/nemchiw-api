@@ -50,6 +50,7 @@ final class SaveTrip
         }
         $this->checkHost($organiserId, $data['kind']);
         $this->checkRules($data);
+        $this->checkCommunity($organiserId, $data);
         [$snapshot, $status] = $this->destination($data['destination'], $organiserId);
 
         $trip = DB::transaction(function () use ($data, $organiserId, $snapshot, $status, $series) {
@@ -147,6 +148,9 @@ final class SaveTrip
                 $this->checkHost($actorId, $merged['kind']);
             }
             $this->checkRules($merged, array_keys($data));
+            if (array_intersect(['seats', 'startsAt'], array_keys($data)) !== []) {
+                $this->checkCommunity($trip->organiser_id, array_merge($merged, ['seats' => $data['seats'] ?? $trip->seats]), $trip->id);
+            }
             $columns = $this->columns(Arr::only($merged, array_keys($data)));
             if (array_key_exists('note', $data)) {
                 $columns['note'] = $data['note'];
@@ -186,6 +190,31 @@ final class SaveTrip
         return $trip;
     }
 
+    public const COMMUNITY_PER_MONTH = 2;
+
+    public const COMMUNITY_SEATS = 12;
+
+    /** Community hikes are free: 12 people at most, 2 a Tunis month per host (cancelled ones don't count). */
+    private function checkCommunity(string $hostId, array $data, ?string $exceptTripId = null): void
+    {
+        if ($data['kind'] !== TripKind::HIKE_COMMUNITY) {
+            return;
+        }
+        if (isset($data['seats']) && $data['seats'] > self::COMMUNITY_SEATS) {
+            throw ValidationException::withMessages(['seats' => 'A community hike takes 12 people at most']);
+        }
+        $month = CarbonImmutable::parse($data['startsAt'])->setTimezone('Africa/Tunis')->startOfMonth();
+        $count = Trip::query()->where('organiser_id', $hostId)->where('kind', TripKind::HIKE_COMMUNITY)
+            ->where('status', '!=', TripStatus::CANCELLED)
+            ->when($exceptTripId !== null, fn ($q) => $q->whereKeyNot($exceptTripId))
+            ->where('starts_at', '>=', $month->utc()->format('Y-m-d H:i:s.v'))
+            ->where('starts_at', '<', $month->addMonth()->utc()->format('Y-m-d H:i:s.v'))
+            ->count();
+        if ($count >= self::COMMUNITY_PER_MONTH) {
+            throw new ApiException(ApiErrorCode::CommunityLimit, 'Two community hikes a month', details: ['month' => $month->format('Y-m')]);
+        }
+    }
+
     private function checkHost(string $userId, string $kind): void
     {
         if (! $this->people->tripReadiness($userId)['ready']) {
@@ -193,6 +222,10 @@ final class SaveTrip
         }
         if (in_array($kind, TripKind::CERTIFIED, true) && ! $this->records->isCertified($userId)) {
             throw new ApiException(ApiErrorCode::NotCertified, 'Camping trips and pro hikes need a certified organiser');
+        }
+        if ($kind === TripKind::HIKE_COMMUNITY && $this->records->isCertified($userId)) {
+            // A certified organiser publishes pro hikes, which cost credits.
+            throw ValidationException::withMessages(['kind' => 'Certified organisers publish pro hikes']);
         }
     }
 

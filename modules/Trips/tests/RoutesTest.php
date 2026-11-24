@@ -35,7 +35,7 @@ function hikeFor(User $host, array $overrides = []): array
         'destination' => ['kind' => 'trail', 'id' => 'water-temple'],
         'meetupUrl' => 'https://maps.app.goo.gl/abc123', 'meetupAt' => '2026-11-14T05:30:00.000Z',
         'startsAt' => '2026-11-14T06:00:00.000Z', 'endsAt' => '2026-11-14T13:00:00.000Z',
-        'seats' => 20, 'priceTnd' => $community === 'hike_community' ? null : 35, 'womenOnly' => false,
+        'seats' => $community === 'hike_community' ? 12 : 20, 'priceTnd' => $community === 'hike_community' ? null : 35, 'womenOnly' => false,
     ], $overrides))->assertCreated()->json();
 }
 
