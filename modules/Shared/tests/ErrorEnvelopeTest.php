@@ -70,3 +70,9 @@ it('throttles the api group per client', function () {
     }
     $this->postJson('/api/v1/test/echo')->assertStatus(429)->assertJsonPath('code', 'rate_limited');
 });
+
+it('adds details when the exception carries them', function () {
+    Route::get('short', fn () => throw new ApiException(ApiErrorCode::NotEnoughCredits, 'Not enough credits', details: ['needed' => 4, 'balance' => 2]));
+
+    $this->getJson('short')->assertStatus(402)->assertExactJson(['code' => 'not_enough_credits', 'message' => 'Not enough credits', 'details' => ['needed' => 4, 'balance' => 2]]);
+});

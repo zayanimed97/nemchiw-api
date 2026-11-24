@@ -14,7 +14,7 @@ use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
-/** Every error leaves the API as { code, message, retryAfter?, errors? }. */
+/** Every error leaves the API as { code, message, retryAfter?, errors?, details? }. */
 final class ApiExceptionRenderer
 {
     public static function register(Exceptions $exceptions): void
@@ -33,7 +33,7 @@ final class ApiExceptionRenderer
     public static function render(Throwable $e): JsonResponse
     {
         return match (true) {
-            $e instanceof ApiException => self::json($e->error, $e->getMessage(), $e->retryAfter),
+            $e instanceof ApiException => self::json($e->error, $e->getMessage(), $e->retryAfter, details: $e->details),
             $e instanceof ValidationException => self::json(
                 ApiErrorCode::Validation,
                 $e->validator->errors()->first(),
@@ -56,12 +56,18 @@ final class ApiExceptionRenderer
         };
     }
 
-    /** @param array<string, list<string>> $errors */
-    private static function json(ApiErrorCode $code, string $message, ?int $retryAfter = null, array $errors = []): JsonResponse
+    /**
+     * @param  array<string, list<string>>  $errors
+     * @param  array<string, mixed>  $details
+     */
+    private static function json(ApiErrorCode $code, string $message, ?int $retryAfter = null, array $errors = [], array $details = []): JsonResponse
     {
         $body = ['code' => $code->value, 'message' => $message];
         if ($retryAfter !== null) {
             $body['retryAfter'] = $retryAfter;
+        }
+        if ($details !== []) {
+            $body['details'] = $details;
         }
         if ($errors !== []) {
             $body['errors'] = $errors;

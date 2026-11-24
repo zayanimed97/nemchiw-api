@@ -11,6 +11,8 @@ final class ApiException extends RuntimeException
         public readonly ApiErrorCode $error,
         string $message,
         public readonly ?int $retryAfter = null,
+        /** @var array<string, mixed> Extra facts the app shows (e.g. needed and balance credits). */
+        public readonly array $details = [],
     ) {
         parent::__construct($message);
     }
