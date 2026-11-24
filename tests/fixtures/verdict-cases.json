@@ -1,0 +1,370 @@
+[
+  {
+    "name": "calm camping day",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 25,
+      "nightMin": 12,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 20
+    },
+    "level": "good",
+    "reasons": []
+  },
+  {
+    "name": "thunderstorm",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 95,
+      "tempMax": 25,
+      "nightMin": 12,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 20
+    },
+    "level": "avoid",
+    "reasons": [
+      {
+        "kind": "storm",
+        "level": "avoid"
+      }
+    ]
+  },
+  {
+    "name": "heavy likely rain",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 25,
+      "nightMin": 12,
+      "precipSum": 5,
+      "precipProbability": 70,
+      "gustMax": 20
+    },
+    "level": "avoid",
+    "reasons": [
+      {
+        "kind": "rain",
+        "level": "avoid",
+        "chance": 70,
+        "mm": 5
+      }
+    ]
+  },
+  {
+    "name": "rain chance rounds up to the avoid line",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 25,
+      "nightMin": 12,
+      "precipSum": 5.04,
+      "precipProbability": 69.6,
+      "gustMax": 20
+    },
+    "level": "avoid",
+    "reasons": [
+      {
+        "kind": "rain",
+        "level": "avoid",
+        "chance": 70,
+        "mm": 5
+      }
+    ]
+  },
+  {
+    "name": "rain likely but light",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 25,
+      "nightMin": 12,
+      "precipSum": 0,
+      "precipProbability": 40,
+      "gustMax": 20
+    },
+    "level": "risky",
+    "reasons": [
+      {
+        "kind": "rain",
+        "level": "risky",
+        "chance": 40,
+        "mm": 0
+      }
+    ]
+  },
+  {
+    "name": "a millimetre of rain",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 25,
+      "nightMin": 12,
+      "precipSum": 1,
+      "precipProbability": 10,
+      "gustMax": 20
+    },
+    "level": "risky",
+    "reasons": [
+      {
+        "kind": "rain",
+        "level": "risky",
+        "chance": 10,
+        "mm": 1
+      }
+    ]
+  },
+  {
+    "name": "gusts at the camping avoid line",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 25,
+      "nightMin": 12,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 55
+    },
+    "level": "avoid",
+    "reasons": [
+      {
+        "kind": "gusts",
+        "level": "avoid",
+        "speed": 55
+      }
+    ]
+  },
+  {
+    "name": "gusts at the risky line",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 25,
+      "nightMin": 12,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 35
+    },
+    "level": "risky",
+    "reasons": [
+      {
+        "kind": "gusts",
+        "level": "risky",
+        "speed": 35
+      }
+    ]
+  },
+  {
+    "name": "gusts just under risky",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 25,
+      "nightMin": 12,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 34.4
+    },
+    "level": "good",
+    "reasons": []
+  },
+  {
+    "name": "freezing night",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 25,
+      "nightMin": 2,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 20
+    },
+    "level": "avoid",
+    "reasons": [
+      {
+        "kind": "nightCold",
+        "level": "avoid",
+        "temp": 2
+      }
+    ]
+  },
+  {
+    "name": "cold night",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 25,
+      "nightMin": 7,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 20
+    },
+    "level": "risky",
+    "reasons": [
+      {
+        "kind": "nightCold",
+        "level": "risky",
+        "temp": 7
+      }
+    ]
+  },
+  {
+    "name": "night rounds up out of risky",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 25,
+      "nightMin": 7.5,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 20
+    },
+    "level": "good",
+    "reasons": []
+  },
+  {
+    "name": "heat at the camping avoid line",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 40,
+      "nightMin": 12,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 20
+    },
+    "level": "avoid",
+    "reasons": [
+      {
+        "kind": "heat",
+        "level": "avoid",
+        "temp": 40
+      }
+    ]
+  },
+  {
+    "name": "hot day",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 35,
+      "nightMin": 12,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 20
+    },
+    "level": "risky",
+    "reasons": [
+      {
+        "kind": "heat",
+        "level": "risky",
+        "temp": 35
+      }
+    ]
+  },
+  {
+    "name": "hiking gusts avoid",
+    "profile": "hiking",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 25,
+      "nightMin": 12,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 50
+    },
+    "level": "avoid",
+    "reasons": [
+      {
+        "kind": "gusts",
+        "level": "avoid",
+        "speed": 50
+      }
+    ]
+  },
+  {
+    "name": "hiking heat avoid",
+    "profile": "hiking",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 38,
+      "nightMin": 12,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 20
+    },
+    "level": "avoid",
+    "reasons": [
+      {
+        "kind": "heat",
+        "level": "avoid",
+        "temp": 38
+      }
+    ]
+  },
+  {
+    "name": "hiking heat risky",
+    "profile": "hiking",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 32,
+      "nightMin": 12,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 20
+    },
+    "level": "risky",
+    "reasons": [
+      {
+        "kind": "heat",
+        "level": "risky",
+        "temp": 32
+      }
+    ]
+  },
+  {
+    "name": "hiking ignores a freezing night",
+    "profile": "hiking",
+    "day": {
+      "weatherCode": 1,
+      "tempMax": 25,
+      "nightMin": 0,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 20
+    },
+    "level": "good",
+    "reasons": []
+  },
+  {
+    "name": "storm first, then the rest in order",
+    "profile": "camping",
+    "day": {
+      "weatherCode": 96,
+      "tempMax": 25,
+      "nightMin": 5,
+      "precipSum": 0,
+      "precipProbability": 10,
+      "gustMax": 40
+    },
+    "level": "avoid",
+    "reasons": [
+      {
+        "kind": "storm",
+        "level": "avoid"
+      },
+      {
+        "kind": "gusts",
+        "level": "risky",
+        "speed": 40
+      },
+      {
+        "kind": "nightCold",
+        "level": "risky",
+        "temp": 5
+      }
+    ]
+  }
+]

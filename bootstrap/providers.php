@@ -23,6 +23,7 @@ use Modules\Spots\SpotsServiceProvider;
 use Modules\Trails\TrailsServiceProvider;
 use Modules\Trips\TripsServiceProvider;
 use Modules\Verification\VerificationServiceProvider;
+use Modules\Weather\WeatherServiceProvider;
 
 return [
     AppServiceProvider::class,
@@ -36,6 +37,7 @@ return [
     SocialAuthServiceProvider::class,
     MediaServiceProvider::class,
     OrganisersServiceProvider::class,
+    WeatherServiceProvider::class,
     TripsServiceProvider::class,
     BookingsServiceProvider::class,
     PartiesServiceProvider::class,
