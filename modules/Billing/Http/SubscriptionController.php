@@ -9,6 +9,7 @@ use Modules\Billing\Actions\SendPayment;
 use Modules\Billing\Contracts\CentreSubscriptions;
 use Modules\Billing\Models\Payment;
 use Modules\Billing\Services\Settings;
+use Modules\Billing\Support\Reference;
 use Modules\Centres\Contracts\CentreManagers;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
@@ -58,6 +59,7 @@ final class SubscriptionController
                 'id' => $latest->id, 'months' => (int) $latest->months, 'priceMillimes' => $latest->price_millimes,
                 'sentAt' => Iso::format($latest->created_at), 'status' => $latest->status, 'reason' => $latest->reason,
             ] : null,
+            'reference' => Reference::forUser($userId),
             'account' => $settings['rib'] !== null && $settings['holderName'] !== null
                 ? ['rib' => $settings['rib'], 'holderName' => $settings['holderName']] : null,
             'serverTime' => Iso::format(now()),

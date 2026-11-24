@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Modules\Billing\Models\CreditEntry;
 use Modules\Billing\Models\CreditPack;
 use Modules\Billing\Models\Payment;
+use Modules\Billing\Support\Reference;
 use Modules\Shared\Support\Iso;
 use Modules\Trips\Contracts\TripRequests;
 
@@ -60,6 +61,7 @@ final class CreditsPresenter
             ])->values()->all(),
             'packs' => CreditPack::query()->where('active', true)->orderBy('position')->orderBy('credits')->get()
                 ->map(fn (CreditPack $p) => ['id' => $p->id, 'credits' => $p->credits, 'priceMillimes' => $p->price_millimes])->all(),
+            'reference' => Reference::forUser($userId),
             'account' => $settings['rib'] !== null && $settings['holderName'] !== null
                 ? ['rib' => $settings['rib'], 'holderName' => $settings['holderName']] : null,
             'serverTime' => Iso::format($now),

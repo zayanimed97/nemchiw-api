@@ -37,7 +37,7 @@ final class SendPayment
 
         return $this->store($userId, $receiptBytes, [
             'kind' => Payment::CREDITS, 'pack_id' => $pack->id, 'credits' => $pack->credits,
-            'price_millimes' => $pack->price_millimes, 'reference' => Reference::make('C'),
+            'price_millimes' => $pack->price_millimes, 'reference' => Reference::forUser($userId),
         ]);
     }
 
@@ -54,7 +54,7 @@ final class SendPayment
 
         return $this->store($userId, $receiptBytes, [
             'kind' => Payment::SUBSCRIPTION, 'months' => $months, 'centre_id' => $centreId,
-            'price_millimes' => (int) $price, 'reference' => Reference::make('S'),
+            'price_millimes' => (int) $price, 'reference' => Reference::forUser($userId),
         ]);
     }
 

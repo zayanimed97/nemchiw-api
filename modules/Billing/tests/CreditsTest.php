@@ -42,7 +42,7 @@ it('freezes the pack and its price when the receipt is sent', function () {
     expect($payment->kind)->toBe('credits')
         ->and($payment->credits)->toBe(8)
         ->and($payment->price_millimes)->toBe(180000)
-        ->and($payment->reference)->toStartWith('NMW-C-');
+        ->and($payment->reference)->toBe('NMW-'.strtoupper(substr($this->momen->id, -6)));
 });
 
 it('refuses a purchase from someone who is not certified', function () {
@@ -99,4 +99,13 @@ it('mentions the soonest expiry only within 30 days', function () {
     $this->withToken(tokenFor($this->momen))->getJson('/api/v1/me/credits')
         ->assertJsonPath('balance', 12)
         ->assertJsonPath('expiring', ['credits' => 4, 'expiresAt' => '2026-12-17T10:00:00.000Z']);
+});
+
+it('gives the organiser one reference to write on every transfer, known before sending', function () {
+    $reference = $this->withToken(tokenFor($this->momen))->getJson('/api/v1/me/credits')->json('reference');
+
+    expect($reference)->toBe('NMW-'.strtoupper(substr($this->momen->id, -6)));
+    buyPack($this, $this->momen, creditPack(2)->id);
+    buyPack($this, $this->momen, creditPack(8)->id);
+    expect(Payment::query()->pluck('reference')->unique()->values()->all())->toBe([$reference]);
 });

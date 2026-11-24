@@ -26,7 +26,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('months')->nullable();
             $table->string('centre_id', 64)->nullable();
             $table->unsignedInteger('price_millimes')->default(0); // frozen when sent
-            $table->string('reference', 20)->nullable()->unique();
+            $table->string('reference', 20)->nullable()->index(); // the payer's own, the same on every transfer
         });
 
         Schema::table('credit_entries', function (Blueprint $table) {
