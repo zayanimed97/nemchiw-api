@@ -6,12 +6,13 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\Billing\Models\Payment;
 use Modules\Billing\Services\CreditLedger;
+use Modules\Billing\Services\EloquentCentreSubscriptions;
 use Modules\Shared\Events\PaymentDecided;
 
 /** The team's decision on a waiting receipt (the Payments queue). Credits arrive only here. */
 final class DecidePayment
 {
-    public function __construct(private readonly CreditLedger $ledger) {}
+    public function __construct(private readonly CreditLedger $ledger, private readonly EloquentCentreSubscriptions $subscriptions) {}
 
     public function accept(string $paymentId, string $adminId): void
     {
@@ -24,6 +25,9 @@ final class DecidePayment
                     CarbonImmutable::now()->addMonths((int) config('billing.purchase_months')), null, $adminId, $payment->id);
                 event(new PaymentDecided($payment->organiser_id, $payment->id, 'accepted', Payment::CREDITS,
                     credits: $credits, balance: $this->ledger->balance($payment->organiser_id)));
+            } else {
+                $until = $this->subscriptions->extend((string) $payment->centre_id, (int) $payment->months);
+                event(new PaymentDecided($payment->organiser_id, $payment->id, 'accepted', Payment::SUBSCRIPTION, until: $until));
             }
         });
     }

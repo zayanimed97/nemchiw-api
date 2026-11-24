@@ -1,7 +1,9 @@
 <?php
 
 use Carbon\CarbonImmutable;
+use Modules\Billing\Contracts\CentreSubscriptions;
 use Modules\Centres\Actions\LinkManager;
+use Modules\Centres\Contracts\CentreListing;
 use Modules\Centres\Models\Centre;
 use Modules\Centres\Models\CentreExtra;
 use Modules\Centres\Models\StayOption;
@@ -11,6 +13,7 @@ function listedCentre(): array
     $centre = Centre::factory()->create(['id' => 'pins-de-tabarka', 'checkin_from' => '14:00', 'checkout_by' => '12:00', 'activities' => ['hiking'], 'own_activities' => ['Kayak tours']]);
     $hedi = tripReady();
     app(LinkManager::class)->link($centre->id, $hedi->id);
+    subscribe($centre->id);
     $camping = StayOption::query()->create(['centre_id' => $centre->id, 'name' => ['en' => 'Camping access'], 'included' => [], 'unit' => 'person', 'price_tnd' => 25, 'default_allocation' => 30]);
     $cabin = StayOption::query()->create(['centre_id' => $centre->id, 'name' => ['en' => 'Cabin for 4'], 'included' => [], 'unit' => 'unit', 'capacity' => 4, 'price_tnd' => 250, 'default_allocation' => 3, 'position' => 1]);
     $bike = CentreExtra::query()->create(['centre_id' => $centre->id, 'name' => ['en' => 'Bike'], 'price_tnd' => 15, 'per' => 'stay', 'stock' => 3]);
@@ -65,4 +68,11 @@ it('refuses more than 14 nights', function () {
     [$centre] = listedCentre();
 
     $this->getJson("/api/v1/centres/{$centre->id}/availability?checkIn=2026-11-06&nights=15")->assertStatus(422);
+});
+
+it('is not bookable once the subscription has ended', function () {
+    [$centre] = listedCentre();
+    app(CentreSubscriptions::class)->setUntil($centre->id, now('Africa/Tunis')->subDay()->toDateString(), 'admin');
+
+    expect(app(CentreListing::class)->bookable($centre->id))->toBeFalse();
 });

@@ -27,6 +27,7 @@ use Modules\Shared\Events\SafetyRosterChanged;
 use Modules\Shared\Events\SafetyRoundRequested;
 use Modules\Shared\Events\StayReminderDue;
 use Modules\Shared\Events\StayReviewInviteDue;
+use Modules\Shared\Events\SubscriptionEnding;
 use Modules\Shared\Events\TripReminderDue;
 use Modules\Shared\Places\PlaceModerated;
 use Modules\Trips\Contracts\TripRequests;
@@ -202,13 +203,25 @@ final class SendPushes
     /** A receipt decided: credits added, or why not (opens Buy credits). */
     public function paymentDecided(PaymentDecided $event): void
     {
-        if ($event->kind !== 'credits') {
-            return; // subscriptions: Task 4
+        if ($event->kind === 'subscription') {
+            $notice = $event->status === 'accepted'
+                ? new Notice($event->userId, 'subscription_renewed', ['date' => $this->day((string) $event->until)], body: 'subscription_renewed_body', data: ['type' => 'subscription', 'screen' => 'tab'])
+                : new Notice($event->userId, 'payment_rejected', [], body: 'payment_rejected_body', data: ['type' => 'subscription', 'screen' => 'renew']);
+            $this->sender->send([$notice]);
+
+            return;
         }
         $notice = $event->status === 'accepted'
             ? new Notice($event->userId, 'credits_added', ['credits' => (string) $event->credits, 'balance' => (string) $event->balance], body: 'credits_added_body', data: ['type' => 'credits', 'screen' => 'tab'])
             : new Notice($event->userId, 'payment_rejected', [], body: 'payment_rejected_body', data: ['type' => 'credits', 'screen' => 'buy']);
         $this->sender->send([$notice]);
+    }
+
+    /** 7 days and 1 day before a centre's subscription ends. */
+    public function subscriptionEnding(SubscriptionEnding $event): void
+    {
+        $this->sender->send([new Notice($event->managerId, 'subscription_ending', ['date' => $this->day($event->until)],
+            body: 'subscription_ending_body', data: ['type' => 'subscription', 'screen' => 'renew'])]);
     }
 
     /** 14 days before bought credits run out. */

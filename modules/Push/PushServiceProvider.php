@@ -23,6 +23,7 @@ use Modules\Shared\Events\SafetyRosterChanged;
 use Modules\Shared\Events\SafetyRoundRequested;
 use Modules\Shared\Events\StayReminderDue;
 use Modules\Shared\Events\StayReviewInviteDue;
+use Modules\Shared\Events\SubscriptionEnding;
 use Modules\Shared\Events\TripReminderDue;
 use Modules\Shared\Places\PlaceModerated;
 use Modules\Shared\Providers\ModuleServiceProvider;
@@ -58,6 +59,7 @@ class PushServiceProvider extends ModuleServiceProvider
         Event::listen(ReviewDecided::class, [SendPushes::class, 'reviewDecided']);
         Event::listen(NoticeIssued::class, [SendPushes::class, 'notice']);
         Event::listen(CreditsExpiring::class, [SendPushes::class, 'creditsExpiring']);
+        Event::listen(SubscriptionEnding::class, [SendPushes::class, 'subscriptionEnding']);
         Event::listen(PaymentDecided::class, [SendPushes::class, 'paymentDecided']);
     }
 }

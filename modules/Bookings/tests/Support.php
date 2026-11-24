@@ -19,6 +19,7 @@ function pins(array $cabin = []): array
     $centre = Centre::factory()->create(['id' => 'pins-de-tabarka', 'checkin_from' => '14:00', 'open_months' => range(1, 12)]);
     $hedi = tripReady(['first_name' => 'Hedi']);
     app(LinkManager::class)->link($centre->id, $hedi->id);
+    subscribe($centre->id);
     $camping = StayOption::query()->create(['centre_id' => $centre->id, 'name' => ['en' => 'Camping access'], 'included' => [], 'unit' => 'person', 'price_tnd' => 25, 'default_allocation' => 30]);
     $cabin4 = StayOption::query()->create(array_merge(['centre_id' => $centre->id, 'name' => ['en' => 'Cabin for 4'], 'included' => [], 'unit' => 'unit', 'capacity' => 4, 'price_tnd' => 250, 'default_allocation' => 3, 'position' => 1], $cabin));
     $bike = CentreExtra::query()->create(['centre_id' => $centre->id, 'name' => ['en' => 'Bike'], 'price_tnd' => 15, 'per' => 'stay', 'stock' => 3]);

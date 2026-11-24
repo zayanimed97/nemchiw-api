@@ -13,6 +13,7 @@ function managedCentre(): array
     $centre = Centre::factory()->create(['id' => 'pins-de-tabarka']);
     $hedi = tripReady();
     app(LinkManager::class)->link($centre->id, $hedi->id);
+    subscribe($centre->id);
 
     return [$centre, $hedi, tokenFor($hedi)];
 }

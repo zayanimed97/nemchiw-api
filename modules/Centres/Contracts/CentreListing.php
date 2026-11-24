@@ -5,7 +5,7 @@ namespace Modules\Centres\Contracts;
 /** A centre's listing as Bookings needs it. */
 interface CentreListing
 {
-    /** A manager, not taken off, at least one option, and a manager who isn't banned. */
+    /** A manager, not taken off, at least one option, a subscription that covers today, and a manager who isn't banned. */
     public function bookable(string $centreId): bool;
 
     /**

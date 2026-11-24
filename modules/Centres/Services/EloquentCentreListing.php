@@ -3,6 +3,7 @@
 namespace Modules\Centres\Services;
 
 use Carbon\CarbonImmutable;
+use Modules\Billing\Contracts\CentreSubscriptions;
 use Modules\Centres\Contracts\CentreListing;
 use Modules\Centres\Contracts\CentreManagers;
 use Modules\Centres\Models\Centre;
@@ -15,6 +16,7 @@ final class EloquentCentreListing implements CentreListing
 {
     public function __construct(
         private readonly CentreManagers $managers,
+        private readonly CentreSubscriptions $subscriptions,
         private readonly Availability $availability,
         private readonly Accounts $accounts,
     ) {}
@@ -26,6 +28,7 @@ final class EloquentCentreListing implements CentreListing
 
         return $centre !== null && $owner !== null && $centre->bookings_off_at === null
             && StayOption::query()->where('centre_id', $centreId)->exists()
+            && $this->subscriptions->isActive($centreId)
             && ! $this->accounts->isBanned($owner); // a banned manager can't answer requests
     }
 

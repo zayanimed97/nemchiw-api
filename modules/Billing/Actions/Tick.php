@@ -3,24 +3,30 @@
 namespace Modules\Billing\Actions;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Modules\Billing\Models\CreditEntry;
 use Modules\Billing\Services\CreditLedger;
+use Modules\Centres\Contracts\CentreManagers;
 use Modules\Shared\Events\CreditsExpiring;
+use Modules\Shared\Events\SubscriptionEnding;
 use Modules\Shared\Support\Iso;
 
-/** Hourly: expires lots past their date, and warns once 14 days before a lot with credits left expires. */
+/**
+ * Hourly: expires lots past their date, warns once 14 days before a lot with credits left expires,
+ * and tells a centre's manager 7 days and 1 day before the subscription ends.
+ */
 final class Tick
 {
     public const WARN_DAYS = 14;
 
-    public function __construct(private readonly CreditLedger $ledger) {}
+    public function __construct(private readonly CreditLedger $ledger, private readonly CentreManagers $managers) {}
 
-    /** @return array{expired: int, warned: int} */
+    /** @return array{expired: int, warned: int, reminded: int} */
     public function __invoke(): array
     {
         $now = CarbonImmutable::now();
 
-        return ['expired' => $this->ledger->expireDue($now), 'warned' => $this->warn($now)];
+        return ['expired' => $this->ledger->expireDue($now), 'warned' => $this->warn($now), 'reminded' => $this->remindCentres($now)];
     }
 
     private function warn(CarbonImmutable $now): int
@@ -39,5 +45,28 @@ final class Tick
         }
 
         return $warned;
+    }
+
+    private function remindCentres(CarbonImmutable $now): int
+    {
+        $today = $now->setTimezone('Africa/Tunis')->startOfDay();
+        $sent = 0;
+        foreach ([7, 1] as $days) {
+            $column = "reminded_{$days}_for";
+            $until = $today->addDays($days)->toDateString();
+            $rows = DB::table('centre_subscriptions')->where('until', $until)
+                ->where(fn ($q) => $q->whereNull($column)->orWhere($column, '!=', $until))->get();
+            foreach ($rows as $row) {
+                $claimed = DB::table('centre_subscriptions')->where('centre_id', $row->centre_id)
+                    ->where(fn ($q) => $q->whereNull($column)->orWhere($column, '!=', $until))->update([$column => $until]);
+                $manager = $this->managers->ownerOf($row->centre_id);
+                if ($claimed === 1 && $manager !== null) {
+                    event(new SubscriptionEnding($manager, $row->centre_id, $until, $days));
+                    $sent++;
+                }
+            }
+        }
+
+        return $sent;
     }
 }

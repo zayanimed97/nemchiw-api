@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Testing\TestResponse;
+use Modules\Billing\Contracts\CentreSubscriptions;
 use Modules\Billing\Models\CreditPack;
 use Modules\Identity\Models\User;
 use Modules\Media\Testing\Images;
@@ -24,4 +25,15 @@ function buyPack($test, User $user, string $packId): TestResponse
 {
     return $test->withToken(tokenFor($user))
         ->post('/api/v1/me/credits/purchases', ['packId' => $packId, 'receipt' => Images::upload(Images::jpeg())], ['Accept' => 'application/json']);
+}
+
+/** A centre whose subscription runs far ahead (bookable as far as money goes). */
+function subscribe(string $centreId): void
+{
+    app(CentreSubscriptions::class)->setUntil($centreId, '2099-12-31', 'test');
+}
+
+function unsubscribe(string $centreId): void
+{
+    app(CentreSubscriptions::class)->setUntil($centreId, null, 'test');
 }

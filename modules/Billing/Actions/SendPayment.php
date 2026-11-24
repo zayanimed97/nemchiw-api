@@ -7,6 +7,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Billing\Models\CreditPack;
 use Modules\Billing\Models\Payment;
 use Modules\Billing\Support\Reference;
+use Modules\Centres\Contracts\CentreManagers;
 use Modules\Media\Contracts\ReceiptPhotos;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Shared\Errors\ApiErrorCode;
@@ -18,7 +19,11 @@ use Modules\Shared\Errors\ApiException;
  */
 final class SendPayment
 {
-    public function __construct(private readonly ReceiptPhotos $receipts, private readonly OrganiserRecords $organisers) {}
+    public function __construct(
+        private readonly ReceiptPhotos $receipts,
+        private readonly OrganiserRecords $organisers,
+        private readonly CentreManagers $managers,
+    ) {}
 
     public function buyCredits(string $userId, string $packId, string $receiptBytes): Payment
     {
@@ -33,6 +38,23 @@ final class SendPayment
         return $this->store($userId, $receiptBytes, [
             'kind' => Payment::CREDITS, 'pack_id' => $pack->id, 'credits' => $pack->credits,
             'price_millimes' => $pack->price_millimes, 'reference' => Reference::make('C'),
+        ]);
+    }
+
+    public function renew(string $userId, int $months, string $receiptBytes): Payment
+    {
+        $centreId = $this->managers->centreOf($userId);
+        if ($centreId === null) {
+            throw new ApiException(ApiErrorCode::NotCentreManager, 'Only a centre manager renews');
+        }
+        $price = DB::table('subscription_options')->where('months', $months)->value('price_millimes');
+        if ($price === null) {
+            throw ValidationException::withMessages(['months' => 'Choose 1, 3 or 12 months']);
+        }
+
+        return $this->store($userId, $receiptBytes, [
+            'kind' => Payment::SUBSCRIPTION, 'months' => $months, 'centre_id' => $centreId,
+            'price_millimes' => (int) $price, 'reference' => Reference::make('S'),
         ]);
     }
 
