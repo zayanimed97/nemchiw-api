@@ -7,6 +7,8 @@ return [
     'viewing_seconds' => 90,
     // A joined request's conversation stays writable this many days after the trip ends.
     'joined_open_days' => 7,
+    // A cancelled trip's conversations stay writable this long, for campers who already paid.
+    'cancelled_open_days' => 7,
     'photo_max_kb' => 8192,
     'messages_per_minute' => 30,
     'photos_per_hour' => 20,

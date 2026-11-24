@@ -6,11 +6,16 @@ use Modules\Chat\Models\Conversation;
 use Modules\Chat\Services\Conversations;
 use Modules\Identity\Contracts\People;
 use Modules\Shared\Events\RequestChanged;
+use Modules\Trips\Contracts\TripRequests;
 
 /** Every later change becomes a system line; an ending closes the conversation. */
 final class FollowRequest
 {
-    public function __construct(private readonly Conversations $conversations, private readonly People $people) {}
+    public function __construct(
+        private readonly Conversations $conversations,
+        private readonly People $people,
+        private readonly TripRequests $requests,
+    ) {}
 
     public function handle(RequestChanged $event): void
     {
@@ -35,7 +40,15 @@ final class FollowRequest
         if ($actorId !== null) {
             $params['name'] = (string) ($this->people->publicProfiles([$actorId])[$actorId]['firstName'] ?? '');
         }
-        if (in_array($event->change, RequestChanged::ENDINGS, true)) {
+        if ($event->change === 'trip_cancelled') {
+            // Campers who already paid sort it out with the organiser here: open a week more.
+            $trip = $this->requests->trip($event->tripId);
+            if (($trip['cancelReason'] ?? null) !== null) {
+                $params['name'] = (string) ($this->people->publicProfiles([$event->organiserId])[$event->organiserId]['firstName'] ?? '');
+                $params['reason'] = (string) $trip['cancelReason'];
+            }
+            $conversation->forceFill(['closes_at' => now()->addDays((int) config('chat.cancelled_open_days'))])->save();
+        } elseif (in_array($event->change, RequestChanged::ENDINGS, true)) {
             $conversation->forceFill(['closes_at' => now()])->save();
         }
         $this->conversations->system($conversation, $event->change, $params, $actorId);

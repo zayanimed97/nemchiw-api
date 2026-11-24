@@ -81,6 +81,8 @@ final class EloquentTripRequests implements TripRequests
             'longitude' => isset($trip->destination['longitude']) ? (float) $trip->destination['longitude'] : null,
             'placeNames' => (array) ($trip->destination['name'] ?? []),
             'contact' => $trip->contact_phone === null ? null : ['name' => (string) $trip->contact_name, 'phone' => $trip->contact_phone, 'locale' => $trip->contact_locale ?? 'ar'],
+            'cancelReason' => $trip->cancel_reason,
+            'cancelledBy' => $trip->cancelled_by,
         ];
     }
 

@@ -52,7 +52,7 @@ it('tells every open conversation of a cancelled trip', function () {
     [$first] = askToJoin($this, $trip);
     [$second] = askToJoin($this, $trip, tripReady(['first_name' => 'Nour']));
 
-    $this->withToken(tokenFor(User::find($trip->organiser_id)))->postJson("/api/v1/trips/{$trip->id}/cancel")->assertOk();
+    $this->withToken(tokenFor(User::find($trip->organiser_id)))->postJson("/api/v1/trips/{$trip->id}/cancel", ['reason' => 'Not enough people this time.'])->assertOk();
 
     foreach ([$first, $second] as $c) {
         expect(Message::query()->where('conversation_id', $c->id)->orderByDesc('id')->value('system_key'))->toBe('trip_cancelled');

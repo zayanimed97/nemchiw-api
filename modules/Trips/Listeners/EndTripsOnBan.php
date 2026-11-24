@@ -23,7 +23,7 @@ final class EndTripsOnBan
     {
         Trip::query()->where('organiser_id', $event->userId)
             ->whereIn('status', [TripStatus::DRAFT, TripStatus::PUBLISHED])
-            ->each(fn (Trip $trip) => ($this->cancel)($trip, 'admin', counts: false));
+            ->each(fn (Trip $trip) => ($this->cancel)($trip, 'admin', 'admin'));
 
         TripRequest::query()->where('leader_id', $event->userId)->whereNull('party_id')
             ->whereIn('status', RequestStatus::OPEN)

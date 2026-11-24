@@ -148,7 +148,7 @@ it('cancelling the trip counts every member of an accepted party', function () {
     askAsParty($this, $leader, $party, $trip)->assertCreated();
     acceptAsOrganiser($this, TripRequest::query()->sole());
 
-    $this->withToken(tokenFor(User::find($trip->organiser_id)))->postJson("/api/v1/trips/{$trip->id}/cancel")->assertOk();
+    $this->withToken(tokenFor(User::find($trip->organiser_id)))->postJson("/api/v1/trips/{$trip->id}/cancel", ['reason' => 'Not enough people this time.'])->assertOk();
 
     expect(app(OrganiserRecords::class)->cards([$trip->organiser_id])[$trip->organiser_id]['record']['cancelledCampers'])->toBe(4);
 });

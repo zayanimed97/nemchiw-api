@@ -15,6 +15,7 @@ return [
     'joined_you' => "You're in · :trip",
     'joined' => ':name joined · :trip',
     'trip_cancelled' => 'Trip cancelled · :trip',
+    'trip_cancelled_system_body' => "This trip can't go ahead as planned.",
     'reminder' => 'Tomorrow · :trip',
     'reminder_meetup' => 'Meetup at :time',
     'reminder_pay' => 'Pay and scan the code before you go',

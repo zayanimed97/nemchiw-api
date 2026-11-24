@@ -4,11 +4,14 @@ namespace Modules\Trips\Http;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Shared\Errors\ApiErrorCode;
+use Modules\Shared\Errors\ApiException;
 use Modules\Trips\Actions\CancelTrip;
 use Modules\Trips\Actions\RequestTransitions;
 use Modules\Trips\Actions\ScanJoinCode;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Models\TripRequest;
+use Modules\Trips\Services\CancelRefunds;
 use Modules\Trips\Services\TripPresenter;
 
 final class TripRequestsController
@@ -39,12 +42,36 @@ final class TripRequestsController
         return new JsonResponse($this->presenter->detail($tripRequest->trip()->firstOrFail(), $userId));
     }
 
+    /** POST /trips/{id}/cancel {reason}: the organiser's words reach every camper. */
     public function cancelTrip(Request $request, string $id, CancelTrip $cancel): JsonResponse
     {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:300']]);
         $userId = $this->userId($request);
-        $trip = $cancel(Trip::query()->findOrFail($id), $userId);
+        $result = $cancel(Trip::query()->findOrFail($id), $userId, 'organiser', $data['reason']);
 
-        return new JsonResponse($this->presenter->detail($trip, $userId));
+        return new JsonResponse([
+            'trip' => $this->presenter->detail($result['trip']->refresh(), $userId),
+            'refunded' => $result['refunded'],
+            'refundReason' => $result['refundReason'],
+        ]);
+    }
+
+    /** GET /trips/{id}/cancel-preview: what cancelling now would do with the credits (nothing is written). */
+    public function cancelPreview(Request $request, string $id, CancelRefunds $refunds): JsonResponse
+    {
+        $trip = Trip::query()->findOrFail($id);
+        if ($trip->organiser_id !== $this->userId($request)) {
+            throw new ApiException(ApiErrorCode::Forbidden, 'Only the organiser can cancel this trip');
+        }
+        $decision = $refunds->decide($trip, 'organiser');
+
+        return new JsonResponse([
+            'refundable' => $decision['refundable'],
+            'refundReason' => $decision['refundReason'],
+            'weather' => $decision['weather'] === 'unavailable' ? 'unavailable' : 'ok',
+            'then' => $decision['then'],
+            'now' => $decision['now'],
+        ]);
     }
 
     public function scan(Request $request, string $id, ScanJoinCode $scan): JsonResponse

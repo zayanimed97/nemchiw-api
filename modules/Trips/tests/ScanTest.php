@@ -50,7 +50,7 @@ it('refuses someone who is not on the request', function () {
 it('refuses a request that is not accepted any more (stale screen after a cancellation)', function () {
     $request = TripRequestFactory::new()->accepted()->create();
     $code = codeFor($request);
-    $this->withToken(tokenFor(User::find($request->trip->organiser_id)))->postJson("/api/v1/trips/{$request->trip_id}/cancel");
+    $this->withToken(tokenFor(User::find($request->trip->organiser_id)))->postJson("/api/v1/trips/{$request->trip_id}/cancel", ['reason' => 'Not enough people this time.']);
 
     scan($this, $request, $code)->assertStatus(409)->assertJsonPath('code', 'not_accepted');
 });

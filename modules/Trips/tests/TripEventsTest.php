@@ -68,7 +68,7 @@ it('marks requests ended by a trip cancellation', function () {
     TripRequestFactory::new()->forTrip($trip)->create();
     TripRequestFactory::new()->forTrip($trip)->accepted()->create();
 
-    $this->withToken(tokenFor(User::find($trip->organiser_id)))->postJson("/api/v1/trips/{$trip->id}/cancel")->assertOk();
+    $this->withToken(tokenFor(User::find($trip->organiser_id)))->postJson("/api/v1/trips/{$trip->id}/cancel", ['reason' => 'Not enough people this time.'])->assertOk();
 
     expect(collect($seen)->pluck('change')->all())->toBe(['trip_cancelled', 'trip_cancelled']);
     expect(collect($seen)->pluck('by')->unique()->all())->toBe(['organiser']);

@@ -3,31 +3,59 @@
 namespace Modules\Trips\Actions;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Billing\Contracts\TripCredits;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Models\TripRequest;
+use Modules\Trips\Services\CancelRefunds;
+use Modules\Trips\Services\TripWeatherChecks;
 use Modules\Trips\Support\RequestStatus;
 use Modules\Trips\Support\TripStatus;
 
 final class CancelTrip
 {
-    public function __construct(private readonly RequestTransitions $transitions, private readonly OrganiserRecords $records) {}
+    public function __construct(
+        private readonly RequestTransitions $transitions,
+        private readonly OrganiserRecords $records,
+        private readonly TripCredits $credits,
+        private readonly CancelRefunds $refunds,
+        private readonly TripWeatherChecks $weather,
+    ) {}
 
-    /** By the organiser: counts. By the system (rejected draft place): pass $counts = false. */
-    public function __invoke(Trip $trip, string $actorId, bool $counts = true): Trip
+    /**
+     * `$by`: organiser (counts on the record, needs a reason), system (a rejected or stale draft:
+     * refunded, not counted) or admin (a take-down or a ban: not refunded, not counted).
+     *
+     * @return array{trip: Trip, refunded: int, refundReason: ?string}
+     */
+    public function __invoke(Trip $trip, string $actorId, string $by = 'organiser', ?string $reason = null): array
     {
-        return DB::transaction(function () use ($trip, $actorId, $counts) {
+        $decision = DB::transaction(function () use ($trip, $actorId, $by) {
             $trip = Trip::query()->lockForUpdate()->findOrFail($trip->id);
-            if ($counts && $trip->organiser_id !== $actorId) {
+            if ($by === 'organiser' && $trip->organiser_id !== $actorId) {
                 throw new ApiException(ApiErrorCode::Forbidden, 'Only the organiser can cancel this trip');
             }
             if (! in_array($trip->status, [TripStatus::DRAFT, TripStatus::PUBLISHED], true)) {
                 throw new ApiException(ApiErrorCode::TripNotOpen, 'This trip is already closed');
             }
+
+            return $this->refunds->decide($trip, $by);
+        });
+        if ($decision['now'] !== null) {
+            $this->weather->snapshot($trip, 'cancel', $decision['now']);
+        }
+
+        return DB::transaction(function () use ($trip, $by, $reason, $decision) {
+            $trip = Trip::query()->lockForUpdate()->findOrFail($trip->id);
+            if (! in_array($trip->status, [TripStatus::DRAFT, TripStatus::PUBLISHED], true)) {
+                throw new ApiException(ApiErrorCode::TripNotOpen, 'This trip is already closed');
+            }
+            $counts = $by === 'organiser';
+            // The reason is saved first: the request endings below tell campers, and they read it.
+            $trip->forceFill(['cancel_reason' => $counts ? $reason : null, 'cancelled_by' => $by])->save();
             $cancelledCampers = 0;
-            $by = $counts ? 'organiser' : 'system';
             foreach (TripRequest::query()->where('trip_id', $trip->id)->whereIn('status', RequestStatus::OPEN)->get() as $request) {
                 if ($request->status === RequestStatus::PENDING) {
                     $this->transitions->end($request, RequestStatus::DECLINED, $by, 'trip_cancelled');
@@ -44,8 +72,11 @@ final class CancelTrip
                     $this->records->bump($trip->organiser_id, 'cancelled_campers', $cancelledCampers);
                 }
             }
+            $refunded = $decision['refundable'] > 0
+                ? $this->credits->refund($trip->organiser_id, $trip->id, (string) $decision['refundReason'])
+                : 0;
 
-            return $trip;
+            return ['trip' => $trip, 'refunded' => $refunded, 'refundReason' => $refunded > 0 ? $decision['refundReason'] : null];
         });
     }
 }

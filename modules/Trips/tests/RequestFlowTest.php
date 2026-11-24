@@ -117,8 +117,8 @@ it('cancels a trip: one cancelled trip, one cancelled camper per accepted or joi
     TripRequestFactory::new()->accepted()->forTrip($trip)->create();
     TripRequestFactory::new()->joined()->forTrip($trip)->count(2)->create();
 
-    $this->withToken(tokenFor(User::find($trip->organiser_id)))->postJson("/api/v1/trips/{$trip->id}/cancel")
-        ->assertOk()->assertJsonPath('status', 'cancelled');
+    $this->withToken(tokenFor(User::find($trip->organiser_id)))->postJson("/api/v1/trips/{$trip->id}/cancel", ['reason' => 'Not enough people this time.'])
+        ->assertOk()->assertJsonPath('trip.status', 'cancelled');
 
     expect(record($trip->organiser_id))->cancelledTrips->toBe(1)->cancelledCampers->toBe(3);
     expect($pending->fresh()->status)->toBe('declined');
@@ -128,8 +128,8 @@ it('cancels a trip: one cancelled trip, one cancelled camper per accepted or joi
 it('lets only the organiser cancel a trip, once', function () {
     $trip = TripFactory::new()->create();
 
-    $this->withToken(tokenFor(tripReady()))->postJson("/api/v1/trips/{$trip->id}/cancel")->assertStatus(403);
-    $this->withToken(tokenFor(User::find($trip->organiser_id)))->postJson("/api/v1/trips/{$trip->id}/cancel")->assertOk();
-    $this->withToken(tokenFor(User::find($trip->organiser_id)))->postJson("/api/v1/trips/{$trip->id}/cancel")
+    $this->withToken(tokenFor(tripReady()))->postJson("/api/v1/trips/{$trip->id}/cancel", ['reason' => 'Not enough people this time.'])->assertStatus(403);
+    $this->withToken(tokenFor(User::find($trip->organiser_id)))->postJson("/api/v1/trips/{$trip->id}/cancel", ['reason' => 'Not enough people this time.'])->assertOk();
+    $this->withToken(tokenFor(User::find($trip->organiser_id)))->postJson("/api/v1/trips/{$trip->id}/cancel", ['reason' => 'Not enough people this time.'])
         ->assertStatus(409)->assertJsonPath('code', 'trip_not_open');
 });

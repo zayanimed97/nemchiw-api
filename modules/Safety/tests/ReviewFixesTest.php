@@ -88,7 +88,7 @@ it('keeps nothing but the fact when a status says sharing is off, and lists no n
 it('ends the network and stops writing when the trip is cancelled', function () {
     [$network, $organiser] = runningTrip($this, 1);
 
-    $this->withToken(tokenFor($organiser))->postJson("/api/v1/trips/{$network->subject_id}/cancel")->assertOk();
+    $this->withToken(tokenFor($organiser))->postJson("/api/v1/trips/{$network->subject_id}/cancel", ['reason' => 'Not enough people this time.'])->assertOk();
 
     expect($network->fresh()->ends_at->lte(now()))->toBeTrue()
         ->and(app(SendHourly::class)(CarbonImmutable::parse('2026-10-10 12:00', 'Africa/Tunis')))->toBe(0);

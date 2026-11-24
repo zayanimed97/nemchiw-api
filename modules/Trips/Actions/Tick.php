@@ -29,7 +29,7 @@ final class Tick
             ->whereIn('trip_id', (clone $started)->where('status', TripStatus::PUBLISHED)->select('id'))
             ->each(fn (TripRequest $request) => $this->transitions->end($request, RequestStatus::LAPSED, 'system'));
 
-        (clone $started)->where('status', TripStatus::DRAFT)->each(fn (Trip $trip) => ($this->cancel)($trip, 'system', counts: false));
+        (clone $started)->where('status', TripStatus::DRAFT)->each(fn (Trip $trip) => ($this->cancel)($trip, 'system', 'system'));
 
         Trip::query()->where('status', TripStatus::PUBLISHED)->where('ends_at', '<=', now())->each(function (Trip $trip) {
             DB::transaction(function () use ($trip) {

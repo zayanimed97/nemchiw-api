@@ -15,6 +15,7 @@ return [
     'joined_you' => 'راك معاهم · :trip',
     'joined' => ':name دخل للخرجة · :trip',
     'trip_cancelled' => 'الخرجة تلغات · :trip',
+    'trip_cancelled_system_body' => 'الخرجة هاذي ما تنجّمش تصير كيف ما كان مبرمج.',
     'reminder' => 'غدوة · :trip',
     'reminder_meetup' => 'الموعد على :time',
     'reminder_pay' => 'خلّص وسكاني الكود قبل ما تمشي',

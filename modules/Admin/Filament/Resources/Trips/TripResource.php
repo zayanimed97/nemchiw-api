@@ -44,7 +44,7 @@ final class TripResource extends Resource
                     ->modalDescription('Cancels the trip for everyone. It does not count against the organiser.')
                     ->visible(fn (Trip $record) => in_array($record->status, ['draft', 'published'], true))
                     ->action(function (Trip $record) {
-                        app(CancelTrip::class)($record, 'admin', counts: false);
+                        app(CancelTrip::class)($record, 'admin', 'admin');
                         AdminAction::query()->create(['admin_id' => auth('admin')->id(), 'action' => 'taken_down',
                             'target_kind' => 'trip', 'target_id' => $record->id, 'changes' => null]);
                     }),

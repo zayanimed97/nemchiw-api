@@ -21,7 +21,7 @@ final class SettleDraftTrips
                 if ($event->status === PlaceStatus::LIVE && $trip->starts_at->isFuture()) {
                     $trip->forceFill(['status' => TripStatus::PUBLISHED])->save();
                 } else {
-                    ($this->cancel)($trip, 'system', counts: false);
+                    ($this->cancel)($trip, 'system', 'system');
                 }
             });
     }

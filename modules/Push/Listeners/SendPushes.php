@@ -96,7 +96,10 @@ final class SendPushes
             'declined' => $toCamper('declined'),
             'cancelled' => $toCamper('cancelled'),
             'scanned' => [...$toCamper('joined_you'), $toOrganiser('joined')],
-            'trip_cancelled' => $toCamper('trip_cancelled'),
+            // The organiser's own words as the text; a cancel by the system or the team says so plainly.
+            'trip_cancelled' => ($trip['cancelReason'] ?? null) !== null
+                ? array_map(fn (string $id) => new Notice($id, 'trip_cancelled', $params, rawBody: $trip['cancelReason'], data: $data, thread: $conversationId), $members)
+                : $toCamper('trip_cancelled', 'trip_cancelled_system_body'),
             default => [], // lapsed, closed: the trip started, or the reporter hears through ReportResolved
         };
         $this->sender->send($notices);

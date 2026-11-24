@@ -15,6 +15,7 @@ return [
     'joined_you' => 'C’est confirmé · :trip',
     'joined' => ':name a rejoint · :trip',
     'trip_cancelled' => 'Sortie annulée · :trip',
+    'trip_cancelled_system_body' => 'Cette sortie ne peut pas avoir lieu comme prévu.',
     'reminder' => 'Demain · :trip',
     'reminder_meetup' => 'Rendez-vous à :time',
     'reminder_pay' => 'Payez et scannez le code avant de partir',
