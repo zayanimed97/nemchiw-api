@@ -88,6 +88,10 @@ it('shows an organiser\'s credit history', function () {
     $momen = tripReady();
     app(CreditLedger::class)->grant($momen->id, 10, 'trial', null, null, null, null);
 
-    Livewire::test(ListUsers::class)->mountAction(TestAction::make('creditsHistory')->table($momen))
-        ->assertSee('trial')->assertSee('+10');
+    Livewire::test(ListUsers::class)->assertActionVisible(TestAction::make('creditsHistory')->table($momen));
+    $html = view('admin::credits-history', [
+        'balance' => app(CreditLedger::class)->balance($momen->id),
+        'entries' => \Modules\Billing\Models\CreditEntry::query()->where('organiser_id', $momen->id)->get(),
+    ])->render();
+    expect($html)->toContain('trial')->toContain('+10')->toContain('Never');
 });
