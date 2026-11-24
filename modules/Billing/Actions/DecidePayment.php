@@ -2,23 +2,29 @@
 
 namespace Modules\Billing\Actions;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Modules\Billing\Models\Invoice;
 use Modules\Billing\Models\Payment;
+use Modules\Billing\Services\CreditLedger;
 use Modules\Shared\Events\PaymentDecided;
 
-/** The admin's decision on a waiting receipt (the payments queue). */
+/** The team's decision on a waiting receipt (the Payments queue). Credits arrive only here. */
 final class DecidePayment
 {
+    public function __construct(private readonly CreditLedger $ledger) {}
+
     public function accept(string $paymentId, string $adminId): void
     {
         DB::transaction(function () use ($paymentId, $adminId) {
             $payment = $this->pending($paymentId);
             $payment->forceFill(['status' => Payment::ACCEPTED, 'decided_at' => now(), 'decided_by' => $adminId])->save();
-            $invoices = $payment->invoices()->lockForUpdate()->get();
-            Invoice::query()->whereKey($invoices->modelKeys())->where('status', Invoice::OPEN)
-                ->update(['status' => Invoice::PAID, 'paid_at' => now(), 'paid_by' => 'payment']);
-            event(new PaymentDecided($payment->organiser_id, $payment->id, 'accepted', $invoices->pluck('month')->sort()->values()->all()));
+            if ($payment->kind === Payment::CREDITS) {
+                $credits = (int) $payment->credits;
+                $this->ledger->grant($payment->organiser_id, $credits, 'purchase',
+                    CarbonImmutable::now()->addMonths((int) config('billing.purchase_months')), null, $adminId, $payment->id);
+                event(new PaymentDecided($payment->organiser_id, $payment->id, 'accepted', Payment::CREDITS,
+                    credits: $credits, balance: $this->ledger->balance($payment->organiser_id)));
+            }
         });
     }
 
@@ -27,7 +33,7 @@ final class DecidePayment
         DB::transaction(function () use ($paymentId, $reason, $adminId) {
             $payment = $this->pending($paymentId);
             $payment->forceFill(['status' => Payment::REJECTED, 'reason' => $reason, 'decided_at' => now(), 'decided_by' => $adminId])->save();
-            event(new PaymentDecided($payment->organiser_id, $payment->id, 'rejected', $payment->invoices()->pluck('month')->sort()->values()->all()));
+            event(new PaymentDecided($payment->organiser_id, $payment->id, 'rejected', $payment->kind, credits: $payment->credits));
         });
     }
 

@@ -11,7 +11,7 @@ use Modules\Billing\Models\Payment;
 use Modules\Billing\Support\Money;
 use Modules\Identity\Models\User;
 
-/** Organisers' receipts waiting for a decision, oldest first. Compare the amount shown with the photo. */
+/** Receipts waiting for a decision, oldest first: credit packs and centre renewals. Compare the price with the photo. */
 final class PaymentsQueue extends Page
 {
     protected string $view = 'admin::payments-queue';
@@ -27,16 +27,16 @@ final class PaymentsQueue extends Page
         return $count > 0 ? (string) $count : null;
     }
 
-    /** @return list<array{id: string, organiser: string, invoices: list<string>, references: list<string>, amount: string, sentAt: ?string, receiptUrl: string}> */
+    /** @return list<array{id: string, payer: string, buys: string, reference: ?string, amount: string, sentAt: ?string, receiptUrl: string}> */
     public function getPending(): array
     {
-        return Payment::query()->where('status', Payment::PENDING)->orderBy('created_at')->orderBy('id')->with('invoices')->get()
+        return Payment::query()->where('status', Payment::PENDING)->orderBy('created_at')->orderBy('id')->get()
             ->map(fn (Payment $p) => [
                 'id' => $p->id,
-                'organiser' => User::query()->whereKey($p->organiser_id)->value('first_name') ?? '',
-                'invoices' => $p->invoices->sortBy('month')->pluck('month')->values()->all(),
-                'references' => $p->invoices->sortBy('month')->pluck('reference')->values()->all(),
-                'amount' => Money::format($p->amount_millimes).' TND',
+                'payer' => User::query()->whereKey($p->organiser_id)->value('first_name') ?? '',
+                'buys' => $p->kind === Payment::CREDITS ? "{$p->credits} credits" : "{$p->months} months · {$p->centre_id}",
+                'reference' => $p->reference,
+                'amount' => Money::format($p->price_millimes).' TND',
                 'sentAt' => $p->created_at?->toIso8601String(),
                 'receiptUrl' => route('admin.receipt', ['payment' => $p->id]),
             ])->values()->all();

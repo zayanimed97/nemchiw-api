@@ -6,7 +6,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Modules\Billing\Contracts\BillingStanding;
 use Modules\Trips\Actions\SaveTrip;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Services\TripPresenter;
@@ -17,7 +16,7 @@ final class TripsController
 {
     public function __construct(private readonly TripPresenter $presenter) {}
 
-    public function index(Request $request, BillingStanding $standing): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $filters = $request->validate([
             'kind' => ['sometimes', Rule::in(TripKind::ALL)],
@@ -31,7 +30,6 @@ final class TripsController
         $trips = Trip::query()
             ->where('status', TripStatus::PUBLISHED)
             ->where('starts_at', '>', now())
-            ->whereNotIn('organiser_id', $standing->overdueOrganiserIds())
             ->when($filters['kind'] ?? null, fn ($q, $kind) => $q->where('kind', $kind))
             ->when($filters['from'] ?? null, fn ($q, $from) => $q->where('starts_at', '>=', CarbonImmutable::parse($from)->utc()))
             ->when($filters['to'] ?? null, fn ($q, $to) => $q->where('starts_at', '<', CarbonImmutable::parse($to)->utc()))

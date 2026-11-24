@@ -1,7 +1,6 @@
 <?php
 
 use Carbon\CarbonImmutable;
-use Modules\Billing\Models\BillingLine;
 use Modules\Bookings\Models\Booking;
 use Modules\Centres\Actions\LinkManager;
 use Modules\Identity\Contracts\Accounts;
@@ -25,7 +24,6 @@ it('refuses a scan while the centre has no manager', function () {
 
     $this->withToken($token)->postJson("/api/v1/bookings/{$booking->id}/scan", ['code' => stayCode($booking->fresh())])
         ->assertStatus(409)->assertJsonPath('code', 'not_bookable');
-    expect(BillingLine::query()->count())->toBe(0);
 });
 
 it('refuses the same option twice in one request', function () {

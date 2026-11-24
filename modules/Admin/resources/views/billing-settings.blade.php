@@ -2,9 +2,8 @@
     @php($s = $this->getCurrent())
     <x-filament::section>
         <x-slot name="heading">Current</x-slot>
-        <x-slot name="description">Changes apply at once, in the app and to every scan from now on.</x-slot>
+        <x-slot name="description">Changes show in the app at once.</x-slot>
         <dl style="display:grid;grid-template-columns:220px 1fr;gap:.5rem">
-            <dt>Fee per scanned camper</dt><dd>{{ $s['feePercent'] }}% of the price</dd>
             <dt>RIB</dt><dd>{{ $s['rib'] ?? 'not set (Pay now shows no account)' }}</dd>
             <dt>Account holder</dt><dd>{{ $s['holderName'] ?? 'not set' }}</dd>
         </dl>

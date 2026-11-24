@@ -1,7 +1,6 @@
 <?php
 
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Modules\Centres\Actions\LinkManager;
 use Modules\Centres\Models\Centre;
 use Modules\Centres\Models\CentreExtra;
@@ -43,16 +42,6 @@ it('leaves deleted options out of the feed', function () {
 
 it('is not bookable without a manager', function () {
     Centre::factory()->create();
-
-    expect($this->getJson('/api/v1/centres')->json('data.0.bookable'))->toBeFalse();
-});
-
-it('is not bookable while the manager is overdue', function () {
-    [, $hedi] = listedCentre();
-    DB::table('billing_invoices')->insert([
-        'id' => strtolower((string) Str::ulid()), 'organiser_id' => $hedi->id, 'month' => '2026-09', 'campers' => 1, 'total_millimes' => 5000,
-        'status' => 'open', 'reference' => 'NMW-2026-09-AAAAAA', 'due_at' => now()->subDay(), 'created_at' => now(), 'updated_at' => now(),
-    ]);
 
     expect($this->getJson('/api/v1/centres')->json('data.0.bookable'))->toBeFalse();
 });

@@ -12,28 +12,28 @@ beforeEach(function () {
     $this->actingAs($this->admin, 'admin');
 });
 
-it('saves the rate as a percentage and logs before and after', function () {
+it('saves the account and logs before and after', function () {
     Livewire::test(BillingSettings::class)->callAction(TestAction::make('edit'), data: [
-        'feePercent' => '12.5', 'rib' => '12345678901234567890', 'holderName' => 'A Name',
+        'rib' => '12345678901234567890', 'holderName' => 'A Name',
     ])->assertHasNoFormErrors();
 
-    expect(app(Settings::class)->get())->toBe(['feeBps' => 1250, 'rib' => '12345678901234567890', 'holderName' => 'A Name']);
+    expect(app(Settings::class)->get())->toBe(['rib' => '12345678901234567890', 'holderName' => 'A Name']);
     $log = AdminAction::query()->where('action', 'billing_settings.save')->sole();
     expect($log->target_kind)->toBe('billing_settings')
-        ->and($log->changes['before']['feeBps'])->toBe(1000)
-        ->and($log->changes['after']['feeBps'])->toBe(1250);
+        ->and($log->changes['before']['rib'])->toBeNull()
+        ->and($log->changes['after']['rib'])->toBe('12345678901234567890');
 });
 
 it('refuses a RIB of 19 digits', function () {
     Livewire::test(BillingSettings::class)->callAction(TestAction::make('edit'), data: [
-        'feePercent' => '10', 'rib' => '1234567890123456789', 'holderName' => 'A Name',
+        'rib' => '1234567890123456789', 'holderName' => 'A Name',
     ])->assertHasFormErrors(['rib']);
 
     expect(app(Settings::class)->get()['rib'])->toBeNull();
 });
 
 it('lists the recent changes', function () {
-    Livewire::test(BillingSettings::class)->callAction(TestAction::make('edit'), data: ['feePercent' => '10', 'rib' => null, 'holderName' => null]);
+    Livewire::test(BillingSettings::class)->callAction(TestAction::make('edit'), data: ['rib' => null, 'holderName' => null]);
 
     expect(Livewire::test(BillingSettings::class)->instance()->getChanges())->toHaveCount(1);
 });

@@ -22,6 +22,14 @@ interface TripRequests
     public function trip(string $tripId): ?array;
 
     /**
+     * What a credits line says about its trip, keyed by id (missing ids are left out).
+     *
+     * @param  list<string>  $tripIds
+     * @return array<string, array{id: string, title: string, kind: string, startsAt: string, endsAt: string}>
+     */
+    public function summaries(array $tripIds): array;
+
+    /**
      * @param  list<string>  $statuses
      * @return list<array{requestId: string, leaderId: string, status: string}>
      */

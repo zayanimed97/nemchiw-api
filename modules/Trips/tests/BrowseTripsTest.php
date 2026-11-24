@@ -64,14 +64,3 @@ it('hides drafts from everyone but their organiser', function () {
     $this->getJson("/api/v1/trips/{$trip->id}")->assertNotFound();
     $this->withToken(tokenFor(User::find($trip->organiser_id)))->getJson("/api/v1/trips/{$trip->id}")->assertOk();
 });
-
-it('hides an overdue organiser from browse', function () {
-    $late = TripFactory::new()->create(['title' => 'Late payer']);
-    TripFactory::new()->create(['title' => 'Paid up']);
-    openInvoice($late->organiser_id, '2026-09', 75000, '2026-10-07 23:00:00.000');
-
-    $response = $this->getJson('/api/v1/trips')->assertOk();
-
-    expect(array_column($response->json('data'), 'title'))->toBe(['Paid up']);
-    $this->getJson("/api/v1/trips/{$late->id}")->assertOk();
-});

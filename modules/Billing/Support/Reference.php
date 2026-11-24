@@ -2,22 +2,22 @@
 
 namespace Modules\Billing\Support;
 
-use Illuminate\Support\Facades\DB;
+use Modules\Billing\Models\Payment;
 
-/** The reference an organiser writes on the transfer: NMW-2026-03-K7Q2PD. */
+/** The reference written on the transfer: NMW-C-K7Q2PD for credits, NMW-S-… for a subscription. */
 final class Reference
 {
     private const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-    public static function make(string $month): string
+    public static function make(string $prefix): string
     {
         do {
             $code = '';
             for ($i = 0; $i < 6; $i++) {
                 $code .= self::ALPHABET[random_int(0, strlen(self::ALPHABET) - 1)];
             }
-            $reference = 'NMW-'.$month.'-'.$code;
-        } while (DB::table('billing_invoices')->where('reference', $reference)->exists());
+            $reference = 'NMW-'.$prefix.'-'.$code;
+        } while (Payment::query()->where('reference', $reference)->exists());
 
         return $reference;
     }

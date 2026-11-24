@@ -3,90 +3,41 @@
 namespace Modules\Billing\Actions;
 
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
-use Modules\Billing\Models\BillingLine;
-use Modules\Billing\Models\Invoice;
-use Modules\Billing\Models\Payment;
-use Modules\Billing\Support\Money;
-use Modules\Billing\Support\Months;
-use Modules\Billing\Support\Reference;
-use Modules\Shared\Events\InvoiceIssued;
-use Modules\Shared\Events\InvoiceReminderDue;
+use Modules\Billing\Models\CreditEntry;
+use Modules\Billing\Services\CreditLedger;
+use Modules\Shared\Events\CreditsExpiring;
 use Modules\Shared\Support\Iso;
 
-/**
- * Hourly. From the 1st at 09:00 Tunis, invoices every past month with unbilled lines (one per
- * organiser and month); from two days before the due date at 09:00, reminds once. Safe to run
- * as often as you like.
- */
+/** Hourly: expires lots past their date, and warns once 14 days before a lot with credits left expires. */
 final class Tick
 {
-    /** @return array{issued: int, reminded: int} */
+    public const WARN_DAYS = 14;
+
+    public function __construct(private readonly CreditLedger $ledger) {}
+
+    /** @return array{expired: int, warned: int} */
     public function __invoke(): array
     {
-        return ['issued' => $this->issue(), 'reminded' => $this->remind()];
+        $now = CarbonImmutable::now();
+
+        return ['expired' => $this->ledger->expireDue($now), 'warned' => $this->warn($now)];
     }
 
-    private function issue(): int
+    private function warn(CarbonImmutable $now): int
     {
-        $now = CarbonImmutable::now(Months::TZ);
-        $current = $now->format('Y-m');
-        $cutoff = $now->hour < 9 ? Months::previous($current) : $current; // before 09:00 on the 1st, last month waits
-
-        $groups = BillingLine::query()->whereNull('invoice_id')->whereNull('voided_at')
-            ->where('month', '<', $cutoff)
-            ->select('organiser_id', 'month')->distinct()->get();
-        $issued = 0;
-        foreach ($groups as $group) {
-            $invoice = DB::transaction(function () use ($group, $current) {
-                $lines = BillingLine::query()->whereNull('invoice_id')->whereNull('voided_at')
-                    ->where('organiser_id', $group->organiser_id)->where('month', $group->month)->lockForUpdate()->get();
-                if ($lines->isEmpty() || Invoice::query()->where('organiser_id', $group->organiser_id)->where('month', $group->month)->exists()) {
-                    return null;
-                }
-                $invoice = Invoice::query()->create([
-                    'organiser_id' => $group->organiser_id,
-                    'month' => $group->month,
-                    'campers' => $lines->count(),
-                    'total_millimes' => (int) $lines->sum('fee_millimes'),
-                    'status' => Invoice::OPEN,
-                    'reference' => Reference::make($group->month),
-                    // The 8th, or a full week when issued late (the scheduler was down).
-                    'due_at' => max(Months::dueAt($current), CarbonImmutable::now(Months::TZ)->startOfDay()->addDays(7)->utc()),
-                ]);
-                BillingLine::query()->whereKey($lines->modelKeys())->update(['invoice_id' => $invoice->id]);
-                event(new InvoiceIssued($invoice->organiser_id, $invoice->id, $invoice->month, $invoice->total_millimes,
-                    Money::format($invoice->total_millimes), Iso::format($invoice->due_at)));
-
-                return $invoice;
-            });
-            $issued += $invoice === null ? 0 : 1;
-        }
-
-        return $issued;
-    }
-
-    private function remind(): int
-    {
-        $now = now();
-        $reminded = 0;
-        $due = Invoice::query()->where('status', Invoice::OPEN)->whereNull('reminded_at')->where('due_at', '>', $now)
-            ->whereNotIn('id', DB::table('billing_payment_invoice')->join('billing_payments', 'billing_payments.id', '=', 'billing_payment_invoice.payment_id')
-                ->where('billing_payments.status', Payment::PENDING)->select('billing_payment_invoice.invoice_id'))
+        $lots = CreditEntry::query()->whereNotNull('remaining')->where('remaining', '>', 0)->whereNull('warned_at')
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '>', $now->format('Y-m-d H:i:s.v'))
+            ->where('expires_at', '<=', $now->addDays(self::WARN_DAYS)->format('Y-m-d H:i:s.v'))
             ->get();
-        foreach ($due as $invoice) {
-            $from = CarbonImmutable::instance($invoice->due_at)->setTimezone(Months::TZ)->startOfDay()->subDays(2)->setTime(9, 0);
-            if ($now->lt($from)) {
-                continue;
-            }
-            $claimed = Invoice::query()->whereKey($invoice->id)->whereNull('reminded_at')->update(['reminded_at' => $now]);
-            if ($claimed === 1) {
-                event(new InvoiceReminderDue($invoice->organiser_id, $invoice->id, $invoice->month, $invoice->total_millimes,
-                    Money::format($invoice->total_millimes), Iso::format($invoice->due_at)));
-                $reminded++;
+        $warned = 0;
+        foreach ($lots as $lot) {
+            if (CreditEntry::query()->whereKey($lot->id)->whereNull('warned_at')->update(['warned_at' => $now->format('Y-m-d H:i:s.v')]) === 1) {
+                event(new CreditsExpiring($lot->organiser_id, (int) $lot->remaining, Iso::format($lot->expires_at)));
+                $warned++;
             }
         }
 
-        return $reminded;
+        return $warned;
     }
 }

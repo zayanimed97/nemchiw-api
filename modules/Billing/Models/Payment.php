@@ -4,13 +4,21 @@ namespace Modules\Billing\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
+ * A receipt sent for something chosen first: a pack of credits, or months of a centre's
+ * subscription. What it buys and its price are frozen when it is sent.
+ *
  * @property string $id
- * @property string $organiser_id
- * @property int $amount_millimes
+ * @property string $organiser_id the payer (an organiser, or a centre's manager)
+ * @property string $kind credits | subscription
+ * @property ?string $pack_id
+ * @property ?int $credits
+ * @property ?int $months
+ * @property ?string $centre_id
+ * @property int $price_millimes
+ * @property ?string $reference
  * @property string $receipt_hash
  * @property string $status
  * @property ?string $reason
@@ -30,6 +38,10 @@ final class Payment extends Model
 
     public const REPLACED = 'replaced';
 
+    public const CREDITS = 'credits';
+
+    public const SUBSCRIPTION = 'subscription';
+
     protected $table = 'billing_payments';
 
     protected $guarded = [];
@@ -38,12 +50,6 @@ final class Payment extends Model
 
     protected function casts(): array
     {
-        return ['decided_at' => 'datetime'];
-    }
-
-    /** @return BelongsToMany<Invoice, $this> */
-    public function invoices(): BelongsToMany
-    {
-        return $this->belongsToMany(Invoice::class, 'billing_payment_invoice', 'payment_id', 'invoice_id');
+        return ['decided_at' => 'datetime', 'credits' => 'integer', 'months' => 'integer', 'price_millimes' => 'integer'];
     }
 }

@@ -3,42 +3,51 @@
 namespace Modules\Billing\Actions;
 
 use Illuminate\Support\Facades\DB;
-use Modules\Billing\Models\Invoice;
+use Illuminate\Validation\ValidationException;
+use Modules\Billing\Models\CreditPack;
 use Modules\Billing\Models\Payment;
+use Modules\Billing\Support\Reference;
 use Modules\Media\Contracts\ReceiptPhotos;
+use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
 
 /**
- * The organiser sends a receipt: it covers every open invoice at this moment, and the amount
- * they were shown is frozen for the admin to compare. A receipt still waiting is replaced.
+ * A receipt for something chosen first. What it buys and the price are frozen now, so a later
+ * price change in the admin never touches it. A receipt of the same kind still waiting is replaced.
  */
 final class SendPayment
 {
-    public function __construct(private readonly ReceiptPhotos $receipts) {}
+    public function __construct(private readonly ReceiptPhotos $receipts, private readonly OrganiserRecords $organisers) {}
 
-    public function __invoke(string $organiserId, string $receiptBytes): Payment
+    public function buyCredits(string $userId, string $packId, string $receiptBytes): Payment
     {
-        if (! Invoice::query()->where('organiser_id', $organiserId)->where('status', Invoice::OPEN)->exists()) {
-            throw new ApiException(ApiErrorCode::NothingOwed, 'Nothing to pay');
+        if (! $this->organisers->isCertified($userId)) {
+            throw new ApiException(ApiErrorCode::NotCertified, 'Only certified organisers buy credits');
         }
+        $pack = CreditPack::query()->whereKey($packId)->where('active', true)->first();
+        if ($pack === null) {
+            throw ValidationException::withMessages(['packId' => 'Choose a pack']);
+        }
+
+        return $this->store($userId, $receiptBytes, [
+            'kind' => Payment::CREDITS, 'pack_id' => $pack->id, 'credits' => $pack->credits,
+            'price_millimes' => $pack->price_millimes, 'reference' => Reference::make('C'),
+        ]);
+    }
+
+    /** @param array<string, mixed> $what */
+    public function store(string $userId, string $receiptBytes, array $what): Payment
+    {
         $hash = $this->receipts->store($receiptBytes);
 
-        return DB::transaction(function () use ($organiserId, $hash) {
-            $open = Invoice::query()->where('organiser_id', $organiserId)->where('status', Invoice::OPEN)->lockForUpdate()->get();
-            if ($open->isEmpty()) {
-                throw new ApiException(ApiErrorCode::NothingOwed, 'Nothing to pay');
-            }
-            Payment::query()->where('organiser_id', $organiserId)->where('status', Payment::PENDING)->update(['status' => Payment::REPLACED]);
-            $payment = Payment::query()->create([
-                'organiser_id' => $organiserId,
-                'amount_millimes' => (int) $open->sum('total_millimes'),
-                'receipt_hash' => $hash,
-                'status' => Payment::PENDING,
-            ]);
-            $payment->invoices()->attach($open->modelKeys());
+        return DB::transaction(function () use ($userId, $hash, $what) {
+            Payment::query()->where('organiser_id', $userId)->where('kind', $what['kind'])
+                ->where('status', Payment::PENDING)->update(['status' => Payment::REPLACED]);
 
-            return $payment;
+            return Payment::query()->create(array_merge($what, [
+                'organiser_id' => $userId, 'receipt_hash' => $hash, 'status' => Payment::PENDING,
+            ]));
         });
     }
 }

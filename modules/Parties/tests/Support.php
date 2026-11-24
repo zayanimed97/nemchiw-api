@@ -44,6 +44,11 @@ function fakeTripRequests(): object
             return [];
         }
 
+        public function summaries(array $tripIds): array
+        {
+            return [];
+        }
+
         public function trip(string $tripId): ?array
         {
             return null;

@@ -5,7 +5,6 @@ namespace Modules\Trips\Actions;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Modules\Billing\Contracts\BillingStanding;
 use Modules\Bookings\Contracts\Stays;
 use Modules\Identity\Contracts\People;
 use Modules\Organisers\Contracts\OrganiserRecords;
@@ -25,7 +24,7 @@ use Modules\Trips\Support\TripStatus;
  */
 final class RequestTransitions
 {
-    public function __construct(private readonly People $people, private readonly OrganiserRecords $records, private readonly BillingStanding $standing) {}
+    public function __construct(private readonly People $people, private readonly OrganiserRecords $records) {}
 
     public function ask(Trip $trip, string $userId, ?string $note): TripRequest
     {
@@ -213,13 +212,9 @@ final class RequestTransitions
             ->whereNotIn('status', RequestStatus::MAY_REQUEST_AGAIN);
     }
 
-    /** Open, and its organiser isn't overdue (the refusal says nothing about billing). */
     private function assertTakingRequests(Trip $trip): void
     {
         $this->assertOpen($trip);
-        if ($this->standing->isOverdue($trip->organiser_id)) {
-            throw new ApiException(ApiErrorCode::TripNotOpen, 'This trip is not taking requests');
-        }
     }
 
     public function assertOpen(Trip $trip): void

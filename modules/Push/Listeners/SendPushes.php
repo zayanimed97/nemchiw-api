@@ -11,9 +11,8 @@ use Modules\Push\Services\Notice;
 use Modules\Push\Services\PushSender;
 use Modules\Shared\Events\ApplicationDecided;
 use Modules\Shared\Events\BookingChanged;
+use Modules\Shared\Events\CreditsExpiring;
 use Modules\Shared\Events\FriendRequestChanged;
-use Modules\Shared\Events\InvoiceIssued;
-use Modules\Shared\Events\InvoiceReminderDue;
 use Modules\Shared\Events\NoticeIssued;
 use Modules\Shared\Events\OutingStarted;
 use Modules\Shared\Events\PartyChanged;
@@ -200,38 +199,25 @@ final class SendPushes
         $this->sender->send([new Notice($event->userId, $title, ['place' => $event->placeName], data: $data)]);
     }
 
-    /** The bill on the 1st, and the reminder two days before it is due. Both open Pay now. */
-    public function invoice(InvoiceIssued|InvoiceReminderDue $event): void
-    {
-        $key = $event instanceof InvoiceIssued ? 'invoice_issued' : 'invoice_reminder';
-        $this->sender->send([new Notice($event->organiserId, $key, [
-            'month' => $this->months([$event->month]),
-            'amount' => $event->amount,
-            'due' => $this->day($event->dueAt),
-        ], body: "{$key}_body", data: ['type' => 'billing'])]);
-    }
-
+    /** A receipt decided: credits added, or why not (opens Buy credits). */
     public function paymentDecided(PaymentDecided $event): void
     {
-        $key = $event->status === 'accepted' ? 'payment_accepted' : 'payment_rejected';
-        $this->sender->send([new Notice($event->organiserId, $key, ['month' => $this->months($event->months)], body: "{$key}_body", data: ['type' => 'billing'])]);
+        if ($event->kind !== 'credits') {
+            return; // subscriptions: Task 4
+        }
+        $notice = $event->status === 'accepted'
+            ? new Notice($event->userId, 'credits_added', ['credits' => (string) $event->credits, 'balance' => (string) $event->balance], body: 'credits_added_body', data: ['type' => 'credits', 'screen' => 'tab'])
+            : new Notice($event->userId, 'payment_rejected', [], body: 'payment_rejected_body', data: ['type' => 'credits', 'screen' => 'buy']);
+        $this->sender->send([$notice]);
     }
 
-    /**
-     * Month names in each push language, joined with " + ": ["2026-02", "2026-03"] -> "February + March".
-     *
-     * @param  list<string>  $months
-     * @return array<string, string>
-     */
-    private function months(array $months): array
+    /** 14 days before bought credits run out. */
+    public function creditsExpiring(CreditsExpiring $event): void
     {
-        $names = [];
-        foreach (['ar', 'fr', 'en'] as $locale) {
-            $list = (array) __('push::push.months', [], $locale);
-            $names[$locale] = implode(' + ', array_map(fn (string $m) => (string) ($list[(int) substr($m, 5, 2) - 1] ?? $m), $months));
-        }
-
-        return $names;
+        $this->sender->send([new Notice($event->organiserId, 'credits_expiring', [
+            'credits' => (string) $event->credits,
+            'date' => $this->day($event->expiresAt),
+        ], body: 'credits_expiring_body', data: ['type' => 'credits', 'screen' => 'tab'])]);
     }
 
     /** "8 April" in each push language, on the Tunis calendar. @return array<string, string> */

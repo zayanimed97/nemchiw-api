@@ -4,14 +4,10 @@ use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Admin\Filament\Pages\PaymentsQueue;
-use Modules\Admin\Filament\Resources\BillingInvoices\Pages\ListBillingInvoices;
-use Modules\Admin\Filament\Resources\BillingLines\Pages\ListBillingLines;
 use Modules\Admin\Models\Admin;
 use Modules\Admin\Models\AdminAction;
-use Modules\Billing\Actions\Tick;
-use Modules\Billing\Models\BillingLine;
-use Modules\Billing\Models\Invoice;
 use Modules\Billing\Models\Payment;
+use Modules\Billing\Services\CreditLedger;
 use Modules\Media\Contracts\ReceiptPhotos;
 use Modules\Media\Testing\Images;
 
@@ -23,39 +19,40 @@ beforeEach(function () {
     $this->momen = tripReady(['first_name' => 'Momen']);
 });
 
-function waitingPayment($test, string $month = '2026-03', int $total = 75000): Payment
+function waitingPayment(string $userId, int $credits = 8, int $price = 180000): Payment
 {
-    $payment = paymentFor($test->momen->id, [openInvoice($test->momen->id, $month, $total)]);
-    $payment->forceFill(['receipt_hash' => app(ReceiptPhotos::class)->store(Images::jpeg())])->save();
-
-    return $payment;
+    return Payment::query()->create([
+        'organiser_id' => $userId, 'kind' => 'credits', 'credits' => $credits, 'price_millimes' => $price,
+        'reference' => 'NMW-C-'.strtoupper(substr(md5($userId.$credits), 0, 6)),
+        'receipt_hash' => app(ReceiptPhotos::class)->store(Images::jpeg()), 'status' => 'pending',
+    ]);
 }
 
 it('lists waiting receipts oldest first with the frozen amount', function () {
-    $first = waitingPayment($this);
+    $first = waitingPayment($this->momen->id);
     $this->travel(1)->minutes();
     $rania = tripReady(['first_name' => 'Rania']);
-    $second = paymentFor($rania->id, [openInvoice($rania->id, '2026-03', 22500)]);
+    $second = waitingPayment($rania->id, 2, 50000);
 
     $pending = Livewire::test(PaymentsQueue::class)->instance()->getPending();
 
     expect(array_column($pending, 'id'))->toBe([$first->id, $second->id])
-        ->and($pending[0])->toMatchArray(['organiser' => 'Momen', 'invoices' => ['2026-03'], 'amount' => '75 TND'])
-        ->and($pending[1]['amount'])->toBe('22.5 TND');
+        ->and($pending[0])->toMatchArray(['payer' => 'Momen', 'buys' => '8 credits', 'amount' => '180 TND'])
+        ->and($pending[1]['amount'])->toBe('50 TND');
 });
 
 it('accepts and logs', function () {
-    $payment = waitingPayment($this);
+    $payment = waitingPayment($this->momen->id);
 
     Livewire::test(PaymentsQueue::class)->callAction(TestAction::make('accept')->arguments(['payment' => $payment->id]));
 
     expect($payment->fresh()->status)->toBe('accepted')
-        ->and(Invoice::query()->sole()->status)->toBe('paid')
+        ->and(app(CreditLedger::class)->balance($this->momen->id))->toBe(8)
         ->and(AdminAction::query()->where('action', 'payment.accept')->where('target_kind', 'payment')->where('target_id', $payment->id)->exists())->toBeTrue();
 });
 
 it('rejects with a required reason and logs', function () {
-    $payment = waitingPayment($this);
+    $payment = waitingPayment($this->momen->id);
 
     Livewire::test(PaymentsQueue::class)
         ->callAction(TestAction::make('reject')->arguments(['payment' => $payment->id]), data: ['reason' => ''])
@@ -68,31 +65,9 @@ it('rejects with a required reason and logs', function () {
 });
 
 it('serves a receipt to admins only', function () {
-    $payment = waitingPayment($this);
+    $payment = waitingPayment($this->momen->id);
 
     $this->get("/admin/receipts/{$payment->id}")->assertOk()->assertHeader('Content-Type', 'image/webp');
     $this->app['auth']->forgetGuards();
     $this->get("/admin/receipts/{$payment->id}")->assertRedirect();
-});
-
-it('marks an invoice paid from the invoices list and logs', function () {
-    $invoice = openInvoice($this->momen->id);
-
-    Livewire::test(ListBillingInvoices::class)->callAction(TestAction::make('markPaid')->table($invoice));
-
-    expect($invoice->fresh()->paid_by)->toBe('admin')
-        ->and(AdminAction::query()->where('action', 'invoice.mark_paid')->where('target_id', $invoice->id)->exists())->toBeTrue();
-});
-
-it('voids a line with a reason and logs', function () {
-    linesFor($this->momen->id, '2026-03', 2, 6000);
-    $this->travelTo('2026-04-01 08:00:00');
-    app(Tick::class)();
-    $line = BillingLine::query()->first();
-
-    Livewire::test(ListBillingLines::class)->callAction(TestAction::make('void')->table($line), data: ['reason' => 'Wrong person scanned']);
-
-    expect($line->fresh()->voided_at)->not->toBeNull()
-        ->and(Invoice::query()->sole()->total_millimes)->toBe(6000)
-        ->and(AdminAction::query()->where('action', 'billing_line.void')->where('target_kind', 'billing_line')->value('changes'))->toBe(['reason' => 'Wrong person scanned']);
 });

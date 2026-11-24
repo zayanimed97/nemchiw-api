@@ -46,6 +46,18 @@ final class EloquentTripRequests implements TripRequests
             ->all();
     }
 
+    public function summaries(array $tripIds): array
+    {
+        if ($tripIds === []) {
+            return [];
+        }
+
+        return Trip::query()->whereKey($tripIds)->get()->mapWithKeys(fn (Trip $t) => [$t->id => [
+            'id' => $t->id, 'title' => $t->title, 'kind' => $t->kind,
+            'startsAt' => Iso::format($t->starts_at), 'endsAt' => Iso::format($t->ends_at),
+        ]])->all();
+    }
+
     public function trip(string $tripId): ?array
     {
         $trip = Trip::query()->find($tripId);

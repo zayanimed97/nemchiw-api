@@ -1,14 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Billing\Http\BillingController;
-use Modules\Billing\Http\PaymentsController;
+use Modules\Billing\Http\CreditsController;
 use Modules\Shared\Http\LimitBodySize;
 
-Route::middleware('auth:sanctum')->prefix('me/billing')->group(function () {
-    Route::get('/', [BillingController::class, 'show']);
-    Route::get('invoices/{id}', [BillingController::class, 'invoice'])->where('id', '[0-9A-Za-z]{26}');
-    Route::post('payments', [PaymentsController::class, 'store'])
+Route::middleware('auth:sanctum')->prefix('me/credits')->group(function () {
+    Route::get('/', [CreditsController::class, 'show']);
+    Route::post('purchases', [CreditsController::class, 'buy'])
         ->withoutMiddleware(LimitBodySize::class)
         ->middleware([LimitBodySize::class.':'.config('billing.receipt_max_bytes'), 'throttle:photo-uploads']);
 });
