@@ -18,6 +18,7 @@ final class Trip extends Model
         'organiser_id', 'kind', 'title', 'description', 'destination_kind', 'destination_id', 'destination',
         'meetup_url', 'meetup_at', 'starts_at', 'ends_at', 'seats', 'price_tnd', 'women_only', 'status', 'cancelled_at',
         'contact_name', 'contact_phone', 'contact_locale', 'series_id', 'note',
+        'first_accepted_at', 'credits_spent', 'cancel_reason', 'cancelled_by',
     ];
 
     protected function casts(): array
@@ -29,6 +30,8 @@ final class Trip extends Model
             'ends_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'reminded_at' => 'datetime',
+            'first_accepted_at' => 'datetime',
+            'credits_spent' => 'integer',
             'seats' => 'integer',
             'price_tnd' => 'integer',
             'women_only' => 'boolean',

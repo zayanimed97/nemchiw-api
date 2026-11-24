@@ -1,5 +1,6 @@
 <?php
 
+use Modules\Billing\Services\CreditLedger;
 use Modules\Identity\Models\User;
 use Modules\Parties\Models\Party;
 use Modules\Shared\Support\JoinCode;
@@ -39,4 +40,10 @@ function askAsParty($test, User $leader, Party $party, $trip)
 function acceptAsOrganiser($test, TripRequest $request): void
 {
     $test->withToken(tokenFor(User::find($request->trip->organiser_id)))->postJson("/api/v1/requests/{$request->id}/accept")->assertOk();
+}
+
+/** Credits for a certified organiser who publishes in a test (publishing spends them). */
+function giveCredits(string $userId, int $credits = 200): void
+{
+    app(CreditLedger::class)->grant($userId, $credits, 'grant', null, 'test', null, null);
 }

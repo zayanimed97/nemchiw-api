@@ -6,9 +6,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Modules\Billing\Contracts\TripCredits;
+use Modules\Shared\Places\PlaceDirectory;
 use Modules\Trips\Actions\SaveTrip;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Services\TripPresenter;
+use Modules\Trips\Services\TripWeatherChecks;
 use Modules\Trips\Support\TripKind;
 use Modules\Trips\Support\TripStatus;
 
@@ -89,5 +92,43 @@ final class TripsController
         $trip = $save->update(Trip::query()->findOrFail($id), $userId, $request->validated());
 
         return new JsonResponse($this->presenter->detail($trip, $userId));
+    }
+
+    /**
+     * GET /trips/quote: what publishing (or moving) a trip costs, the organiser's balance, and the
+     * forecast for each day. `tripId` (editing): what that trip has already spent.
+     */
+    public function quote(Request $request, TripCredits $credits, PlaceDirectory $places, TripWeatherChecks $weather): JsonResponse
+    {
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(TripKind::ALL)],
+            'startsAt' => ['required', 'date'],
+            'endsAt' => ['required', 'date', 'after:startsAt'],
+            'destinationKind' => ['required', 'string', 'max:16'],
+            'destinationId' => ['required', 'string', 'max:64'],
+            'tripId' => ['nullable', 'string', 'max:26'],
+        ]);
+        $userId = (string) $request->user()->getAuthIdentifier();
+        $starts = CarbonImmutable::parse($data['startsAt']);
+        $ends = CarbonImmutable::parse($data['endsAt']);
+        $quote = $credits->quote($starts, $ends);
+        $certified = in_array($data['kind'], TripKind::CERTIFIED, true);
+        $place = $places->find($data['destinationKind'], $data['destinationId']);
+        $forecast = $place === null ? null : $weather->now($data['destinationKind'],
+            isset($place['latitude']) ? (float) $place['latitude'] : null, isset($place['longitude']) ? (float) $place['longitude'] : null, $starts, $ends);
+        $byDate = collect($forecast ?? [])->keyBy('date');
+        $trip = isset($data['tripId']) ? Trip::query()->whereKey($data['tripId'])->where('organiser_id', $userId)->first() : null;
+
+        return new JsonResponse([
+            'credits' => $certified ? $quote['credits'] : 0,
+            'balance' => $credits->balance($userId),
+            'spent' => $trip?->credits_spent,
+            'weather' => $forecast === null ? 'unavailable' : 'ok',
+            'days' => array_map(fn (array $day) => array_merge($day, [
+                'credits' => $certified ? $day['credits'] : 0,
+                'verdict' => $byDate[$day['date']]['verdict'] ?? null,
+                'reasons' => $byDate[$day['date']]['reasons'] ?? [],
+            ]), $quote['days']),
+        ]);
     }
 }

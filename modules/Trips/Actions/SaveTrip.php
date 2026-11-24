@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Billing\Contracts\TripCredits;
 use Modules\Identity\Contracts\People;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Shared\Errors\ApiErrorCode;
@@ -16,6 +17,7 @@ use Modules\Shared\Places\PlaceDirectory;
 use Modules\Shared\Places\PlaceStatus;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Models\TripSeries;
+use Modules\Trips\Services\TripWeatherChecks;
 use Modules\Trips\Support\TripKind;
 use Modules\Trips\Support\TripStatus;
 
@@ -30,6 +32,8 @@ final class SaveTrip
         private readonly People $people,
         private readonly OrganiserRecords $records,
         private readonly PlaceDirectory $places,
+        private readonly TripCredits $credits,
+        private readonly TripWeatherChecks $weather,
     ) {}
 
     /** @param array<string, mixed> $data validated SaveTripRequest data */
@@ -48,7 +52,7 @@ final class SaveTrip
         $this->checkRules($data);
         [$snapshot, $status] = $this->destination($data['destination'], $organiserId);
 
-        return DB::transaction(function () use ($data, $organiserId, $snapshot, $status, $series) {
+        $trip = DB::transaction(function () use ($data, $organiserId, $snapshot, $status, $series) {
             $trip = Trip::query()->create(array_merge($this->columns($data), [
                 'organiser_id' => $organiserId,
                 'destination_kind' => $data['destination']['kind'],
@@ -58,9 +62,25 @@ final class SaveTrip
                 'note' => $data['note'] ?? null,
             ]));
             $trip->forceFill(['series_id' => ($series ?? TripSeries::fromTrip($trip))->id])->save();
+            if (in_array($trip->kind, TripKind::CERTIFIED, true)) {
+                // Publishing spends; short of credits, nothing is created (the transaction rolls back).
+                $cost = $this->cost($trip);
+                $this->credits->spend($organiserId, $trip->id, $cost, $trip->title);
+                $trip->forceFill(['credits_spent' => $cost])->save();
+            }
 
             return $trip;
         });
+        $this->weather->snapshot($trip, 'create');
+
+        return $trip;
+    }
+
+    private function cost(Trip $trip): int
+    {
+        return in_array($trip->kind, TripKind::CERTIFIED, true)
+            ? $this->credits->quote(CarbonImmutable::instance($trip->starts_at), CarbonImmutable::instance($trip->ends_at))['credits']
+            : 0;
     }
 
     /** @return array<string, mixed> the series as request data */
@@ -86,8 +106,19 @@ final class SaveTrip
             throw new ApiException(ApiErrorCode::TripNotOpen, 'This trip is closed');
         }
 
-        return DB::transaction(function () use ($trip, $actorId, $data) {
+        $datesMoved = false;
+        $trip = DB::transaction(function () use ($trip, $actorId, $data, &$datesMoved) {
             $trip = Trip::query()->lockForUpdate()->findOrFail($trip->id);
+            if ($trip->first_accepted_at !== null) {
+                foreach (['startsAt', 'endsAt'] as $field) {
+                    if (array_key_exists($field, $data) && $this->changes($trip, $field, $data[$field])) {
+                        throw new ApiException(ApiErrorCode::TripLocked, 'Dates are fixed once someone is accepted');
+                    }
+                }
+            }
+            if ($trip->status === TripStatus::PUBLISHED && array_key_exists('destination', $data) && $this->changes($trip, 'destination', $data['destination'])) {
+                throw new ApiException(ApiErrorCode::TripLocked, 'The place is fixed once the trip is published');
+            }
             $joined = $trip->joinedCount();
             if ($joined > 0) {
                 foreach (self::LOCKED as $field) {
@@ -107,6 +138,11 @@ final class SaveTrip
                 throw ValidationException::withMessages(['seats' => "At least {$joined} seats are already paid"]);
             }
             $merged = array_merge($this->current($trip), $data);
+            if (array_key_exists('kind', $data)
+                && ($data['kind'] === TripKind::HIKE_COMMUNITY) !== ($trip->kind === TripKind::HIKE_COMMUNITY)) {
+                // A free community hike can't turn into a paid kind (or back) without publishing anew.
+                throw ValidationException::withMessages(['kind' => 'A community hike stays a community hike']);
+            }
             if (array_key_exists('kind', $data)) {
                 $this->checkHost($actorId, $merged['kind']);
             }
@@ -124,7 +160,16 @@ final class SaveTrip
                 fn (string $field) => array_key_exists($field, $data) && $this->changes($trip, $field, $data[$field]),
             ));
             $contactChanged = array_key_exists('tripContact', $data);
+            $datesMoved = (array_key_exists('startsAt', $data) && $this->changes($trip, 'startsAt', $data['startsAt']))
+                || (array_key_exists('endsAt', $data) && $this->changes($trip, 'endsAt', $data['endsAt']));
+            $kindChanged = array_key_exists('kind', $data) && $this->changes($trip, 'kind', $data['kind']);
             $trip->fill($columns)->save();
+            if (($datesMoved || $kindChanged) && $trip->credits_spent !== null) {
+                // Before anyone is accepted the cost follows the dates: more spends, less gives back.
+                $cost = $this->cost($trip);
+                $this->credits->settle($trip->organiser_id, $trip->id, $cost, $trip->title);
+                $trip->forceFill(['credits_spent' => $cost])->save();
+            }
             if ($contactChanged) {
                 event(new TripContactChanged($trip->id));
             }
@@ -134,6 +179,11 @@ final class SaveTrip
 
             return $trip;
         });
+        if ($datesMoved) {
+            $this->weather->snapshot($trip, 'date_change');
+        }
+
+        return $trip;
     }
 
     private function checkHost(string $userId, string $kind): void

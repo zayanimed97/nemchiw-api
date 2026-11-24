@@ -2,8 +2,8 @@
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
-use Modules\Weather\Contracts\PlaceWeather;
 use Modules\Weather\Contracts\WeatherUnavailable;
+use Modules\Weather\Services\OpenMeteoForecasts;
 
 /** One Open-Meteo answer for 2026-12-05 and 06 (Tunis), hourly through the 7th. */
 function openMeteoAnswer(): array
@@ -39,7 +39,7 @@ beforeEach(fn () => $this->travelTo(CarbonImmutable::parse('2026-12-04T10:00:00Z
 it('gives each date its verdict, and null past the forecast', function () {
     Http::fake(['api.open-meteo.com/*' => Http::response(openMeteoAnswer())]);
 
-    $days = app(PlaceWeather::class)->days('spot', 36.78, 8.69, ['2026-12-05', '2026-12-06', '2026-12-20']);
+    $days = app(OpenMeteoForecasts::class)->days('spot', 36.78, 8.69, ['2026-12-05', '2026-12-06', '2026-12-20']);
 
     expect(array_column($days, 'verdict'))->toBe(['avoid', 'good', null])
         ->and(array_column($days, 'date'))->toBe(['2026-12-05', '2026-12-06', '2026-12-20'])
@@ -49,7 +49,7 @@ it('gives each date its verdict, and null past the forecast', function () {
 it('uses the hiking profile for a trail', function () {
     Http::fake(['api.open-meteo.com/*' => Http::response(openMeteoAnswer())]);
 
-    $days = app(PlaceWeather::class)->days('trail', 36.40, 10.14, ['2026-12-05']);
+    $days = app(OpenMeteoForecasts::class)->days('trail', 36.40, 10.14, ['2026-12-05']);
 
     expect(array_column($days[0]['reasons'], 'kind'))->toBe(['storm', 'rain', 'gusts']);
 });
@@ -57,17 +57,17 @@ it('uses the hiking profile for a trail', function () {
 it('keeps a forecast for 3 hours per place', function () {
     Http::fake(['api.open-meteo.com/*' => Http::response(openMeteoAnswer())]);
 
-    app(PlaceWeather::class)->days('spot', 36.78, 8.69, ['2026-12-05']);
-    app(PlaceWeather::class)->days('spot', 36.78, 8.69, ['2026-12-06']);
+    app(OpenMeteoForecasts::class)->days('spot', 36.78, 8.69, ['2026-12-05']);
+    app(OpenMeteoForecasts::class)->days('spot', 36.78, 8.69, ['2026-12-06']);
     Http::assertSentCount(1);
 
     $this->travel(181)->minutes();
-    app(PlaceWeather::class)->days('spot', 36.78, 8.69, ['2026-12-06']);
+    app(OpenMeteoForecasts::class)->days('spot', 36.78, 8.69, ['2026-12-06']);
     Http::assertSentCount(2);
 });
 
 it('says unavailable when the fetch fails and nothing is kept', function () {
     Http::fake(['api.open-meteo.com/*' => Http::response('down', 500)]);
 
-    app(PlaceWeather::class)->days('spot', 36.78, 8.69, ['2026-12-05']);
+    app(OpenMeteoForecasts::class)->days('spot', 36.78, 8.69, ['2026-12-05']);
 })->throws(WeatherUnavailable::class);

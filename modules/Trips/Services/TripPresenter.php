@@ -47,6 +47,10 @@ final class TripPresenter
         ]] : [];
 
         return array_merge($summary, $organiserOnly, [
+            'creditsSpent' => $isOrganiser ? $trip->credits_spent : null,
+            'datesLocked' => $trip->first_accepted_at !== null,
+            'cancelReason' => $trip->cancel_reason,
+            'cancelledBy' => $trip->cancelled_by,
             'description' => $trip->description,
             'meetup' => $isOrganiser || in_array($status, [RequestStatus::ACCEPTED, RequestStatus::JOINED], true)
                 ? ['url' => $trip->meetup_url, 'at' => Iso::format($trip->meetup_at)]

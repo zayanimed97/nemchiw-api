@@ -99,6 +99,10 @@ final class RequestTransitions
                 'accepted_at' => now(),
                 'code_secret' => base64_encode(random_bytes(32)),
             ])->save();
+            if ($trip->first_accepted_at === null) {
+                // Never cleared: the dates stay fixed and "nobody was accepted" can't be made true again.
+                $trip->forceFill(['first_accepted_at' => now()])->save();
+            }
             event(new RequestChanged($request->id, $trip->id, $request->leader_id, $trip->organiser_id, 'accepted', 'organiser'));
         });
     }

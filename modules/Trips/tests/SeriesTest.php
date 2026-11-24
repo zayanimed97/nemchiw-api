@@ -19,6 +19,7 @@ function organiserForSeries(): User
 {
     $user = tripReady();
     Organiser::query()->create(['user_id' => $user->id, 'certified_at' => now(), 'public_phone' => '+21671000000']);
+    giveCredits($user->id);
 
     return $user;
 }

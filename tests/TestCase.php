@@ -3,6 +3,8 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Modules\Weather\Contracts\PlaceWeather;
+use Modules\Weather\Contracts\WeatherUnavailable;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -11,6 +13,14 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         config(['parties.contact_key' => 'test-key']);
+        // No forecast unless a test asks for one: nothing reaches Open-Meteo from the suite.
+        $this->app->instance(PlaceWeather::class, new class implements PlaceWeather
+        {
+            public function days(string $placeKind, float $latitude, float $longitude, array $dates): array
+            {
+                throw new WeatherUnavailable('No forecast in tests');
+            }
+        });
     }
 
     /**
