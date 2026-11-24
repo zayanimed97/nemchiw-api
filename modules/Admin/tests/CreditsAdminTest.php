@@ -83,3 +83,11 @@ it('sets a centre\'s subscription end by hand', function () {
     expect(app(CentreSubscriptions::class)->untilOf('pins-de-tabarka'))->toBe('2027-03-12')
         ->and(AdminAction::query()->where('action', 'centre.subscription')->where('target_id', 'pins-de-tabarka')->exists())->toBeTrue();
 });
+
+it('shows an organiser\'s credit history', function () {
+    $momen = tripReady();
+    app(CreditLedger::class)->grant($momen->id, 10, 'trial', null, null, null, null);
+
+    Livewire::test(ListUsers::class)->mountAction(TestAction::make('creditsHistory')->table($momen))
+        ->assertSee('trial')->assertSee('+10');
+});

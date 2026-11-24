@@ -12,6 +12,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Admin\Models\AdminAction;
+use Modules\Billing\Models\CreditEntry;
 use Modules\Billing\Services\CreditLedger;
 use Modules\Identity\Contracts\Accounts;
 use Modules\Identity\Models\User;
@@ -67,6 +68,14 @@ final class UserResource extends Resource
                         app(Accounts::class)->ban($user->id, $data['reason'], (string) auth('admin')->id());
                         $log('user.ban', $user, ['reason' => $data['reason']]);
                     }),
+                Action::make('creditsHistory')->label('Credits history')->color('gray')
+                    ->modalHeading('Credits')
+                    ->modalContent(fn (User $user) => view('admin::credits-history', [
+                        'balance' => app(CreditLedger::class)->balance($user->id),
+                        'entries' => CreditEntry::query()->where('organiser_id', $user->id)
+                            ->orderByDesc('created_at')->orderByDesc('id')->limit(100)->get(),
+                    ]))
+                    ->modalSubmitAction(false),
                 Action::make('grantCredits')->label('Grant credits')->color('success')
                     ->schema([
                         TextInput::make('credits')->required()->integer()->minValue(1)->maxValue(500),
