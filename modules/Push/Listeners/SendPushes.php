@@ -177,7 +177,8 @@ final class SendPushes
 
     public function application(ApplicationDecided $event): void
     {
-        $this->sender->send([new Notice($event->userId, "application_{$event->outcome}", data: ['type' => 'organiser'])]);
+        $body = $event->outcome === 'approved' ? ($event->trial ? 'application_approved_trial_body' : 'application_approved_body') : null;
+        $this->sender->send([new Notice($event->userId, "application_{$event->outcome}", body: $body, data: ['type' => 'organiser'])]);
     }
 
     public function place(PlaceModerated $event): void

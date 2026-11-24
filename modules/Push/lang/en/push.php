@@ -20,6 +20,8 @@ return [
     'reminder_meetup' => 'Meetup at :time',
     'reminder_pay' => 'Pay and scan the code before you go',
     'application_approved' => 'Your organiser application was approved',
+    'application_approved_trial_body' => '10 free credits are waiting to start your first trips.',
+    'application_approved_body' => 'Buy credits to publish your first trip.',
     'application_rejected' => 'Your organiser application needs changes',
     'application_revoked' => 'Your organiser certification was withdrawn',
     'place_live' => ':place is on the map',

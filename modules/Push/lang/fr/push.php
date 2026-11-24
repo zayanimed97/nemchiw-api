@@ -20,6 +20,8 @@ return [
     'reminder_meetup' => 'Rendez-vous à :time',
     'reminder_pay' => 'Payez et scannez le code avant de partir',
     'application_approved' => 'Votre demande d’organisateur est acceptée',
+    'application_approved_trial_body' => '10 crédits offerts t’attendent pour tes premières sorties.',
+    'application_approved_body' => 'Achète des crédits pour publier ta première sortie.',
     'application_rejected' => 'Votre demande d’organisateur demande des modifications',
     'application_revoked' => 'Votre certification d’organisateur a été retirée',
     'place_live' => ':place est sur la carte',

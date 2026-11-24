@@ -20,6 +20,8 @@ return [
     'reminder_meetup' => 'الموعد على :time',
     'reminder_pay' => 'خلّص وسكاني الكود قبل ما تمشي',
     'application_approved' => 'طلبك باش تولّي منظّم تقبل',
+    'application_approved_trial_body' => 'عندك 10 كريدي بلاش تستنّاك باش تبدا أوّل خرجاتك.',
+    'application_approved_body' => 'اشري كريدي باش تنشر أوّل خرجة.',
     'application_rejected' => 'طلبك باش تولّي منظّم يستحق تبديلات',
     'application_revoked' => 'الشهادة متاع المنظّم تنحّات',
     'place_live' => ':place ولّات على الخريطة',
