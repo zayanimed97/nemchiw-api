@@ -1,19 +1,19 @@
 <?php
 
 return [
-    'contact_confirm' => "*:name vous a ajouté comme contact d'urgence sur Nemchiw.*\nPendant les sorties camping de :name, nous pouvons vous envoyer des nouvelles toutes les heures de 07:00 à 23:00 : quand nous avons eu des nouvelles de son téléphone, sa batterie et son réseau, et qui vous pouvez appeler.\nEt tout de suite si quelqu'un du groupe signale un danger pour :name.\nRecevoir les nouvelles ?",
+    'contact_confirm' => "*:name vous a ajouté comme contact d'urgence sur Nemchiw.*\nPendant les sorties camping de :name, nous vous dirons quand :name arrive, et vous donnerons des nouvelles à 21:00 chaque soir : quand nous avons eu des nouvelles de son téléphone, sa batterie et son réseau, et qui vous pouvez appeler. Écrivez *mise à jour* à tout moment pour les dernières nouvelles.\nEt tout de suite si quelqu'un du groupe signale un danger pour :name.\nRecevoir les nouvelles ?",
     'reply' => ':text',
 
     'confirmed_reply' => "C'est noté. Nous vous écrirons pendant les sorties de :names. Répondez *stop* à tout moment.",
     'declined_reply' => "D'accord, nous ne vous enverrons pas de nouvelles.",
-    'paused_reply' => 'En pause. Prochaines nouvelles à 07:00, ou écrivez *mise à jour* à tout moment.',
+    'paused_reply' => 'En pause jusqu’à 07:00. Écrivez *mise à jour* à tout moment.',
     'stopped_reply' => "C'est arrêté. Vous ne recevrez plus de nouvelles.",
     'language_reply' => 'Désormais, nous vous écrirons en français.',
     'help_reply' => "Écrivez *mise à jour* pour les dernières nouvelles, *pause* jusqu'au matin, ou *stop* pour arrêter.",
     'update' => "*Nouvelles de :name* · :trip\n:heard\n:status\n:position\n:group\n:reachable\n:ends",
     'group_update' => "*:trip* (:organiser)\n:group\n:quiet\n:organiser_heard",
     'fresh_update' => "*Nouvelles fraîches de :name*\n:heard\n:status\n:reachable",
-    'ended' => '*La sortie de :name est terminée.* Les nouvelles s’arrêtent ici.',
+    'ended' => '*La sortie est terminée pour :name.* Les nouvelles s’arrêtent ici.',
     'sharing_off' => ':name a désactivé les nouvelles de sécurité pour cette sortie.',
 
     'heard' => 'Dernières nouvelles il y a :ago, :via.',
@@ -53,7 +53,7 @@ return [
     'organiser_not_heard' => ':name : pas encore de nouvelles.',
     'no_trip_reply' => 'Aucune sortie en cours. Nous vous écrirons au début de la prochaine.',
     'not_confirmed_reply' => 'Répondez *oui* d’abord pour recevoir les nouvelles.',
-    'trip_contact_confirm' => "*:organiser vous a désigné comme contact de base pour la sortie :trip sur Nemchiw.*\nPendant la sortie, nous pouvons vous envoyer un point sur le groupe toutes les heures de 07:00 à 23:00 : de qui nous avons eu des nouvelles, et quand.\nRecevoir les nouvelles ?",
+    'trip_contact_confirm' => "*:organiser vous a désigné comme contact de base pour la sortie :trip sur Nemchiw.*\nPendant la sortie, nous vous dirons quand le groupe arrive, et vous enverrons un point sur le groupe à 21:00 chaque soir : de qui nous avons eu des nouvelles, et quand. Écrivez *mise à jour* à tout moment pour les dernières nouvelles.\nRecevoir les nouvelles ?",
     'contact_added' => ":name vous a aussi ajouté comme contact d'urgence. Vous recevrez aussi des nouvelles pendant ses sorties. Répondez *stop* à tout moment.",
     'position_old' => 'Dernière position à :time : :link, :where.',
     'no_status' => 'Pas encore de nouvelles de la batterie ou du réseau.',
@@ -69,4 +69,12 @@ return [
     'danger_self_outing' => "*Nemchiw : :name a besoin d'aide.*\n:name a signalé un danger depuis son propre téléphone à :time (sortie entre amis : :outing).\n:position\nLes amis sont sur place. :reachable\nUrgences : 190 (SAMU), 198 (protection civile).",
     'solved_outing' => "*Nemchiw : danger résolu pour :name* (sortie entre amis : :outing).\n:solver a clos l'alerte à :time.:note\n:reachable",
     'ended_outing' => '*La sortie entre amis de :name est terminée.* Les messages s’arrêtent ici.',
+    'arrived' => "*:trip*\n:lines\n:reachable\nRépondez *mise à jour* à tout moment pour les dernières nouvelles.",
+    'evening' => "*Nouvelles du soir* · :trip\n:lines\n:group\n:reachable\n:ends",
+    'group_arrived' => "*:trip* (:organiser)\n:group",
+    'group_evening' => "*Point du soir* · *:trip* (:organiser)\n:group\n:quiet\n:organiser_heard",
+    'arrived_line' => ':name : arrivée à :time',
+    'on_the_way_line' => ':name : en route. :heard',
+    'evening_line' => ':name : :heard :status :position',
+    'arrived_count' => 'Arrivées : :arrived sur :total.',
 ];

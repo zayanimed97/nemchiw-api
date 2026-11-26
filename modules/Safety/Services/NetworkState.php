@@ -215,12 +215,14 @@ final class NetworkState
     /**
      * Numbers a contact can call: the organiser (or the centre) always first, then up to two campers
      * who said families may call them and whose phone had data in the last 15 minutes, freshest first.
-     * Never the member the message is about.
+     * Never the members the message is about.
      *
+     * @param  string|list<string>  $exceptUserIds
      * @return list<array{firstName: string, phone: string, organiser: bool, reachable: bool}>
      */
-    public function reachable(string $exceptUserId): array
+    public function reachable(string|array $exceptUserIds): array
     {
+        $except = (array) $exceptUserIds;
         $out = [];
         $organiserId = $this->network->organiser_id;
         if ($this->subject['organiserPhone'] !== null) {
@@ -233,7 +235,7 @@ final class NetworkState
             ];
         }
         $campers = collect($this->members)
-            ->filter(fn ($m) => $m['userId'] !== $exceptUserId && $m['userId'] !== $organiserId && $m['familiesCanCall'] && $m['phone'] !== null)
+            ->filter(fn ($m) => ! in_array($m['userId'], $except, true) && $m['userId'] !== $organiserId && $m['familiesCanCall'] && $m['phone'] !== null)
             ->map(fn ($m) => [$m, $this->statuses[$m['index']] ?? null])
             ->filter(fn ($pair) => $pair[1] !== null && $this->fresh($pair[1]))
             ->sortByDesc(fn ($pair) => $pair[1]->status_at->getTimestamp())

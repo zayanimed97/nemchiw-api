@@ -2,19 +2,19 @@
 
 // Tunisian Darija, first draft to review (see the spelling guide in the app's CLAUDE.md).
 return [
-    'contact_confirm' => "*نومروك تزاد كي كونتاكت طوارئ متاع :name على نمشيو.*\nوقت خرجات الكومبينغ متاع :name، نجّمو نبعثولك خبر كل ساعة من 07:00 حتى 23:00: وقتاش آخر مرّة جانا خبر من التيليفون، الباترية والريزو، وشكون تنجّم تكلّم.\nوفي الحين إذا واحد من المجموعة عمل تنبيه خطر لـ :name.\nتحبّ توصلك الأخبار؟",
+    'contact_confirm' => "*نومروك تزاد كي كونتاكت طوارئ متاع :name على نمشيو.*\nوقت خرجات الكومبينغ متاع :name، نقولولك وقتاش توصل الجماعة ونبعثولك خبر على 21:00 كل عشية: وقتاش آخر مرّة جانا خبر من التيليفون، الباترية والريزو، وشكون تنجّم تكلّم. ابعث *آخر خبر* وقت ما تحبّ.\nوفي الحين إذا واحد من المجموعة عمل تنبيه خطر لـ :name.\nتحبّ توصلك الأخبار؟",
     'reply' => ':text',
 
     'confirmed_reply' => 'باهي. باش نبعثولك الأخبار وقت الخرجات متاع :names. ابعث *بطّل* وقت ما تحبّ.',
     'declined_reply' => 'باهي، ما نبعثولكش أخبار.',
-    'paused_reply' => 'وقّفنا حتى الصباح. الخبر الجاي على 07:00، ولا ابعث *آخر خبر* وقت ما تحبّ.',
+    'paused_reply' => 'وقّفنا حتى 07:00 الصباح. ابعث *آخر خبر* وقت ما تحبّ.',
     'stopped_reply' => 'وقّفنا. ما عادش باش توصلك أخبار.',
     'language_reply' => 'من توّا باش نكتبولك بالدارجة.',
     'help_reply' => 'ابعث *آخر خبر* باش تعرف آخر الأخبار، *وقّف* حتى الصباح، ولا *بطّل* باش توقف الأخبار.',
     'update' => "*أخبار :name* · :trip\n:heard\n:status\n:position\n:group\n:reachable\n:ends",
     'group_update' => "*:trip* (:organiser)\n:group\n:quiet\n:organiser_heard",
     'fresh_update' => "*آخر خبر على :name*\n:heard\n:status\n:reachable",
-    'ended' => '*الخرجة متاع :name وفات.* الأخبار توقف هوني.',
+    'ended' => '*الخرجة وفات لـ :name.* الأخبار توقف هوني.',
     'sharing_off' => ':name سكّر أخبار السلامة في الخرجة هاذي.',
 
     'heard' => 'آخر خبر جانا من :ago، :via.',
@@ -54,7 +54,7 @@ return [
     'organiser_not_heard' => ':name ما جاناش خبر للتوّا.',
     'no_trip_reply' => 'ما فمّا حتى خرجة توّا. باش نكتبولك كي تبدا الخرجة الجاية.',
     'not_confirmed_reply' => 'ابعث *إيه* الأول باش توصلك الأخبار.',
-    'trip_contact_confirm' => "*:organiser حطّ نومروك كونتاكت متاع الخرجة :trip على نمشيو.*\nوقت الخرجة نجّمو نبعثولك خبر على الجماعة كل ساعة من 07:00 حتى 23:00: شكون جانا خبرو ووقتاش.\nتحبّ توصلك الأخبار؟",
+    'trip_contact_confirm' => "*:organiser حطّ نومروك كونتاكت متاع الخرجة :trip على نمشيو.*\nوقت الخرجة نقولولك وقتاش توصل الجماعة ونبعثولك خبر على الجماعة على 21:00 كل عشية: شكون جانا خبرو ووقتاش. ابعث *آخر خبر* وقت ما تحبّ.\nتحبّ توصلك الأخبار؟",
     'contact_added' => 'نومروك تزاد زادة كي كونتاكت طوارئ متاع :name. باش توصلك الأخبار وقت الخرجات متاع :name زادة. ابعث *بطّل* وقت ما تحبّ.',
     'position_old' => 'آخر بلاصة على :time: :link، :where.',
     'no_status' => 'ما فمّاش خبر على الباترية والريزو للتوّا.',
@@ -70,4 +70,12 @@ return [
     'danger_self_outing' => "*نمشيو: تنبيه خطر على :name.*\nعلى :time: التنبيه جا من تليفون :name (طلعة مع الصحاب: :outing).\n:position\nالصحاب موجودين معاه. :reachable\nالطوارئ: 190 (SAMU)، 198 (الحماية المدنية).",
     'solved_outing' => "*نمشيو: الخطر تحلّ لـ :name* (طلعة مع الصحاب: :outing).\nالتنبيه تسكّر من :solver على :time.:note\n:reachable",
     'ended_outing' => '*الطلعة متاع :name مع الصحاب وفات.* الميساجات توقف هوني.',
+    'arrived' => "*:trip*\n:lines\n:reachable\nابعث *آخر خبر* وقت ما تحبّ باش تعرف آخر الأخبار.",
+    'evening' => "*أخبار العشية* · :trip\n:lines\n:group\n:reachable\n:ends",
+    'group_arrived' => "*:trip* (:organiser)\n:group",
+    'group_evening' => "*أخبار العشية* · *:trip* (:organiser)\n:group\n:quiet\n:organiser_heard",
+    'arrived_line' => ':name: الوصول على :time',
+    'on_the_way_line' => ':name: مازال في الثنية. :heard',
+    'evening_line' => ':name: :heard :status :position',
+    'arrived_count' => 'وصلو :arrived من :total.',
 ];

@@ -84,3 +84,98 @@ it('writes every line in Darija and French', function () {
         expect(updateText($network, $amira->id, $locale))->not->toContain('safety::')->not->toMatch('/:[a-z_]+/u');
     }
 });
+
+/** A trip starting at 21:10 with Amira and Anas; Amira arrived at the camp spot at 20:20. */
+function arrivalTrip($test): array
+{
+    [$network, $momen, [$amira, $anas]] = safetyTrip($test, 2, ['title' => 'Ain Draham camping trip', 'starts_at' => now()->addMinutes(10), 'ends_at' => now()->addDay()]);
+    $amira->update(['first_name' => 'Amira']);
+    $anas->update(['first_name' => 'Anas']);
+    $place = app(\Modules\Safety\Services\NetworkPlace::class)->of($network);
+    $at = CarbonImmutable::parse('2026-10-10 20:20', 'Africa/Tunis')->getTimestamp();
+    carried($network, $amira->id, 1, ['statusAt' => $at, 'lat' => $place['lat'], 'lng' => $place['lng'], 'accuracyM' => 10, 'positionAt' => $at]);
+
+    return [$network, $momen, $amira, $anas];
+}
+
+/** @param  array{template: string, params: array<string, string>}  $message */
+function rendered(array $message, string $locale = 'en'): string
+{
+    return \Modules\Safety\Models\SafetyMessage::render($message['template'], $locale, $message['params']);
+}
+
+it('writes one arrival line per member, arrived or on the way', function () {
+    [$network, , $amira, $anas] = arrivalTrip($this);
+
+    $message = app(\Modules\Safety\Services\UpdateComposer::class)->arrival(NetworkState::load($network, now()->toImmutable()), [$amira->id, $anas->id], 'en');
+
+    expect($message['template'])->toBe('arrived')
+        ->and(rendered($message))->toContain('Amira arrived at 20:20')
+        ->toContain('Anas: on the way')
+        ->toContain('Ain Draham camping trip')
+        ->toContain('*update*');
+});
+
+it('never puts a newline in a parameter', function () {
+    [$network, , $amira, $anas] = arrivalTrip($this);
+    $state = NetworkState::load($network, now()->toImmutable());
+    $composer = app(\Modules\Safety\Services\UpdateComposer::class);
+
+    foreach (['en', 'fr', 'ar'] as $locale) {
+        foreach ([
+            $composer->arrival($state, [$amira->id, $anas->id], $locale),
+            $composer->evening($state, [$amira->id, $anas->id], $locale),
+            $composer->groupArrival($state, $locale),
+            $composer->groupEvening($state, $locale),
+        ] as $message) {
+            expect(collect($message['params'])->every(fn ($p) => ! str_contains($p, "\n")))->toBeTrue();
+        }
+    }
+});
+
+it('writes the evening with each member’s facts on one message', function () {
+    [$network, , $amira, $anas] = arrivalTrip($this);
+
+    $text = rendered(app(\Modules\Safety\Services\UpdateComposer::class)->evening(NetworkState::load($network, now()->toImmutable()), [$amira->id, $anas->id], 'en'));
+
+    expect($text)->toContain('Amira')->toContain('at the camp spot')
+        ->toContain("Not heard from Anas's phone yet.")
+        ->toContain('Trip ends');
+});
+
+it('lists nobody the message is about as a number to call', function () {
+    [$network, , $amira, $anas] = arrivalTrip($this);
+    SafetySetting::of($amira->id)->fill(['families_can_call' => true])->save();
+    SafetySetting::of($anas->id)->fill(['families_can_call' => true])->save();
+    carried($network, $anas->id, 2, ['hasData' => true]);
+    carried($network, $amira->id, 1, ['hasData' => true]);
+    $state = NetworkState::load($network, now()->toImmutable());
+    $composer = app(\Modules\Safety\Services\UpdateComposer::class);
+
+    expect(rendered($composer->evening($state, [$amira->id, $anas->id], 'en')))->not->toContain($amira->phone)->not->toContain($anas->phone)
+        ->and(rendered($composer->evening($state, [$amira->id], 'en')))->toContain($anas->phone);
+});
+
+it('tells the trip contact how many have arrived', function () {
+    [$network, , $amira] = arrivalTrip($this);
+
+    $text = rendered(app(\Modules\Safety\Services\UpdateComposer::class)->groupArrival(NetworkState::load($network, now()->toImmutable()), 'en'));
+
+    expect($text)->toContain('Ain Draham camping trip')->toContain('1 of 2 arrived');
+});
+
+it('has every new text in Darija, French and English', function () {
+    foreach (['arrived', 'evening', 'group_arrived', 'group_evening', 'arrived_line', 'on_the_way_line', 'arrived_count'] as $key) {
+        foreach (['ar', 'fr', 'en'] as $locale) {
+            expect(__("safety::safety.{$key}", [], $locale))->not->toBe("safety::safety.{$key}");
+        }
+        expect(config("safety.templates.{$key}", 'none'))->toBeString();
+    }
+    foreach (['arrived', 'evening', 'group_arrived', 'group_evening'] as $template) {
+        expect(config("safety.templates.{$template}"))->toBe("nemchiw_{$template}");
+    }
+    foreach (['ar', 'fr', 'en'] as $locale) {
+        expect(__('safety::safety.contact_confirm', [], $locale))->not->toContain('23:00')
+            ->and(__('safety::safety.trip_contact_confirm', [], $locale))->not->toContain('23:00');
+    }
+});

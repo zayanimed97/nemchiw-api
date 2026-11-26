@@ -2,19 +2,19 @@
 
 // WhatsApp texts. Facts only: never alarmed wording. Each template's params are in the order Meta numbers them.
 return [
-    'contact_confirm' => "*:name added you as their emergency contact on Nemchiw.*\nDuring :name's camping trips we can send you an update every hour from 07:00 to 23:00: when we last heard from their phone, its battery and signal, and who you can call.\nAnd right away if someone on the trip raises a danger alarm for :name.\nGet updates?",
+    'contact_confirm' => "*:name added you as their emergency contact on Nemchiw.*\nDuring :name's camping trips we'll tell you when they arrive, and send an update at 21:00 each evening: when we last heard from their phone, its battery and signal, and who you can call. Write *update* any time for the latest.\nAnd right away if someone on the trip raises a danger alarm for :name.\nGet updates?",
     'reply' => ':text',
 
     'confirmed_reply' => "Done. We'll write to you during :names's trips. Reply *stop* at any time.",
     'declined_reply' => "OK, we won't send you updates.",
-    'paused_reply' => 'Paused. The next update comes at 07:00, or write *update* at any time.',
+    'paused_reply' => 'Paused until 07:00. Write *update* at any time.',
     'stopped_reply' => "Stopped. You won't get any more updates.",
     'language_reply' => "From now on we'll write to you in English.",
     'help_reply' => 'Write *update* for the latest news, *pause* to stop until morning, or *stop* to stop updates.',
     'update' => "*Update on :name* · :trip\n:heard\n:status\n:position\n:group\n:reachable\n:ends",
     'group_update' => "*:trip* (:organiser)\n:group\n:quiet\n:organiser_heard",
     'fresh_update' => "*Fresh update on :name*\n:heard\n:status\n:reachable",
-    'ended' => "*:name's trip has ended.* Updates stop here.",
+    'ended' => '*The trip has ended for :name.* Updates stop here.',
     'sharing_off' => ':name turned off safety updates for this trip.',
 
     'heard' => 'Last heard :ago ago, :via.',
@@ -54,7 +54,7 @@ return [
     'organiser_not_heard' => ':name not heard yet.',
     'no_trip_reply' => 'No trip is running right now. We will write again when the next one starts.',
     'not_confirmed_reply' => 'Reply *yes* first to get updates.',
-    'trip_contact_confirm' => "*:organiser named you the base contact for the trip :trip on Nemchiw.*\nDuring the trip we can send you a summary of the group every hour from 07:00 to 23:00: who we heard from, and when.\nGet updates?",
+    'trip_contact_confirm' => "*:organiser named you the base contact for the trip :trip on Nemchiw.*\nDuring the trip we'll tell you when the group arrives, and send a summary at 21:00 each evening: who we heard from, and when. Write *update* any time for the latest.\nGet updates?",
     'contact_added' => ":name also added you as their emergency contact. You'll get updates during :name's trips too. Reply *stop* at any time.",
     'position_old' => 'Last position at :time: :link, :where.',
     'no_status' => 'No battery or signal news yet.',
@@ -70,4 +70,12 @@ return [
     'danger_self_outing' => "*Nemchiw: :name needs help.*\n:name raised a danger alarm for themselves at :time (outing: :outing).\n:position\nThe friends are with them. :reachable\nEmergency: 190 (SAMU), 198 (civil protection).",
     'solved_outing' => "*Nemchiw: danger solved for :name* (outing: :outing).\n:solver closed the alarm at :time.:note\n:reachable",
     'ended_outing' => "*:name's outing has ended.* Messages stop here.",
+    'arrived' => "*:trip*\n:lines\n:reachable\nReply *update* any time for the latest.",
+    'evening' => "*Evening update* · :trip\n:lines\n:group\n:reachable\n:ends",
+    'group_arrived' => "*:trip* (:organiser)\n:group",
+    'group_evening' => "*Evening update* · *:trip* (:organiser)\n:group\n:quiet\n:organiser_heard",
+    'arrived_line' => ':name arrived at :time',
+    'on_the_way_line' => ':name: on the way. :heard',
+    'evening_line' => ':name: :heard :status :position',
+    'arrived_count' => ':arrived of :total arrived.',
 ];

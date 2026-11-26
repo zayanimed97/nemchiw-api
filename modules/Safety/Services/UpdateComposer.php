@@ -13,6 +13,9 @@ final class UpdateComposer
 {
     private const TZ = 'Africa/Tunis';
 
+    /** Between members' lines in one parameter. */
+    private const JOIN = ' · ';
+
     /** Closer than this to the trip's place reads as "at the camp spot". */
     private const AT_PLACE_METRES = 150;
 
@@ -69,6 +72,78 @@ final class UpdateComposer
             'quiet' => $quiet === [] ? $this->t('quiet_none', $locale) : $this->t('quiet', $locale, ['people' => implode(', ', $quiet)]),
             'organiser_heard' => $organiserLine,
         ]];
+    }
+
+    /**
+     * When a contact's members arrive (or an hour after the start): a line each, arrived or on the
+     * way, and how to ask for more. One parameter per list: Meta refuses newlines in parameters.
+     *
+     * @param  list<string>  $userIds
+     * @return array{template: 'arrived', params: array<string, string>}
+     */
+    public function arrival(NetworkState $s, array $userIds, string $locale): array
+    {
+        $lines = array_map(function (string $id) use ($s, $locale) {
+            $m = $s->member($id);
+            $at = $s->arrivedAt($id);
+
+            return $at !== null
+                ? $this->t('arrived_line', $locale, ['name' => $m['firstName'] ?? '', 'time' => $at->setTimezone(self::TZ)->format('H:i')])
+                : $this->t('on_the_way_line', $locale, ['name' => $m['firstName'] ?? '', 'heard' => $this->heard($s, $m, $locale)]);
+        }, $userIds);
+
+        return ['template' => 'arrived', 'params' => [
+            'trip' => $s->title($locale),
+            'lines' => implode(self::JOIN, $lines),
+            'reachable' => $this->reachable($s, $userIds, $locale),
+        ]];
+    }
+
+    /**
+     * The 21:00 message: the hourly facts for each of the contact's members, in one message.
+     *
+     * @param  list<string>  $userIds
+     * @return array{template: 'evening', params: array<string, string>}
+     */
+    public function evening(NetworkState $s, array $userIds, string $locale): array
+    {
+        $lines = array_map(function (string $id) use ($s, $locale) {
+            $m = $s->member($id);
+
+            return $this->t('evening_line', $locale, [
+                'name' => $m['firstName'] ?? '',
+                'heard' => $this->heard($s, $m, $locale),
+                'status' => $this->status($m, $locale),
+                'position' => $this->position($s, $m, $locale),
+            ]);
+        }, $userIds);
+
+        return ['template' => 'evening', 'params' => [
+            'trip' => $s->title($locale),
+            'lines' => implode(self::JOIN, $lines),
+            'group' => $this->group($s, $locale),
+            'reachable' => $this->reachable($s, $userIds, $locale),
+            'ends' => $this->t($s->isStay() ? 'stay_ends' : 'trip_ends', $locale, ['when' => $this->when($s->endsAt(), $locale)]),
+        ]];
+    }
+
+    /** The trip contact's arrival message: how many of the campers have arrived. @return array{template: 'group_arrived', params: array<string, string>} */
+    public function groupArrival(NetworkState $s, string $locale): array
+    {
+        $campers = array_values(array_filter($s->members(), fn ($m) => $m['userId'] !== $s->network->organiser_id));
+        $arrived = count(array_filter($campers, fn ($m) => $s->arrivedAt($m['userId']) !== null));
+
+        return ['template' => 'group_arrived', 'params' => [
+            'trip' => $s->title($locale),
+            'organiser' => $s->organiserName($locale),
+            'group' => $this->t('arrived_count', $locale, ['arrived' => (string) $arrived, 'total' => (string) count($campers)]),
+        ]];
+    }
+
+    /** The trip contact's 21:00 summary: the old hourly group summary. @return array{template: 'group_evening', params: array<string, string>} */
+    public function groupEvening(NetworkState $s, string $locale): array
+    {
+        return ['template' => 'group_evening', 'params' => $this->forGroup($s, $locale)['params']];
     }
 
     /** After an "update" ask, when a newer status landed. @return array{template: 'fresh_update', params: array<string, string>} */
@@ -190,9 +265,10 @@ final class UpdateComposer
         return $this->t('group', $locale, ['heard' => (string) $s->heardWithin(60), 'total' => (string) $s->size()]);
     }
 
-    private function reachable(NetworkState $s, string $userId, string $locale): string
+    /** @param  string|list<string>  $userIds  the members the message is about, never listed */
+    private function reachable(NetworkState $s, string|array $userIds, string $locale): string
     {
-        $people = $s->reachable($userId);
+        $people = $s->reachable($userIds);
         $anyReachable = collect($people)->contains('reachable', true);
         $lines = array_map(function (array $p) use ($s, $locale) {
             $key = ! $p['organiser'] ? 'person' : ($s->isStay() ? 'centre_tag' : 'organiser_tag');
