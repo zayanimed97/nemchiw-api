@@ -4,7 +4,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
 use Modules\Safety\Actions\HandleInbound;
 use Modules\Safety\Actions\LinkEmergencyContact;
-use Modules\Safety\Actions\SendHourly;
+use Modules\Safety\Actions\SendMilestones;
 use Modules\Safety\Models\SafetyMessage;
 use Modules\Safety\Models\SafetyRecipient;
 use Modules\Shared\Events\SafetyRoundRequested;
@@ -50,7 +50,7 @@ it('answers for every camper of the same contact, and Stop stops them all', func
 
     app(HandleInbound::class)('+21698000000', 'stop');
     expect(SafetyRecipient::query()->find('+21698000000')->state)->toBe('stopped')
-        ->and(app(SendHourly::class)(CarbonImmutable::parse('2026-10-10 12:00', 'Africa/Tunis')))->toBe(0);
+        ->and(app(SendMilestones::class)(CarbonImmutable::parse('2026-10-10 12:00', 'Africa/Tunis')))->toBe(0);
 });
 
 it('says so when no trip is running', function () {

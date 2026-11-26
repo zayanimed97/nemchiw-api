@@ -9,6 +9,7 @@ use Modules\Safety\Models\SafetyMessage;
 use Modules\Safety\Models\SafetyNetwork;
 use Modules\Safety\Models\SafetyRecipient;
 use Modules\Safety\Outings\OutingCrypto;
+use Modules\Safety\Services\NetworkPlace;
 use Modules\Safety\Services\NetworkState;
 use Modules\Safety\Services\UpdateComposer;
 use Modules\Safety\Support\EventCodec;
@@ -212,4 +213,23 @@ function runningOuting($test, int $friends = 2): array
     SafetyMessage::query()->delete();
 
     return [SafetyNetwork::query()->findOrFail($id), $leader['user'], $people];
+}
+
+/** About 1 km of latitude, in degrees. */
+const KM_LAT = 0.0089932;
+
+function tunis(string $at): CarbonImmutable
+{
+    return CarbonImmutable::parse($at, 'Africa/Tunis');
+}
+
+/** Puts member `$index` `$km` north of the place, position taken at `$at` (Tunis). */
+function positioned(SafetyNetwork $network, string $viaUserId, int $index, float $km, string $at): void
+{
+    test()->travelTo(tunis($at));
+    $place = app(NetworkPlace::class)->of($network);
+    carried($network, $viaUserId, $index, [
+        'statusAt' => tunis($at)->getTimestamp(), 'lat' => $place['lat'] + $km * KM_LAT, 'lng' => $place['lng'],
+        'accuracyM' => 10, 'positionAt' => tunis($at)->getTimestamp(),
+    ]);
 }

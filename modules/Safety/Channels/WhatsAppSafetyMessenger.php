@@ -13,11 +13,11 @@ use RuntimeException;
 /**
  * Meta's Cloud API. Messages go as approved templates; a reply inside the 24-hour window the
  * contact opened by writing goes as plain text (free, and no template needed). A failure is
- * logged, never thrown: a lost update must not break the hourly run or the webhook.
+ * logged, never thrown: a lost update must not break the scheduled run or the webhook.
  */
 final class WhatsAppSafetyMessenger implements SafetyMessenger
 {
-    private const SESSION_TEMPLATES = ['reply', 'fresh_update'];
+    private const SESSION_TEMPLATES = ['reply', 'fresh_update', 'arrived', 'evening', 'group_arrived', 'group_evening'];
 
     /** @param  array{token: string, phone_number_id: string, graph_version: string, languages: array<string, string>}  $whatsapp */
     public function __construct(private readonly array $whatsapp, private readonly array $templates)

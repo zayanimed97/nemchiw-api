@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Identity\Models\User;
 use Modules\Safety\Actions\CloseEndedNetworks;
 use Modules\Safety\Actions\HandleInbound;
-use Modules\Safety\Actions\SendHourly;
+use Modules\Safety\Actions\SendMilestones;
 use Modules\Safety\Models\SafetyLink;
 use Modules\Safety\Models\SafetyMember;
 use Modules\Safety\Models\SafetyMessage;
@@ -41,14 +41,16 @@ it('gives the organiser the key once a request is accepted, before anyone scans'
     expect(SafetyMessage::query()->pluck('template')->all())->toBe(['contact_confirm']);
 });
 
-it('asks the organiser’s own contact once, for danger alarms (S.2), and never sends them hourly updates', function () {
+it('asks the organiser’s own contact once, for danger alarms (S.2), and never sends them scheduled updates', function () {
     [$network, $organiser] = runningTrip($this);
     expect(SafetyLink::query()->where(['user_id' => $organiser->id, 'kind' => 'emergency'])->exists())->toBeTrue();
     SafetyRecipient::query()->whereKey(SafetyLink::query()->where('user_id', $organiser->id)->value('phone'))->update(['state' => 'confirmed']);
 
-    app(SendHourly::class)(CarbonImmutable::parse('2026-10-10 10:00', 'Africa/Tunis'));
+    app(SendMilestones::class)(CarbonImmutable::parse('2026-10-10 11:00', 'Africa/Tunis'));
+    app(SendMilestones::class)(CarbonImmutable::parse('2026-10-10 21:00', 'Africa/Tunis'));
 
-    expect(SafetyMessage::query()->where('template', 'update')->where('phone', SafetyLink::query()->where('user_id', $organiser->id)->value('phone'))->count())->toBe(0);
+    expect(SafetyMessage::query()->whereIn('template', ['arrived', 'evening'])->count())->toBe(4)
+        ->and(SafetyMessage::query()->where('phone', SafetyLink::query()->where('user_id', $organiser->id)->value('phone'))->whereIn('template', ['arrived', 'evening', 'update'])->count())->toBe(0);
 });
 
 it('answers update with nothing about a camper who turned messages or sharing off', function () {
@@ -91,7 +93,7 @@ it('ends the network and stops writing when the trip is cancelled', function () 
     $this->withToken(tokenFor($organiser))->postJson("/api/v1/trips/{$network->subject_id}/cancel", ['reason' => 'Not enough people this time.'])->assertOk();
 
     expect($network->fresh()->ends_at->lte(now()))->toBeTrue()
-        ->and(app(SendHourly::class)(CarbonImmutable::parse('2026-10-10 12:00', 'Africa/Tunis')))->toBe(0);
+        ->and(app(SendMilestones::class)(CarbonImmutable::parse('2026-10-10 12:00', 'Africa/Tunis')))->toBe(0);
     $this->withToken(tokenFor($organiser))->getJson('/api/v1/safety/networks')->assertJsonPath('data', []);
 });
 

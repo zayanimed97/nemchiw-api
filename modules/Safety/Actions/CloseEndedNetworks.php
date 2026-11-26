@@ -9,6 +9,7 @@ use Modules\Safety\Models\SafetyNetwork;
 use Modules\Safety\Models\SafetyRecipient;
 use Modules\Safety\Services\Contacts;
 use Modules\Safety\Services\NetworkState;
+use Modules\Safety\Support\MessageHours;
 
 /**
  * When a network's window closes, each contact gets one last line so the silence after it means
@@ -25,16 +26,22 @@ final class CloseEndedNetworks
     public function __invoke(): void
     {
         // Nothing goes out unasked overnight: the closing line waits for 07:00.
-        $networks = SendHourly::inHours(now()->toImmutable())
+        $networks = MessageHours::daytime(now()->toImmutable())
             ? SafetyNetwork::query()->where('ends_at', '<=', now())->whereNull('ended_notified_at')->get()
             : [];
         foreach ($networks as $network) {
             $state = NetworkState::load($network, now()->toImmutable());
+            // One line per contact, naming everyone they follow on it.
+            $byPhone = [];
             foreach ($state->members() as $member) {
                 if ($member['userId'] === $network->organiser_id || ($link = $this->contacts->emergencyFor($member['userId'])) === null) {
                     continue;
                 }
-                $this->messenger->send($link->phone, $network->kind === 'outing' ? 'ended_outing' : 'ended', SafetyRecipient::localeOf($link->phone), ['name' => $member['firstName']], $network->id, $member['userId']);
+                $byPhone[$link->phone][] = $member;
+            }
+            foreach ($byPhone as $phone => $members) {
+                $names = implode(', ', array_map(fn ($m) => $m['firstName'], $members));
+                $this->messenger->send($phone, $network->kind === 'outing' ? 'ended_outing' : 'ended', SafetyRecipient::localeOf($phone), ['name' => $names], $network->id, $members[0]['userId']);
             }
             $network->forceFill(['ended_notified_at' => now()])->save();
         }

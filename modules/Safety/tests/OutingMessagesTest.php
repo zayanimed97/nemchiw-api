@@ -3,7 +3,7 @@
 use Carbon\CarbonImmutable;
 use Modules\Safety\Actions\CloseEndedNetworks;
 use Modules\Safety\Actions\HandleInbound;
-use Modules\Safety\Actions\SendHourly;
+use Modules\Safety\Actions\SendMilestones;
 use Modules\Safety\Models\SafetyLink;
 use Modules\Safety\Models\SafetyMessage;
 
@@ -14,10 +14,10 @@ it('links each person\'s emergency contact when they join, as a trip scan does',
         ->and(SafetyLink::query()->where(['user_id' => $anas->id, 'kind' => 'emergency'])->value('phone'))->toBe('+21699000009');
 });
 
-it('sends no hourly message for an outing', function () {
+it('sends no scheduled message for an outing', function () {
     runningOuting($this);
 
-    app(SendHourly::class)(CarbonImmutable::parse('2026-10-10 12:00', 'Africa/Tunis'), true);
+    app(SendMilestones::class)(CarbonImmutable::parse('2026-10-10 12:00', 'Africa/Tunis'), true);
 
     expect(SafetyMessage::query()->where('direction', 'out')->count())->toBe(0);
 });

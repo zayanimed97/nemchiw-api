@@ -1,30 +1,8 @@
 <?php
 
-use Carbon\CarbonImmutable;
 use Modules\Bookings\Contracts\Stays;
 use Modules\Centres\Models\Centre;
-use Modules\Safety\Models\SafetyNetwork;
-use Modules\Safety\Services\NetworkPlace;
 use Modules\Safety\Services\NetworkState;
-
-/** About 1 km of latitude, in degrees. */
-const KM_LAT = 0.0089932;
-
-function tunis(string $at): CarbonImmutable
-{
-    return CarbonImmutable::parse($at, 'Africa/Tunis');
-}
-
-/** Puts member `$index` `$km` north of the place, position taken at `$at` (Tunis). */
-function positioned(SafetyNetwork $network, string $viaUserId, int $index, float $km, string $at): void
-{
-    test()->travelTo(tunis($at));
-    $place = app(NetworkPlace::class)->of($network);
-    carried($network, $viaUserId, $index, [
-        'statusAt' => tunis($at)->getTimestamp(), 'lat' => $place['lat'] + $km * KM_LAT, 'lng' => $place['lng'],
-        'accuracyM' => 10, 'positionAt' => tunis($at)->getTimestamp(),
-    ]);
-}
 
 it('counts a camper within 3 km of the place as arrived, at their position time', function () {
     [$network, , [$amira, $anas]] = runningTrip($this);
