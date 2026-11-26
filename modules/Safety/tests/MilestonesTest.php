@@ -182,3 +182,63 @@ it('sends arrival as plain text inside a window the contact opened', function ()
     Http::assertSent(fn ($r) => $r['to'] === '21698000009' && $r['type'] === 'text');
     Http::assertSent(fn ($r) => $r['to'] === '21698000008' && $r['type'] === 'template' && $r['template']['name'] === 'nemchiw_evening');
 });
+
+it('sends nothing overnight; the arrival waits for 07:00 and keeps its time', function () {
+    $this->travelTo(tunis('2026-10-10 03:00'));
+    [$network, , [$amira, $anas]] = safetyTrip($this, 2, ['starts_at' => now()->addHours(2), 'ends_at' => now()->addDay()]);
+    foreach ([$amira, $anas] as $i => $person) {
+        $person->update(['emergency_contact' => ['name' => 'Mama', 'phone' => "+2169800000{$i}"]]);
+        app(LinkEmergencyContact::class)($person->id);
+    }
+    SafetyRecipient::query()->update(['state' => 'confirmed', 'locale' => 'en']);
+    SafetySetting::of($anas->id)->fill(['sharing' => false])->save();
+    SafetyMessage::query()->delete();
+
+    positioned($network, $amira->id, 1, 0.5, '2026-10-10 04:40');
+    expect(milestonesAt('2026-10-10 04:45'))->toBe(0)
+        ->and(milestonesAt('2026-10-10 06:55'))->toBe(0);
+
+    milestonesAt('2026-10-10 07:00');
+    expect(SafetyMessage::query()->where('template', 'arrived')->sole()->body)->toContain('04:40')
+        ->and(sentCount('sharing_off'))->toBe(1);
+});
+
+it('sends no evening before the trip has started', function () {
+    $this->travelTo(tunis('2026-10-10 09:00'));
+    [, , [$amira]] = safetyTrip($this, 1, ['starts_at' => now()->addDays(2), 'ends_at' => now()->addDays(3)]);
+    $amira->update(['emergency_contact' => ['name' => 'Mama', 'phone' => '+21698000000']]);
+    app(LinkEmergencyContact::class)($amira->id);
+    SafetyRecipient::query()->update(['state' => 'confirmed']);
+
+    milestonesAt('2026-10-10 21:00');
+    milestonesAt('2026-10-11 21:00');
+    expect(sentCount('evening'))->toBe(0);
+
+    milestonesAt('2026-10-12 21:00');
+    expect(sentCount('evening'))->toBe(1);
+});
+
+it('splits an evening too long for one WhatsApp message', function () {
+    [$network, $momen, $people] = runningTrip($this, 6);
+    $network->refresh();
+    foreach ($people as $i => $person) {
+        $person->update(['first_name' => "Camper{$i}", 'emergency_contact' => ['name' => 'Mama', 'phone' => '+21698000000']]);
+        app(LinkEmergencyContact::class)($person->id);
+        SafetySetting::of($person->id)->fill(['families_can_call' => true])->save();
+    }
+    SafetyRecipient::query()->update(['state' => 'confirmed', 'locale' => 'fr']);
+    $this->travelTo(tunis('2026-10-10 20:50'));
+    foreach ($people as $i => $person) {
+        carried($network, $person->id, $i + 1, ['battery' => 55, 'hasData' => true, 'lat' => 36.71234 + $i / 100, 'lng' => 8.71234, 'accuracyM' => 10, 'positionAt' => now()->getTimestamp()]);
+    }
+    SafetyMessage::query()->delete();
+
+    milestonesAt('2026-10-10 21:00');
+
+    $bodies = SafetyMessage::query()->where('template', 'evening')->pluck('body');
+    expect($bodies->count())->toBeGreaterThan(1)
+        ->and($bodies->every(fn ($b) => mb_strlen($b) <= 1024))->toBeTrue();
+    foreach ($people as $i => $person) {
+        expect($bodies->filter(fn ($b) => str_contains($b, "Camper{$i} : "))->count())->toBe(1);
+    }
+});

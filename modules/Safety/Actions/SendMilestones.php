@@ -21,6 +21,9 @@ use Modules\Safety\Support\MessageHours;
  */
 final class SendMilestones
 {
+    /** Meta refuses a template whose body is longer than this. */
+    private const MAX_BODY = 1024;
+
     public function __construct(
         private readonly SafetyMessenger $messenger,
         private readonly UpdateComposer $composer,
@@ -30,20 +33,24 @@ final class SendMilestones
     /** @return int messages sent. `$force` sends the evening outside 21:00–22:59 (development). */
     public function __invoke(CarbonImmutable $now, bool $force = false): int
     {
+        // Nothing goes out unasked overnight: an arrival seen at 04:40 is told at 07:00, with its time.
+        if (! $force && ! MessageHours::daytime($now)) {
+            return 0;
+        }
         $evening = $force || MessageHours::evening($now);
         $sent = 0;
         foreach (SafetyNetwork::query()->where('ends_at', '>', $now)->where('kind', '!=', 'outing')->get() as $network) {
             $state = NetworkState::load($network, $now);
+            // A stay scanned days ahead has no evening to tell about yet.
+            $evening = $evening && $now->gte($state->startsAt());
             $sent += $this->tripContact($network, $state, $now, $evening);
             foreach ($this->byContact($network, $state, $now, $sent) as $phone => $userIds) {
                 $locale = SafetyRecipient::localeOf($phone);
                 if ($state->arrivalDue($userIds) && ! $this->sent($phone, 'arrived', $network->id)) {
-                    $this->send($phone, $this->composer->arrival($state, $userIds, $locale), $locale, $network->id, $userIds[0]);
-                    $sent++;
+                    $sent += $this->sendSplit($phone, fn (array $ids) => $this->composer->arrival($state, $ids, $locale), $userIds, $locale, $network->id);
                 }
                 if ($evening && ! $this->sent($phone, 'evening', $network->id, MessageHours::startOfDay($now))) {
-                    $this->send($phone, $this->composer->evening($state, $userIds, $locale), $locale, $network->id, $userIds[0]);
-                    $sent++;
+                    $sent += $this->sendSplit($phone, fn (array $ids) => $this->composer->evening($state, $ids, $locale), $userIds, $locale, $network->id);
                 }
             }
         }
@@ -98,6 +105,27 @@ final class SendMilestones
         }
 
         return $sent;
+    }
+
+    /**
+     * One message for the contact's people, or as few as fit when it would pass Meta's body limit
+     * (a parent following five or six children).
+     *
+     * @param  callable(list<string>): array{template: string, params: array<string, string>}  $compose
+     * @param  list<string>  $userIds
+     */
+    private function sendSplit(string $phone, callable $compose, array $userIds, string $locale, string $networkId): int
+    {
+        $message = $compose($userIds);
+        if (count($userIds) > 1 && mb_strlen(SafetyMessage::render($message['template'], $locale, $message['params'])) > self::MAX_BODY) {
+            $half = intdiv(count($userIds) + 1, 2);
+
+            return $this->sendSplit($phone, $compose, array_slice($userIds, 0, $half), $locale, $networkId)
+                + $this->sendSplit($phone, $compose, array_slice($userIds, $half), $locale, $networkId);
+        }
+        $this->send($phone, $message, $locale, $networkId, $userIds[0]);
+
+        return 1;
     }
 
     private function sent(string $phone, string $template, string $networkId, ?CarbonImmutable $since = null): bool
