@@ -35,6 +35,7 @@ final class EditCentre extends EditRecord
             'organiser_account' => 'This person is an organiser or has an organiser application. They can\'t run a centre.',
             'already_managing' => 'This person already runs another centre.',
             'centre_has_manager' => 'This centre already has a manager.',
+            'verified_required' => 'This person must pass the photo check in the app first.',
         ];
 
         return [

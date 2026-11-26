@@ -93,15 +93,12 @@ it('serves the photo to its owner', function () {
     expect($response->headers->get('Cache-Control'))->toContain('private');
 });
 
-it('hides an unverified photo from everyone else, shows it once verified', function () {
+it('shows an unverified photo to everyone signed in (the check only adds the badge)', function () {
     upload(Images::jpeg())->assertOk();
     $photo = Photo::sole();
     $this->app['auth']->forgetGuards();
     $other = tokenFor(User::factory()->create());
 
-    $this->withToken($other)->get("/api/v1/photos/{$photo->id}")->assertNotFound();
-    $this->app['auth']->forgetGuards();
-    app(Photos::class)->setStatus($photo->id, 'verified');
     $this->withToken($other)->get("/api/v1/photos/{$photo->id}")->assertOk();
 });
 
@@ -111,12 +108,14 @@ it('requires a token for photos', function () {
     $this->withHeaders(['Authorization' => ''])->get('/api/v1/photos/'.Photo::sole()->id)->assertStatus(401);
 });
 
-it('shows others the photo only once verified', function () {
+it('shows others the photo at once, with the badge only once verified', function () {
     upload(Images::jpeg())->assertOk();
     $photo = Photo::sole();
     $public = fn () => PublicProfileResource::make($this->user->fresh())->resolve(request());
 
-    expect($public()['photo'])->toBeNull();
+    expect($public()['photo'])->toBe(['url' => url("/api/v1/photos/{$photo->id}"), 'verified' => false]);
+    app(Photos::class)->setStatus($photo->id, 'rejected');
+    expect($public()['photo'])->toBe(['url' => url("/api/v1/photos/{$photo->id}"), 'verified' => false]);
     app(Photos::class)->setStatus($photo->id, 'verified');
     expect($public()['photo'])->toBe(['url' => url("/api/v1/photos/{$photo->id}"), 'verified' => true]);
 });

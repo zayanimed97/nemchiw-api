@@ -20,6 +20,7 @@ enum ApiErrorCode: string
     case Forbidden = 'forbidden';
     case NotTripReady = 'not_trip_ready';
     case WomenOnlyRequired = 'women_only_required';
+    case VerifiedRequired = 'verified_required';
     case NotCertified = 'not_certified';
     case AlreadyRequested = 'already_requested';
     case OwnTrip = 'own_trip';
@@ -74,7 +75,7 @@ enum ApiErrorCode: string
             self::PhoneTaken => 409,
             self::ProviderUnavailable => 503,
             self::Server => 500,
-            self::Forbidden, self::NotCentreManager, self::Banned, self::NotLeader, self::NotCertified, self::WomenOnlyRequired => 403,
+            self::Forbidden, self::NotCentreManager, self::Banned, self::NotLeader, self::NotCertified, self::WomenOnlyRequired, self::VerifiedRequired => 403,
             self::NotTripReady, self::ReviewClosed, self::OwnTrip, self::SelfFriend, self::MessageTooLong, self::PhotoInvalid => 422,
             self::AlreadyRequested, self::TripLocked, self::TripNotOpen, self::TripFull, self::NotAccepted, self::ConversationClosed,
             self::AlreadyInParty, self::PartyFull, self::PartyLocked, self::PartyNotReady, self::AlreadyFriends, self::ReviewRemoved, self::NothingOwed,

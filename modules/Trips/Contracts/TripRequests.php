@@ -17,7 +17,7 @@ interface TripRequests
 
     /** `joined` is the people holding a seat now; free seats = seats - joined.
      *
-     * @return array{tripId: string, title: string, kind: string, organiserId: string, startsAt: string, endsAt: string, meetupAt: string, status: string, seats: int, joined: int, womenOnly: bool, place: string, placeKind: string, placeId: string, latitude: ?float, longitude: ?float, placeNames: array<string, string>, contact: ?array{name: string, phone: string, locale: string}, cancelReason: ?string, cancelledBy: ?string}|null
+     * @return array{tripId: string, title: string, kind: string, organiserId: string, startsAt: string, endsAt: string, meetupAt: string, status: string, seats: int, joined: int, womenOnly: bool, verifiedOnly: bool, place: string, placeKind: string, placeId: string, latitude: ?float, longitude: ?float, placeNames: array<string, string>, contact: ?array{name: string, phone: string, locale: string}, cancelReason: ?string, cancelledBy: ?string}|null
      */
     public function trip(string $tripId): ?array;
 

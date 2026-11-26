@@ -32,8 +32,13 @@ final class SaveApplication
     /** The application the person may change now, created on first use. */
     public function editable(string $userId): OrganiserApplication
     {
-        if (! $this->people->tripReadiness($userId)['ready']) {
+        $readiness = $this->people->tripReadiness($userId);
+        if (! $readiness['ready']) {
             throw new ApiException(ApiErrorCode::NotTripReady, 'Finish your trip-ready profile first');
+        }
+        // Organisers are always checked: campers trust the face on the organiser card.
+        if (! $readiness['verifiedPhoto']) {
+            throw new ApiException(ApiErrorCode::VerifiedRequired, 'Pass the photo check first');
         }
         $application = OrganiserApplication::query()->firstOrNew(['user_id' => $userId], [
             'name' => '', 'regions' => [], 'experience_years' => 0, 'status' => ApplicationStatus::DRAFT,

@@ -187,6 +187,7 @@ final class TripPresenter
             'seatsTaken' => $taken,
             'priceTnd' => $trip->price_tnd,
             'womenOnly' => $trip->women_only,
+            'verifiedOnly' => $trip->verified_only || $trip->women_only,
             'status' => $trip->status,
             'organiser' => $organiser,
         ];

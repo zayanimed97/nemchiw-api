@@ -5,6 +5,7 @@ namespace Modules\Centres\Actions;
 use Illuminate\Support\Facades\DB;
 use Modules\Centres\Models\Centre;
 use Modules\Centres\Models\CentreMember;
+use Modules\Identity\Contracts\People;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
@@ -16,12 +17,16 @@ use Modules\Shared\Events\CentreManagerChanged;
  */
 final class LinkManager
 {
-    public function __construct(private readonly OrganiserRecords $organisers) {}
+    public function __construct(private readonly OrganiserRecords $organisers, private readonly People $people) {}
 
     public function link(string $centreId, string $userId): void
     {
         DB::transaction(function () use ($centreId, $userId) {
             $centre = Centre::query()->whereKey($centreId)->lockForUpdate()->firstOrFail();
+            // Managers are always checked, like organisers.
+            if (! $this->people->tripReadiness($userId)['verifiedPhoto']) {
+                throw new ApiException(ApiErrorCode::VerifiedRequired, 'The manager must pass the photo check first');
+            }
             if ($this->organisers->hasOrganiserAccount($userId)) {
                 throw new ApiException(ApiErrorCode::OrganiserAccount, 'Organisers cannot run a centre');
             }

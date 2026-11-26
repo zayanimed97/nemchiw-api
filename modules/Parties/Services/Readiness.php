@@ -52,7 +52,7 @@ final class Readiness
         ];
     }
 
-    /** @param array{tripId: string, organiserId: string, womenOnly: bool} $trip */
+    /** @param array{tripId: string, organiserId: string, womenOnly: bool, verifiedOnly?: bool} $trip */
     private function personBlocker(?string $memberId, string $userId, array $trip): ?array
     {
         $need = $this->people->readiness($userId);
@@ -61,6 +61,7 @@ final class Readiness
             $this->trips->blockingRequestFor($trip['tripId'], $userId) !== null => 'already_requested',
             $need['tooYoung'] => 'too_young',
             $trip['womenOnly'] && $need['gender'] !== null && $need['gender'] !== 'female' => 'women_only',
+            (($trip['verifiedOnly'] ?? false) || $trip['womenOnly']) && ! in_array('photo', $need['missing'], true) && ! $need['verifiedPhoto'] => 'not_verified',
             ! $need['ready'] => 'not_ready',
             default => null,
         };

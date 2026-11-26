@@ -83,9 +83,10 @@ final class PhotoStore implements Photos, ProfilePhotos
 
     public function publicView(string $userId): ?array
     {
-        $photo = Photo::query()->where('user_id', $userId)->where('status', 'verified')->first();
+        // Shown as soon as it's uploaded; the badge only once the camera check matched it.
+        $photo = Photo::query()->where('user_id', $userId)->first();
 
-        return $photo === null ? null : ['url' => $this->url($photo), 'verified' => true];
+        return $photo === null ? null : ['url' => $this->url($photo), 'verified' => $photo->status === 'verified'];
     }
 
     public function disk(): Filesystem

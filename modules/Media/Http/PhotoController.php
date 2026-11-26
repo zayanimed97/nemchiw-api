@@ -26,12 +26,11 @@ final class PhotoController
         return new JsonResponse($accounts->profile($userId));
     }
 
-    /** The owner always; anyone else only once the photo is verified. */
+    /** Anyone signed in: a profile photo is public from upload; the check only adds the badge. */
     public function show(Request $request, string $photo): Response
     {
         $model = Photo::query()->find($photo);
-        $viewer = (string) $request->user()->getAuthIdentifier();
-        if ($model === null || ($model->user_id !== $viewer && $model->status !== 'verified')) {
+        if ($model === null) {
             abort(404);
         }
 

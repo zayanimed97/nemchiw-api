@@ -37,8 +37,11 @@ final class RequestTransitions
             if (! $readiness['ready']) {
                 throw new ApiException(ApiErrorCode::NotTripReady, 'Finish your trip-ready profile first');
             }
-            if ($trip->women_only && ($readiness['gender'] !== 'female' || ! $readiness['verifiedPhoto'])) {
+            if ($trip->women_only && $readiness['gender'] !== 'female') {
                 throw new ApiException(ApiErrorCode::WomenOnlyRequired, 'This trip is for women only');
+            }
+            if (($trip->verified_only || $trip->women_only) && ! $readiness['verifiedPhoto']) {
+                throw new ApiException(ApiErrorCode::VerifiedRequired, 'This trip is for people whose photo passed the check');
             }
             if ($this->blockingRequests($trip->id, [$userId])->exists()) {
                 throw new ApiException(ApiErrorCode::AlreadyRequested, 'You already asked to join this trip');

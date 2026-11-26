@@ -59,7 +59,9 @@ final class EloquentPeople implements People
     public function readiness(string $userId): array
     {
         $user = User::query()->findOrFail($userId);
-        $verifiedPhoto = $this->photos->publicView($userId) !== null;
+        // Any photo makes a camper trip-ready; the camera check only adds the badge (lean plan L.2).
+        $photo = $this->photos->publicView($userId);
+        $verifiedPhoto = (bool) ($photo['verified'] ?? false);
         $tooYoung = $user->birth_date !== null && $user->birth_date->age < self::MIN_TRIP_AGE;
 
         $missing = array_keys(array_filter([
@@ -68,7 +70,7 @@ final class EloquentPeople implements People
             'lastName' => blank(trim((string) $user->last_name)),
             'gender' => $user->gender === null,
             'birthDate' => $user->birth_date === null,
-            'photo' => ! $verifiedPhoto,
+            'photo' => $photo === null,
             'emergencyContact' => $user->emergency_contact === null,
         ]));
 

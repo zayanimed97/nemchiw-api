@@ -56,9 +56,10 @@ it('refuses a second centre for the same person', function () {
 
 it('refuses a second owner for the same centre', function () {
     $centre = Centre::factory()->create();
-    app(LinkManager::class)->link($centre->id, tripReady()->id);
+    [$first, $second] = [tripReady(), tripReady()];
+    app(LinkManager::class)->link($centre->id, $first->id);
 
-    expect(linkError(fn () => app(LinkManager::class)->link($centre->id, tripReady()->id)))->toBe('centre_has_manager');
+    expect(linkError(fn () => app(LinkManager::class)->link($centre->id, $second->id)))->toBe('centre_has_manager');
 });
 
 it('refuses an organiser application from a manager', function () {

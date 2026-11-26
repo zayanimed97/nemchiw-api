@@ -26,9 +26,20 @@ function tripReady(array $attributes = []): User
     ], $attributes));
     if (! app(ProfilePhotos::class) instanceof FakeProfilePhotos) {
         FakeProfilePhotos::$verified = [];
+        FakeProfilePhotos::$unverified = [];
         app()->instance(ProfilePhotos::class, new FakeProfilePhotos);
     }
     FakeProfilePhotos::$verified[] = $user->id;
+
+    return $user;
+}
+
+/** A trip-ready user whose photo has not passed the camera check. */
+function unverified(array $attributes = []): User
+{
+    $user = tripReady($attributes);
+    FakeProfilePhotos::$verified = array_values(array_diff(FakeProfilePhotos::$verified, [$user->id]));
+    FakeProfilePhotos::$unverified[] = $user->id;
 
     return $user;
 }

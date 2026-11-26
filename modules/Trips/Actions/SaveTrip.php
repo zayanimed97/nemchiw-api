@@ -26,7 +26,7 @@ final class SaveTrip
     private const LOCKED = ['kind', 'startsAt', 'endsAt', 'priceTnd', 'destination'];
 
     /** Fixed once someone is accepted: what they were accepted with. */
-    private const LOCKED_ON_ACCEPT = ['priceTnd', 'womenOnly'];
+    private const LOCKED_ON_ACCEPT = ['priceTnd', 'womenOnly', 'verifiedOnly'];
 
     public function __construct(
         private readonly People $people,
@@ -131,7 +131,7 @@ final class SaveTrip
             if ($trip->hasAccepted()) {
                 foreach (self::LOCKED_ON_ACCEPT as $field) {
                     if (array_key_exists($field, $data) && $this->changes($trip, $field, $data[$field])) {
-                        throw new ApiException(ApiErrorCode::TripLocked, 'The price and women-only are fixed once someone is accepted');
+                        throw new ApiException(ApiErrorCode::TripLocked, 'The price, women-only and verified-only are fixed once someone is accepted');
                     }
                 }
             }
@@ -284,7 +284,7 @@ final class SaveTrip
     {
         $map = ['kind' => 'kind', 'title' => 'title', 'description' => 'description', 'meetupUrl' => 'meetup_url',
             'meetupAt' => 'meetup_at', 'startsAt' => 'starts_at', 'endsAt' => 'ends_at', 'seats' => 'seats',
-            'priceTnd' => 'price_tnd', 'womenOnly' => 'women_only'];
+            'priceTnd' => 'price_tnd', 'womenOnly' => 'women_only', 'verifiedOnly' => 'verified_only'];
         $columns = [];
         if (array_key_exists('tripContact', $data)) {
             $contact = $data['tripContact'];
@@ -298,6 +298,10 @@ final class SaveTrip
                     ? CarbonImmutable::parse($data[$key])->utc()
                     : $data[$key];
             }
+        }
+        // Women-only implies verified-only: a woman's photo has to pass the check.
+        if (($columns['women_only'] ?? false) === true) {
+            $columns['verified_only'] = true;
         }
 
         return $columns;
@@ -324,6 +328,7 @@ final class SaveTrip
             'meetupAt' => ! CarbonImmutable::parse($value)->equalTo($trip->meetup_at),
             'meetupUrl' => $value !== $trip->meetup_url,
             'womenOnly' => (bool) $value !== $trip->women_only,
+            'verifiedOnly' => (bool) $value !== $trip->verified_only,
         };
     }
 }
