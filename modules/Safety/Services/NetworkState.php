@@ -19,11 +19,14 @@ final class NetworkState
     /** A phone that had data this recently counts as reachable. */
     public const REACHABLE_MINUTES = 15;
 
+    /** Within this of the place counts as arrived: wide enough for an organiser's rough pin. */
+    public const ARRIVAL_METRES = 3000;
+
     /**
      * @param  array<string, array{index: int, userId: string, firstName: string, phone: ?string, familiesCanCall: bool}>  $members  by user id
      * @param  array<int, SafetyStatus>  $statuses  by member index
      * @param  array<string, string>  $firstNames  by user id (uploaders included)
-     * @param  array{title: string|array<string, string>, endsAt: CarbonImmutable, lat: ?float, lng: ?float, organiserName: ?string, organiserPhone: ?string}  $subject
+     * @param  array{title: string|array<string, string>, startsAt: CarbonImmutable, endsAt: CarbonImmutable, lat: ?float, lng: ?float, organiserName: ?string, organiserPhone: ?string}  $subject
      */
     private function __construct(
         public readonly SafetyNetwork $network,
@@ -65,7 +68,7 @@ final class NetworkState
             $organiser = $members[$network->organiser_id ?? ''] ?? null;
 
             return [
-                'title' => (string) ($trip['title'] ?? ''), 'endsAt' => CarbonImmutable::parse($trip['endsAt'] ?? $network->ends_at),
+                'title' => (string) ($trip['title'] ?? ''), 'startsAt' => CarbonImmutable::parse($trip['startsAt'] ?? $network->created_at), 'endsAt' => CarbonImmutable::parse($trip['endsAt'] ?? $network->ends_at),
                 'lat' => $trip['latitude'] ?? null, 'lng' => $trip['longitude'] ?? null,
                 'organiserName' => $organiser['firstName'] ?? null, 'organiserPhone' => $organiser['phone'] ?? null,
             ];
@@ -75,7 +78,7 @@ final class NetworkState
 
             // No organiser on an outing: nobody's number is listed first.
             return [
-                'title' => (string) ($outing->name ?? ''), 'endsAt' => CarbonImmutable::parse($network->ends_at),
+                'title' => (string) ($outing->name ?? ''), 'startsAt' => CarbonImmutable::parse($outing->starts_at ?? $network->created_at), 'endsAt' => CarbonImmutable::parse($network->ends_at),
                 'lat' => $outing?->place_lat, 'lng' => $outing?->place_lng,
                 'organiserName' => null, 'organiserPhone' => null,
             ];
@@ -83,7 +86,7 @@ final class NetworkState
         $stay = app(Stays::class)->safetyContext($network->subject_id);
 
         return [
-            'title' => $stay['centreName'] ?? [], 'endsAt' => CarbonImmutable::parse($stay['endsAt'] ?? $network->ends_at),
+            'title' => $stay['centreName'] ?? [], 'startsAt' => CarbonImmutable::parse($stay['startsAt'] ?? $network->created_at), 'endsAt' => CarbonImmutable::parse($stay['endsAt'] ?? $network->ends_at),
             'lat' => $stay['latitude'] ?? null, 'lng' => $stay['longitude'] ?? null,
             'organiserName' => null, 'organiserPhone' => $stay['centrePhone'] ?? null,
         ];
@@ -109,6 +112,45 @@ final class NetworkState
     public function endsAt(): CarbonImmutable
     {
         return $this->subject['endsAt'];
+    }
+
+    public function startsAt(): CarbonImmutable
+    {
+        return $this->subject['startsAt'];
+    }
+
+    /**
+     * When the member was first known to be within ARRIVAL_METRES of the place: their latest
+     * position, if close enough and taken no earlier than an hour before the start (someone who
+     * lives nearby hasn't "arrived" days early). Null when unknown.
+     */
+    public function arrivedAt(string $userId): ?CarbonImmutable
+    {
+        $m = $this->member($userId);
+        if ($m === null || $m['distanceM'] === null || $m['positionAt'] === null || $m['distanceM'] > self::ARRIVAL_METRES) {
+            return null;
+        }
+
+        return $m['positionAt']->gte($this->startsAt()->subHour()) ? $m['positionAt'] : null;
+    }
+
+    /**
+     * A contact's arrival message is due once any of their members arrived, or an hour after the start.
+     *
+     * @param  list<string>  $userIds
+     */
+    public function arrivalDue(array $userIds): bool
+    {
+        if ($this->now->gte($this->startsAt()->addHour())) {
+            return true;
+        }
+        foreach ($userIds as $id) {
+            if ($this->arrivedAt($id) !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function size(): int

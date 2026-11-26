@@ -212,6 +212,7 @@ final class EloquentStays implements Stays
             'centrePhone' => $centre['phone'] ?? null,
             'latitude' => isset($centre['latitude']) ? (float) $centre['latitude'] : null,
             'longitude' => isset($centre['longitude']) ? (float) $centre['longitude'] : null,
+            'startsAt' => CarbonImmutable::parse($booking->check_in->format('Y-m-d').' '.($centre['checkinFrom'] ?? '14:00'), 'Africa/Tunis')->toIso8601String(),
             'endsAt' => self::checkOutAt($booking, $centre['checkoutBy'] ?? null)->toIso8601String(),
             'memberIds' => $booking->members->whereNotNull('scanned_at')->sortBy('scanned_at')->pluck('user_id')->values()->all(),
         ];

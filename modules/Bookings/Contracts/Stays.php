@@ -74,7 +74,7 @@ interface Stays
      * A scanned stay's safety network: the centre (its manager plays the organiser), its public
      * number and coordinates, check-out (`endsAt`), and the scanned members in scan order.
      *
-     * @return array{centreId: string, managerId: ?string, centreName: array<string, string>, centrePhone: ?string, latitude: ?float, longitude: ?float, endsAt: string, memberIds: list<string>}|null
+     * @return array{centreId: string, managerId: ?string, centreName: array<string, string>, centrePhone: ?string, latitude: ?float, longitude: ?float, startsAt: string, endsAt: string, memberIds: list<string>}|null
      */
     public function safetyContext(string $bookingId): ?array;
 }
