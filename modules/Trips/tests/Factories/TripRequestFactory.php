@@ -42,6 +42,21 @@ final class TripRequestFactory extends Factory
             });
     }
 
+    public function seats(int $n): static
+    {
+        return $this->state(['vehicle_seats' => $n]);
+    }
+
+    /** People on the request, the leader included. */
+    public function withMembers(int $n): static
+    {
+        return $this->afterCreating(function (TripRequest $r) use ($n) {
+            for ($i = 1; $i < $n; $i++) {
+                TripRequestMember::query()->create(['request_id' => $r->id, 'user_id' => tripReady()->id]);
+            }
+        });
+    }
+
     public function configure(): static
     {
         return $this->afterCreating(fn (TripRequest $r) => TripRequestMember::query()->firstOrCreate(['request_id' => $r->id, 'user_id' => $r->leader_id]));

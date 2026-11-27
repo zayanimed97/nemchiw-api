@@ -2,6 +2,7 @@
 
 namespace Modules\Trips\Services;
 
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Modules\Identity\Contracts\People;
 use Modules\Organisers\Contracts\OrganiserRecords;
@@ -13,6 +14,8 @@ use Modules\Trips\Models\TripRequest;
 use Modules\Trips\Models\TripRequestMember;
 use Modules\Trips\Models\TripRoute;
 use Modules\Trips\Models\TripSeries;
+use Modules\Trips\Models\TripVehicle;
+use Modules\Trips\Support\Transport;
 use Modules\Trips\Support\RequestStatus;
 use Modules\Trips\Support\TripStatus;
 
@@ -30,8 +33,10 @@ final class TripPresenter
     {
         $organisers = $this->organisers($trips->pluck('organiser_id')->unique()->values()->all());
         $taken = $this->seatsTaken($trips->pluck('id')->all());
+        $held = $this->vehicleSeatsHeld($trips->pluck('id')->all());
+        (new EloquentCollection($trips->all()))->loadMissing('vehicles');
 
-        return $trips->map(fn (Trip $trip) => $this->summary($trip, $organisers[$trip->organiser_id], $taken[$trip->id] ?? 0))->values()->all();
+        return $trips->map(fn (Trip $trip) => $this->summary($trip, $organisers[$trip->organiser_id], $taken[$trip->id] ?? 0, $held[$trip->id] ?? 0))->values()->all();
     }
 
     /** @return array<string, mixed> */
@@ -55,6 +60,10 @@ final class TripPresenter
             'description' => $trip->description,
             'meetup' => $isOrganiser || in_array($status, [RequestStatus::ACCEPTED, RequestStatus::JOINED], true)
                 ? ['url' => $trip->meetup_url, 'at' => Iso::format($trip->meetup_at)]
+                : null,
+            'driversMeetup' => $trip->drivers_meetup_url !== null
+                && ($isOrganiser || in_array($status, [RequestStatus::ACCEPTED, RequestStatus::JOINED], true))
+                ? ['url' => $trip->drivers_meetup_url, 'at' => Iso::format($trip->drivers_meetup_at)]
                 : null,
             'myRequest' => $mine === null ? null : $this->myRequest($mine, $viewerId),
             'note' => $trip->note,
@@ -174,7 +183,7 @@ final class TripPresenter
     }
 
     /** @param array{id: string, firstName: ?string, photo: mixed, certified: bool, record: array<string, int>} $organiser */
-    private function summary(Trip $trip, array $organiser, int $taken): array
+    private function summary(Trip $trip, array $organiser, int $taken, int $held = 0): array
     {
         return [
             'id' => $trip->id,
@@ -188,6 +197,9 @@ final class TripPresenter
             'priceTnd' => $trip->price_tnd,
             'womenOnly' => $trip->women_only,
             'verifiedOnly' => $trip->verified_only || $trip->women_only,
+            'transport' => $trip->transport ?? Transport::ON_SITE,
+            'vehicles' => $trip->vehicles->map(fn (TripVehicle $v) => ['type' => $v->type, 'seats' => $v->seats])->values()->all(),
+            'vehicleSeatsHeld' => $held,
             'status' => $trip->status,
             'organiser' => $organiser,
         ];
@@ -207,6 +219,15 @@ final class TripPresenter
             'certified' => $cards[$id]['certified'],
             'record' => $cards[$id]['record'],
         ]])->all();
+    }
+
+    /** @param list<string> $tripIds @return array<string, int> vehicle seats held from accept, per trip */
+    private function vehicleSeatsHeld(array $tripIds): array
+    {
+        return TripRequest::query()->whereIn('trip_id', $tripIds)
+            ->whereIn('status', [RequestStatus::ACCEPTED, RequestStatus::JOINED])
+            ->groupBy('trip_id')->selectRaw('trip_id, sum(vehicle_seats) as held')
+            ->pluck('held', 'trip_id')->map(fn ($n) => (int) $n)->all();
     }
 
     /** @param list<string> $tripIds @return array<string, int> */

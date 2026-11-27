@@ -4,6 +4,7 @@ namespace Modules\Trips\Tests\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Modules\Trips\Models\Trip;
+use Modules\Trips\Models\TripVehicle;
 
 /** @extends Factory<Trip> */
 final class TripFactory extends Factory
@@ -29,5 +30,13 @@ final class TripFactory extends Factory
             'women_only' => false,
             'status' => 'published',
         ];
+    }
+
+    public function withVehicle(string $type = 'louage', int $seats = 8, string $transport = 'both'): static
+    {
+        return $this->state(fn () => $transport === 'both'
+            ? ['transport' => $transport, 'drivers_meetup_url' => 'https://maps.app.goo.gl/car', 'drivers_meetup_at' => now()->addDays(6)->setTime(18, 30)]
+            : ['transport' => $transport])
+            ->afterCreating(fn (Trip $trip) => TripVehicle::query()->create(['trip_id' => $trip->id, 'position' => 0, 'type' => $type, 'seats' => $seats]));
     }
 }

@@ -27,6 +27,8 @@ enum ApiErrorCode: string
     case TripLocked = 'trip_locked';
     case TripNotOpen = 'trip_not_open';
     case TripFull = 'trip_full';
+    case VehicleFull = 'vehicle_full';
+    case TransportLocked = 'transport_locked';
     case NotAccepted = 'not_accepted';
     case ConversationClosed = 'conversation_closed';
     case MessageTooLong = 'message_too_long';
@@ -77,7 +79,7 @@ enum ApiErrorCode: string
             self::Server => 500,
             self::Forbidden, self::NotCentreManager, self::Banned, self::NotLeader, self::NotCertified, self::WomenOnlyRequired, self::VerifiedRequired => 403,
             self::NotTripReady, self::ReviewClosed, self::OwnTrip, self::SelfFriend, self::MessageTooLong, self::PhotoInvalid => 422,
-            self::AlreadyRequested, self::TripLocked, self::TripNotOpen, self::TripFull, self::NotAccepted, self::ConversationClosed,
+            self::AlreadyRequested, self::TripLocked, self::TripNotOpen, self::TripFull, self::VehicleFull, self::TransportLocked, self::NotAccepted, self::ConversationClosed,
             self::AlreadyInParty, self::PartyFull, self::PartyLocked, self::PartyNotReady, self::AlreadyFriends, self::ReviewRemoved, self::NothingOwed,
             self::OrganiserAccount, self::AlreadyManaging, self::CentreHasManager, self::CentreManager,
             self::NotBookable, self::TooLateForToday, self::AlreadyBooked, self::NoRoom, self::PartyBusy, self::ScanWindowOver,

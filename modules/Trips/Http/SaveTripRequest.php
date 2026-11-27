@@ -6,6 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\Shared\Places\PlaceKind;
 use Modules\Shared\Support\TunisianPhone;
+use Modules\Trips\Support\Transport;
 use Modules\Trips\Support\TripKind;
 
 /** POST /trips (every field) and POST or PATCH /trips/{id} (any subset). Cross-field rules run in SaveTrip. */
@@ -31,6 +32,13 @@ final class SaveTripRequest extends FormRequest
             'priceTnd' => [$create ? 'present' : 'sometimes', 'nullable', 'integer', 'between:1,5000'],
             'womenOnly' => [$create ? 'required' : 'sometimes', 'boolean'],
             'verifiedOnly' => ['sometimes', 'boolean'],
+            'transport' => ['sometimes', Rule::in(Transport::ALL)],
+            'vehicles' => ['sometimes', 'array', 'max:1'],
+            'vehicles.*' => ['array:type,seats'],
+            'vehicles.*.type' => ['required', Rule::in(Transport::VEHICLE_TYPES)],
+            'vehicles.*.seats' => ['required', 'integer', 'between:1,'.Transport::MAX_SEATS],
+            'driversMeetupUrl' => ['sometimes', 'nullable', 'string', 'max:500', 'url:https'],
+            'driversMeetupAt' => ['sometimes', 'nullable', 'date'],
             'seriesId' => [$create ? 'sometimes' : 'prohibited', 'string', 'size:26'],
             'note' => ['sometimes', 'nullable', 'string', 'max:200'],
             'tripContact' => ['sometimes', 'nullable', 'array:name,phone,locale'],

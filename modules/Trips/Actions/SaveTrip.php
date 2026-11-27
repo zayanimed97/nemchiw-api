@@ -18,6 +18,10 @@ use Modules\Shared\Places\PlaceStatus;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Models\TripSeries;
 use Modules\Trips\Services\TripWeatherChecks;
+use Modules\Trips\Models\TripRequest;
+use Modules\Trips\Models\TripVehicle;
+use Modules\Trips\Support\RequestStatus;
+use Modules\Trips\Support\Transport;
 use Modules\Trips\Support\TripKind;
 use Modules\Trips\Support\TripStatus;
 
@@ -50,6 +54,7 @@ final class SaveTrip
         }
         $this->checkHost($organiserId, $data['kind'], (bool) ($data['womenOnly'] ?? false));
         $this->checkRules($data);
+        $this->checkTransport(array_merge(self::NO_TRANSPORT, $data));
         $this->checkCommunity($organiserId, $data);
         [$snapshot, $status] = $this->destination($data['destination'], $organiserId);
 
@@ -63,6 +68,7 @@ final class SaveTrip
                 'note' => $data['note'] ?? null,
             ]));
             $trip->forceFill(['series_id' => ($series ?? TripSeries::fromTrip($trip))->id])->save();
+            $this->saveVehicles($trip, $data);
             if (in_array($trip->kind, TripKind::CERTIFIED, true)) {
                 // Publishing spends; short of credits, nothing is created (the transaction rolls back).
                 $cost = $this->cost($trip);
@@ -148,6 +154,10 @@ final class SaveTrip
                 $this->checkHost($actorId, $merged['kind'], (bool) ($data['womenOnly'] ?? $trip->women_only));
             }
             $this->checkRules($merged, array_keys($data));
+            if (array_intersect(self::TRANSPORT_FIELDS, array_keys($data)) !== []) {
+                $this->checkTransport($merged);
+                $this->checkHeldSeats($trip, $merged);
+            }
             if (array_intersect(['seats', 'startsAt'], array_keys($data)) !== []) {
                 $this->checkCommunity($trip->organiser_id, array_merge($merged, ['seats' => $data['seats'] ?? $trip->seats]), $trip->id);
             }
@@ -168,6 +178,7 @@ final class SaveTrip
                 || (array_key_exists('endsAt', $data) && $this->changes($trip, 'endsAt', $data['endsAt']));
             $kindChanged = array_key_exists('kind', $data) && $this->changes($trip, 'kind', $data['kind']);
             $trip->fill($columns)->save();
+            $this->saveVehicles($trip, $data);
             if (($datesMoved || $kindChanged) && $trip->credits_spent !== null) {
                 // Before anyone is accepted the cost follows the dates: more spends, less gives back.
                 $cost = $this->cost($trip);
@@ -188,6 +199,71 @@ final class SaveTrip
         }
 
         return $trip;
+    }
+
+    private const TRANSPORT_FIELDS = ['transport', 'vehicles', 'driversMeetupUrl', 'driversMeetupAt'];
+
+    private const NO_TRANSPORT = ['transport' => Transport::ON_SITE, 'vehicles' => [], 'driversMeetupUrl' => null, 'driversMeetupAt' => null];
+
+    /** On site: no vehicle. Together: one vehicle. Both: one vehicle and where the drivers meet, before the end. */
+    private function checkTransport(array $data): void
+    {
+        $errors = [];
+        $vehicles = count($data['vehicles'] ?? []);
+        $drivers = ($data['driversMeetupUrl'] ?? null) !== null || ($data['driversMeetupAt'] ?? null) !== null;
+        if ($data['transport'] === Transport::ON_SITE && $vehicles > 0) {
+            $errors['vehicles'] = 'Everyone meets on site: no vehicle';
+        }
+        if ($data['transport'] !== Transport::ON_SITE && $vehicles !== 1) {
+            $errors['vehicles'] = 'Name the vehicle and its seats';
+        }
+        if ($data['transport'] !== Transport::BOTH && $drivers) {
+            $errors['driversMeetupUrl'] = 'Only with both: drivers meet elsewhere';
+        }
+        if ($data['transport'] === Transport::BOTH) {
+            if (($data['driversMeetupUrl'] ?? null) === null) {
+                $errors['driversMeetupUrl'] = 'Where do people who drive meet?';
+            }
+            if (($data['driversMeetupAt'] ?? null) === null) {
+                $errors['driversMeetupAt'] = 'When do people who drive meet?';
+            } elseif (CarbonImmutable::parse($data['driversMeetupAt'])->greaterThanOrEqualTo(CarbonImmutable::parse($data['endsAt']))) {
+                $errors['driversMeetupAt'] = 'Meet before the trip ends';
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /** Seats held from accept can't be taken away, and nobody accepted can be stranded. */
+    private function checkHeldSeats(Trip $trip, array $merged): void
+    {
+        $held = $trip->vehicleSeatsHeld();
+        $seats = array_sum(array_column($merged['vehicles'], 'seats'));
+        $locked = fn (string $why) => new ApiException(ApiErrorCode::TransportLocked, $why);
+        if ($held > 0 && ($merged['transport'] === Transport::ON_SITE || $seats < $held)) {
+            throw $locked("{$held} seats are held in the vehicle");
+        }
+        if ($merged['transport'] === Transport::TOGETHER) {
+            $driving = TripRequest::query()->where('trip_id', $trip->id)
+                ->whereIn('status', [RequestStatus::ACCEPTED, RequestStatus::JOINED])
+                ->withCount('members')->get()
+                ->contains(fn (TripRequest $r) => $r->vehicle_seats < $r->members_count);
+            if ($driving) {
+                throw $locked('Someone accepted comes by car');
+            }
+        }
+    }
+
+    private function saveVehicles(Trip $trip, array $data): void
+    {
+        if (! array_key_exists('vehicles', $data)) {
+            return;
+        }
+        TripVehicle::query()->where('trip_id', $trip->id)->delete();
+        foreach (array_values($data['vehicles']) as $i => $vehicle) {
+            TripVehicle::query()->create(['trip_id' => $trip->id, 'position' => $i, 'type' => $vehicle['type'], 'seats' => $vehicle['seats']]);
+        }
     }
 
     public const COMMUNITY_PER_MONTH = 2;
@@ -292,7 +368,8 @@ final class SaveTrip
     {
         $map = ['kind' => 'kind', 'title' => 'title', 'description' => 'description', 'meetupUrl' => 'meetup_url',
             'meetupAt' => 'meetup_at', 'startsAt' => 'starts_at', 'endsAt' => 'ends_at', 'seats' => 'seats',
-            'priceTnd' => 'price_tnd', 'womenOnly' => 'women_only', 'verifiedOnly' => 'verified_only'];
+            'priceTnd' => 'price_tnd', 'womenOnly' => 'women_only', 'verifiedOnly' => 'verified_only',
+            'transport' => 'transport', 'driversMeetupUrl' => 'drivers_meetup_url', 'driversMeetupAt' => 'drivers_meetup_at'];
         $columns = [];
         if (array_key_exists('tripContact', $data)) {
             $contact = $data['tripContact'];
@@ -302,7 +379,7 @@ final class SaveTrip
         }
         foreach ($map as $key => $column) {
             if (array_key_exists($key, $data)) {
-                $columns[$column] = in_array($key, ['meetupAt', 'startsAt', 'endsAt'], true)
+                $columns[$column] = in_array($key, ['meetupAt', 'startsAt', 'endsAt', 'driversMeetupAt'], true) && $data[$key] !== null
                     ? CarbonImmutable::parse($data[$key])->utc()
                     : $data[$key];
             }
@@ -322,6 +399,10 @@ final class SaveTrip
             'kind' => $trip->kind, 'meetupAt' => $trip->meetup_at->toIso8601String(),
             'startsAt' => $trip->starts_at->toIso8601String(), 'endsAt' => $trip->ends_at->toIso8601String(),
             'priceTnd' => $trip->price_tnd,
+            'transport' => $trip->transport,
+            'vehicles' => $trip->vehicles()->get(['type', 'seats'])->map(fn (TripVehicle $v) => ['type' => $v->type, 'seats' => $v->seats])->all(),
+            'driversMeetupUrl' => $trip->drivers_meetup_url,
+            'driversMeetupAt' => $trip->drivers_meetup_at?->toIso8601String(),
         ];
     }
 
