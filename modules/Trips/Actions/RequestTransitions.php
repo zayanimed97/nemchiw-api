@@ -136,7 +136,15 @@ final class RequestTransitions
     {
         return $this->onRequest($request, $actorId, 'organiser', [RequestStatus::PENDING], function (TripRequest $request, Trip $trip) {
             $this->assertOpen($trip);
-            $this->assertVehicleFits($trip, $request->vehicle_seats);
+            // The organiser may have changed how the group travels since the ask: count again.
+            $people = TripRequestMember::query()->where('request_id', $request->id)->count();
+            $seats = match ($trip->transport) {
+                Transport::TOGETHER => $people,
+                Transport::BOTH => min($request->vehicle_seats, $people),
+                default => 0,
+            };
+            $this->assertVehicleFits($trip, $seats);
+            $request->vehicle_seats = $seats;
             $request->forceFill([
                 'status' => RequestStatus::ACCEPTED,
                 'accepted_at' => now(),

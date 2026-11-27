@@ -154,8 +154,10 @@ final class SaveTrip
                 $this->checkHost($actorId, $merged['kind'], (bool) ($data['womenOnly'] ?? $trip->women_only));
             }
             $this->checkRules($merged, array_keys($data));
-            if (array_intersect(self::TRANSPORT_FIELDS, array_keys($data)) !== []) {
+            if (array_intersect([...self::TRANSPORT_FIELDS, 'endsAt'], array_keys($data)) !== []) {
                 $this->checkTransport($merged);
+            }
+            if (array_intersect(self::TRANSPORT_FIELDS, array_keys($data)) !== []) {
                 $this->checkHeldSeats($trip, $merged);
             }
             if (array_intersect(['seats', 'startsAt'], array_keys($data)) !== []) {

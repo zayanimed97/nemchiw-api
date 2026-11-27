@@ -192,3 +192,33 @@ it('shows each hosted request how many need a seat', function () {
     $this->withToken(tokenFor(User::find($trip->organiser_id)))->getJson('/api/v1/me/trips')
         ->assertJsonPath('hosting.0.requests.0.vehicleSeats', 1);
 });
+
+it('recounts a pending request when the organiser changed how they travel', function () {
+    $trip = TripFactory::new()->create(); // on site
+    $request = TripRequestFactory::new()->forTrip($trip)->withMembers(3)->create();
+    TripVehicle::query()->create(['trip_id' => $trip->id, 'position' => 0, 'type' => 'louage', 'seats' => 2]);
+    $trip->forceFill(['transport' => 'together'])->save();
+
+    acceptAs($this, $trip, $request)->assertStatus(409)->assertJsonPath('code', 'vehicle_full')->assertJsonPath('details.left', 2);
+
+    TripVehicle::query()->where('trip_id', $trip->id)->update(['seats' => 8]);
+    acceptAs($this, $trip, $request)->assertOk()->assertJsonPath('vehicleSeatsHeld', 3);
+});
+
+it('accepts a request that asked for a seat once the trip went back to on site', function () {
+    $trip = TripFactory::new()->withVehicle('louage', 8, 'both')->create();
+    $request = TripRequestFactory::new()->forTrip($trip)->seats(1)->create();
+    TripVehicle::query()->where('trip_id', $trip->id)->delete();
+    $trip->forceFill(['transport' => 'on_site', 'drivers_meetup_url' => null, 'drivers_meetup_at' => null])->save();
+
+    acceptAs($this, $trip, $request)->assertOk();
+    expect($request->fresh()->vehicle_seats)->toBe(0);
+});
+
+it('keeps the drivers meeting point before the end when only the end moves', function () {
+    $momen = certified();
+    $trip = TripFactory::new()->withVehicle('louage', 8, 'both')->create(['organiser_id' => $momen->id]);
+
+    $this->withToken(tokenFor($momen))->postJson("/api/v1/trips/{$trip->id}", ['endsAt' => $trip->starts_at->addHour()->toIso8601String()])
+        ->assertStatus(422)->assertJsonValidationErrors('driversMeetupAt');
+});
