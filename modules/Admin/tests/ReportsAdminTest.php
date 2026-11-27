@@ -31,7 +31,7 @@ it('shows only the outcomes that fit the target', function () {
         ->assertCanSeeTableRecords([$user, $place])
         ->assertActionVisible(TestAction::make('ban')->table($user))
         ->assertActionHidden(TestAction::make('resolve')->table($user))
-        ->assertActionHidden(TestAction::make('remove')->table($user))
+        ->assertActionVisible(TestAction::make('remove')->table($user))
         ->assertActionHidden(TestAction::make('ban')->table($place))
         ->assertActionVisible(TestAction::make('resolve')->table($place));
 });

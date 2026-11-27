@@ -6,6 +6,7 @@ use Modules\Billing\Actions\DecidePayment;
 use Modules\Billing\Models\CreditEntry;
 use Modules\Billing\Models\Payment;
 use Modules\Billing\Support\Reference;
+use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Organisers\Models\Organiser;
 use Modules\Organisers\Models\OrganiserApplication;
 
@@ -85,4 +86,13 @@ it('gives nothing when the referrer is no longer certified', function () {
     acceptLatestPayment();
 
     expect(CreditEntry::query()->where('kind', 'referral')->count())->toBe(0);
+});
+
+it('claims a referral once, even if two packs are accepted at the same moment', function () {
+    $sami = referredOrganiser($this);
+    $records = app(OrganiserRecords::class);
+
+    expect($records->claimReferral($sami->id))->toBe($this->momen->id)
+        ->and($records->claimReferral($sami->id))->toBeNull()
+        ->and(OrganiserApplication::query()->where('user_id', $sami->id)->value('referral_paid_at'))->not->toBeNull();
 });

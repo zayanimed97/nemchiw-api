@@ -6,6 +6,7 @@ use Modules\Centres\Models\CentreMember;
 use Modules\Identity\Contracts\People;
 use Modules\Shared\Errors\ApiException;
 use Modules\Spots\Models\Spot;
+use Modules\Trails\Models\Trail;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Tests\Factories\TripFactory;
 use Modules\Trips\Tests\Factories\TripRequestFactory;
@@ -50,7 +51,7 @@ it('saves verified-only, shows it, and locks it once someone is accepted', funct
 it('turns verified-only on with women-only', function () {
     $this->travelTo('2026-10-10 10:00:00');
     Spot::factory()->create(['id' => 'ain-draham', 'governorate' => 'jendouba']);
-    $id = $this->withToken(tokenFor(certified()))->postJson('/api/v1/trips', campingPayload(['womenOnly' => true, 'verifiedOnly' => false]))
+    $id = $this->withToken(tokenFor(certified(['gender' => 'female'])))->postJson('/api/v1/trips', campingPayload(['womenOnly' => true, 'verifiedOnly' => false]))
         ->assertCreated()->json('id');
 
     $this->getJson("/api/v1/trips/{$id}")->assertJsonPath('verifiedOnly', true);
@@ -80,4 +81,31 @@ it('links only a verified person as a centre manager', function () {
         ->toThrow(ApiException::class, 'The manager must pass the photo check first');
     app(LinkManager::class)->link($centre->id, tripReady()->id);
     expect(CentreMember::query()->count())->toBe(1);
+});
+
+it('needs a verified photo to host a community hike', function () {
+    $this->travelTo('2026-10-10 10:00:00');
+    Trail::factory()->create(['id' => 'water-temple']);
+    $hike = fn ($user) => $this->withToken(tokenFor($user))->postJson('/api/v1/trips', campingPayload([
+        'kind' => 'hike_community', 'destination' => ['kind' => 'trail', 'id' => 'water-temple'], 'priceTnd' => null,
+        'endsAt' => '2026-10-16T19:00:00.000Z',
+    ]));
+
+    $hike(unverified())->assertStatus(403)->assertJsonPath('code', 'verified_required');
+    $hike(tripReady())->assertCreated();
+});
+
+it('lets only a woman host a women-only trip', function () {
+    $this->travelTo('2026-10-10 10:00:00');
+    Spot::factory()->create(['id' => 'ain-draham', 'governorate' => 'jendouba']);
+
+    $this->withToken(tokenFor(certified(['gender' => 'male'])))->postJson('/api/v1/trips', campingPayload(['womenOnly' => true]))
+        ->assertStatus(403)->assertJsonPath('code', 'women_only_required');
+    $leila = certified(['gender' => 'female']);
+    $id = $this->withToken(tokenFor($leila))->postJson('/api/v1/trips', campingPayload(['womenOnly' => true]))->assertCreated()->json('id');
+
+    $sami = certified(['gender' => 'male']);
+    $mine = $this->withToken(tokenFor($sami))->postJson('/api/v1/trips', campingPayload())->assertCreated()->json('id');
+    $this->withToken(tokenFor($sami))->postJson("/api/v1/trips/{$mine}", ['womenOnly' => true])
+        ->assertStatus(403)->assertJsonPath('code', 'women_only_required');
 });

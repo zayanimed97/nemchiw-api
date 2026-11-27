@@ -72,6 +72,7 @@ final class ReportResource extends Resource
                     ->schema([Textarea::make('message')->label('Warning (the person sees it on their Profile)')->required()->maxLength(1000)])
                     ->action(fn (Report $record, array $data) => $close($record, 'warned', $data['message'])),
                 Action::make('remove')->color('danger')->requiresConfirmation()->visible($fits('removed'))
+                    ->label(fn (Report $record) => $record->target_type === 'user' ? 'Remove profile photo' : 'Remove')
                     ->action(fn (Report $record) => $close($record, 'removed')),
                 Action::make('ban')->color('danger')->visible($fits('banned'))
                     ->schema([Textarea::make('banReason')->label('Ban reason')->required()->maxLength(500)])

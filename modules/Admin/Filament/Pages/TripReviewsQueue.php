@@ -8,6 +8,7 @@ use Filament\Pages\Page;
 use Modules\Admin\Models\AdminAction;
 use Modules\Identity\Models\User;
 use Modules\Reviews\Actions\DecideReview;
+use Modules\Reviews\Actions\RemoveReview;
 use Modules\Reviews\Models\ReviewVersion;
 use Modules\Shared\Places\PlaceDirectory;
 use Modules\Trips\Models\Trip;
@@ -57,6 +58,42 @@ final class TripReviewsQueue extends Page
                     'createdAt' => $v->created_at?->toIso8601String(),
                 ];
             })->values()->all();
+    }
+
+    /**
+     * Stars-only reviews of the last 14 days, live at once with nobody looking (lean plan L.3): the team
+     * can still remove one (a revenge rating after a dispute).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getStarsOnly(): array
+    {
+        return ReviewVersion::query()->where('status', ReviewVersion::APPROVED)->whereNull('decided_by')
+            ->where('created_at', '>=', now()->subDays(14))
+            ->orderByDesc('created_at')->orderByDesc('id')->with('review')->get()
+            ->filter(fn (ReviewVersion $v) => $v->review->removed_at === null && $v->review->live_version_id === $v->id)
+            ->map(fn (ReviewVersion $v) => [
+                'review' => $v->review_id,
+                'camper' => User::query()->whereKey($v->review->user_id)->value('first_name') ?? '',
+                'trip' => Trip::query()->whereKey($v->review->trip_id)->value('title') ?? ($v->review->booking_id !== null ? 'Stay' : ''),
+                'organiserStars' => $v->organiser_stars,
+                'placeStars' => $v->place_stars,
+                'createdAt' => $v->created_at?->toIso8601String(),
+            ])->values()->all();
+    }
+
+    public function removeAction(): Action
+    {
+        return Action::make('remove')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->action(function (array $arguments) {
+                app(RemoveReview::class)($arguments['review'], (string) auth('admin')->id());
+                AdminAction::query()->create([
+                    'admin_id' => auth('admin')->id(), 'action' => 'review.remove', 'target_kind' => 'review',
+                    'target_id' => $arguments['review'], 'changes' => null,
+                ]);
+            });
     }
 
     public function approveAction(): Action

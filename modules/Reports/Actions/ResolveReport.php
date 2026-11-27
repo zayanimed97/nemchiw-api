@@ -4,6 +4,7 @@ namespace Modules\Reports\Actions;
 
 use Illuminate\Support\Facades\DB;
 use Modules\Identity\Contracts\Accounts;
+use Modules\Media\Contracts\Photos;
 use Modules\Reports\Models\Notice;
 use Modules\Reports\Models\Report;
 use Modules\Reviews\Contracts\Moderation;
@@ -12,7 +13,7 @@ use Modules\Shared\Events\NoticeIssued;
 /** The admin's decision on a report. The reporter only ever learns that it was closed. */
 final class ResolveReport
 {
-    public function __construct(private readonly Targets $targets, private readonly Moderation $reviews, private readonly Accounts $accounts) {}
+    public function __construct(private readonly Targets $targets, private readonly Moderation $reviews, private readonly Accounts $accounts, private readonly Photos $photos) {}
 
     public function __invoke(Report $report, string $outcome, string $adminId, ?string $message = null, ?string $banReason = null): void
     {
@@ -24,9 +25,11 @@ final class ResolveReport
         DB::transaction(function () use ($report, $outcome, $adminId, $message, $banReason, $person) {
             match ($outcome) {
                 'warned' => $this->warn($report, $person, (string) $message),
-                'removed' => $report->target_type === 'review'
-                    ? $this->reviews->remove($report->target_id, $adminId)
-                    : $this->reviews->removePhoto(...[...explode(':', $report->target_id, 2), $adminId]),
+                'removed' => match ($report->target_type) {
+                    'review' => $this->reviews->remove($report->target_id, $adminId),
+                    'user' => $this->photos->forget($report->target_id),
+                    default => $this->reviews->removePhoto(...[...explode(':', $report->target_id, 2), $adminId]),
+                },
                 'banned' => $person === null ? null : $this->accounts->ban($person, (string) $banReason, $adminId),
                 default => null, // dismissed, resolved: nothing to do to the target
             };

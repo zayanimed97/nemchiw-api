@@ -45,7 +45,8 @@ final class DecidePayment
     {
         $first = Payment::query()->where('organiser_id', $organiserId)->where('kind', Payment::CREDITS)
             ->where('status', Payment::ACCEPTED)->count() === 1;
-        $referrer = $first ? $this->organisers->referrerOf($organiserId) : null;
+        // The claim is the once-only guard (two packs accepted at the same moment); the count keeps it to the first pack.
+        $referrer = $first ? $this->organisers->claimReferral($organiserId) : null;
         if ($referrer === null || ! $this->organisers->isCertified($referrer)) {
             return;
         }

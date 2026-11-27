@@ -11,13 +11,15 @@ return new class extends Migration
     {
         Schema::table('organiser_applications', function (Blueprint $table) {
             $table->ulid('referred_by')->nullable();
+            // Set once, under a lock, when the referrer's credits are claimed: never paid twice.
+            $table->timestamp('referral_paid_at')->nullable();
         });
     }
 
     public function down(): void
     {
         Schema::table('organiser_applications', function (Blueprint $table) {
-            $table->dropColumn('referred_by');
+            $table->dropColumn(['referred_by', 'referral_paid_at']);
         });
     }
 };

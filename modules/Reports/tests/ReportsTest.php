@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Event;
 use Modules\Identity\Contracts\Accounts;
 use Modules\Identity\Models\User;
+use Modules\Media\Contracts\Photos;
 use Modules\Organisers\Models\Organiser;
 use Modules\Reports\Actions\ResolveReport;
 use Modules\Reports\Models\Report;
@@ -126,4 +127,15 @@ it('never changes cancellation counters', function () {
 
 it('takes a false alarm as a reason to report a person', function () {
     expect(config('reports.reasons.user'))->toContain('false_alarm');
+});
+
+it('removes a reported profile photo without banning the person', function () {
+    [$trip, [$camper, $other]] = finishedTripWith($this, 2);
+    $id = fileReport($this, $camper, ['targetType' => 'user', 'targetId' => $other->id, 'reason' => 'inappropriate_photo'])->assertCreated()->json('id');
+    $this->mock(Photos::class)->shouldReceive('forget')->once()->with($other->id);
+
+    app(ResolveReport::class)(Report::query()->find($id), 'removed', 'admin-1');
+
+    expect(Report::query()->find($id)->outcome)->toBe('removed')
+        ->and($other->fresh()->banned_at)->toBeNull();
 });

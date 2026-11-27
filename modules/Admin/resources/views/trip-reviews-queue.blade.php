@@ -31,4 +31,17 @@
     @empty
         <p>Nothing to review.</p>
     @endforelse
+
+    <x-filament::section collapsible collapsed>
+        <x-slot name="heading">Stars only, live by themselves (14 days)</x-slot>
+        <x-slot name="description">They count in averages at once. Remove one that looks like revenge after a dispute.</x-slot>
+        @forelse ($this->getStarsOnly() as $r)
+            <div wire:key="stars-{{ $r['review'] }}" style="display:flex;gap:1rem;align-items:center;justify-content:space-between;padding:.5rem 0;border-bottom:1px solid rgba(127,127,127,.2)">
+                <span>{{ $r['camper'] }} · {{ $r['trip'] }} · organiser {{ $r['organiserStars'] ?? '–' }}/5 · place {{ $r['placeStars'] ?? '–' }}/5 · {{ $r['createdAt'] }}</span>
+                {{ ($this->removeAction)(['review' => $r['review']]) }}
+            </div>
+        @empty
+            <p>None.</p>
+        @endforelse
+    </x-filament::section>
 </x-filament-panels::page>

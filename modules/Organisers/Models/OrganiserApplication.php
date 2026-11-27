@@ -12,7 +12,7 @@ final class OrganiserApplication extends Model
 
     protected $dateFormat = 'Y-m-d H:i:s.v';
 
-    protected $fillable = ['user_id', 'name', 'regions', 'experience_years', 'public_phone', 'referred_by', 'status', 'rejection_reason', 'submitted_at', 'decided_at'];
+    protected $fillable = ['user_id', 'name', 'regions', 'experience_years', 'public_phone', 'referred_by', 'referral_paid_at', 'status', 'rejection_reason', 'submitted_at', 'decided_at'];
 
     protected function casts(): array
     {

@@ -2,6 +2,7 @@
 
 namespace Modules\Organisers\Services;
 
+use Illuminate\Support\Facades\DB;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Organisers\Models\Organiser;
 use Modules\Organisers\Models\OrganiserApplication;
@@ -20,6 +21,19 @@ final class EloquentOrganiserRecords implements OrganiserRecords
     public function referrerOf(string $userId): ?string
     {
         return OrganiserApplication::query()->where('user_id', $userId)->value('referred_by');
+    }
+
+    public function claimReferral(string $userId): ?string
+    {
+        return DB::transaction(function () use ($userId) {
+            $application = OrganiserApplication::query()->where('user_id', $userId)->lockForUpdate()->first();
+            if ($application === null || $application->referred_by === null || $application->referral_paid_at !== null) {
+                return null;
+            }
+            $application->forceFill(['referral_paid_at' => now()])->save();
+
+            return $application->referred_by;
+        });
     }
 
     public function hasOrganiserAccount(string $userId): bool

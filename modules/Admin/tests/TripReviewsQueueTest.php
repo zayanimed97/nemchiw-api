@@ -76,3 +76,19 @@ it('serves a pending photo to admins only', function () {
     $this->app['auth']->forgetGuards(); // a guest (Admin has no remember_token, so no logout())
     $this->get("/admin/review-photos/{$hash}/480")->assertRedirect();
 });
+
+it('lists stars-only reviews that went live by themselves, and removes one', function () {
+    [$trip, [$camper]] = finishedTripWith($this);
+    $camper->forceFill(['first_name' => 'Rim'])->save();
+    saveReview($this, $camper, $trip, ['organiser' => ['stars' => 1, 'text' => null]])->assertOk();
+    $this->actingAs($this->admin, 'admin');
+
+    $live = Livewire::test(TripReviewsQueue::class)->instance()->getStarsOnly();
+    expect($live)->toHaveCount(1)->and($live[0])->toMatchArray(['camper' => 'Rim', 'organiserStars' => 1]);
+
+    Livewire::test(TripReviewsQueue::class)->callAction(TestAction::make('remove')->arguments(['review' => $live[0]['review']]));
+
+    expect(Review::query()->sole()->removed_at)->not->toBeNull()
+        ->and(Livewire::test(TripReviewsQueue::class)->instance()->getStarsOnly())->toBe([]);
+    expect(AdminAction::query()->where('action', 'review.remove')->exists())->toBeTrue();
+});

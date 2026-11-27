@@ -48,7 +48,7 @@ final class SaveTrip
             // A new date takes what the series holds; the request only brings the date's own fields.
             $data = array_merge($data, $this->seriesData($series));
         }
-        $this->checkHost($organiserId, $data['kind']);
+        $this->checkHost($organiserId, $data['kind'], (bool) ($data['womenOnly'] ?? false));
         $this->checkRules($data);
         $this->checkCommunity($organiserId, $data);
         [$snapshot, $status] = $this->destination($data['destination'], $organiserId);
@@ -144,8 +144,8 @@ final class SaveTrip
                 // A free community hike can't turn into a paid kind (or back) without publishing anew.
                 throw ValidationException::withMessages(['kind' => 'A community hike stays a community hike']);
             }
-            if (array_key_exists('kind', $data)) {
-                $this->checkHost($actorId, $merged['kind']);
+            if (array_key_exists('kind', $data) || array_key_exists('womenOnly', $data)) {
+                $this->checkHost($actorId, $merged['kind'], (bool) ($data['womenOnly'] ?? $trip->women_only));
             }
             $this->checkRules($merged, array_keys($data));
             if (array_intersect(['seats', 'startsAt'], array_keys($data)) !== []) {
@@ -215,10 +215,18 @@ final class SaveTrip
         }
     }
 
-    private function checkHost(string $userId, string $kind): void
+    private function checkHost(string $userId, string $kind, bool $womenOnly): void
     {
-        if (! $this->people->tripReadiness($userId)['ready']) {
+        $readiness = $this->people->tripReadiness($userId);
+        if (! $readiness['ready']) {
             throw new ApiException(ApiErrorCode::NotTripReady, 'Finish your trip-ready profile first');
+        }
+        // Whoever leads strangers has passed the face check, community hosts included (lean plan L.2 review).
+        if (! $readiness['verifiedPhoto']) {
+            throw new ApiException(ApiErrorCode::VerifiedRequired, 'Pass the photo check before hosting a trip');
+        }
+        if ($womenOnly && $readiness['gender'] !== 'female') {
+            throw new ApiException(ApiErrorCode::WomenOnlyRequired, 'Only a woman can host a women-only trip');
         }
         if (in_array($kind, TripKind::CERTIFIED, true) && ! $this->records->isCertified($userId)) {
             throw new ApiException(ApiErrorCode::NotCertified, 'Camping trips and pro hikes need a certified organiser');

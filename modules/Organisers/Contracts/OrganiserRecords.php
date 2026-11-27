@@ -12,6 +12,9 @@ interface OrganiserRecords
     /** The organiser who sent this one (their application's referral code), if any. */
     public function referrerOf(string $userId): ?string;
 
+    /** The referrer, once: marks the referral paid under a lock (null when none, or already claimed). */
+    public function claimReferral(string $userId): ?string;
+
     /** Certified, or an application drafted, submitted or approved: such a person can't run a centre. */
     public function hasOrganiserAccount(string $userId): bool;
 
