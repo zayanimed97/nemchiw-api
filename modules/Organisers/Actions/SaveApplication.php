@@ -2,7 +2,9 @@
 
 namespace Modules\Organisers\Actions;
 
+use Illuminate\Validation\ValidationException;
 use Modules\Identity\Contracts\People;
+use Modules\Organisers\Models\Organiser;
 use Modules\Organisers\Models\OrganiserApplication;
 use Modules\Organisers\Support\ApplicationStatus;
 use Modules\Shared\Errors\ApiErrorCode;
@@ -13,7 +15,7 @@ final class SaveApplication
 {
     public function __construct(private readonly People $people) {}
 
-    /** @param array{name: string, regions: list<string>, experienceYears: int, publicPhone?: ?string} $fields */
+    /** @param array{name: string, regions: list<string>, experienceYears: int, publicPhone?: ?string, referralCode?: ?string} $fields */
     public function __invoke(string $userId, array $fields): OrganiserApplication
     {
         $application = $this->editable($userId);
@@ -24,9 +26,35 @@ final class SaveApplication
             'public_phone' => $fields['publicPhone'] ?? null,
             'status' => ApplicationStatus::DRAFT,
             'rejection_reason' => null,
-        ])->save();
+        ]);
+        // Left as it was when the form doesn't send the field.
+        if (array_key_exists('referralCode', $fields)) {
+            $application->referred_by = self::referrer($userId, $fields['referralCode']);
+        }
+        $application->save();
 
         return $application;
+    }
+
+    /**
+     * The certified organiser whose transfer reference (NMW- and the end of their id, as
+     * Billing\Support\Reference writes it) is the code, never the applicant.
+     */
+    private static function referrer(string $userId, ?string $code): ?string
+    {
+        $code = strtolower(trim((string) $code));
+        if ($code === '') {
+            return null;
+        }
+        $suffix = preg_replace('/^nmw-?/', '', $code);
+        $owner = strlen((string) $suffix) === 6 && ctype_alnum((string) $suffix)
+            ? Organiser::query()->whereNotNull('certified_at')->where('user_id', 'like', '%'.$suffix)->value('user_id')
+            : null;
+        if ($owner === null || $owner === $userId) {
+            throw ValidationException::withMessages(['referralCode' => 'No organiser has this code']);
+        }
+
+        return $owner;
     }
 
     /** The application the person may change now, created on first use. */

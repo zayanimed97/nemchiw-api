@@ -7,12 +7,19 @@ use Illuminate\Support\Facades\DB;
 use Modules\Billing\Models\Payment;
 use Modules\Billing\Services\CreditLedger;
 use Modules\Billing\Services\EloquentCentreSubscriptions;
+use Modules\Identity\Contracts\People;
+use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Shared\Events\PaymentDecided;
 
 /** The team's decision on a waiting receipt (the Payments queue). Credits arrive only here. */
 final class DecidePayment
 {
-    public function __construct(private readonly CreditLedger $ledger, private readonly EloquentCentreSubscriptions $subscriptions) {}
+    public function __construct(
+        private readonly CreditLedger $ledger,
+        private readonly EloquentCentreSubscriptions $subscriptions,
+        private readonly OrganiserRecords $organisers,
+        private readonly People $people,
+    ) {}
 
     public function accept(string $paymentId, string $adminId): void
     {
@@ -23,6 +30,7 @@ final class DecidePayment
                 $credits = (int) $payment->credits;
                 $this->ledger->grant($payment->organiser_id, $credits, 'purchase',
                     CarbonImmutable::now()->addMonths((int) config('billing.purchase_months')), null, $adminId, $payment->id);
+                $this->payReferrer($payment->organiser_id, $adminId);
                 event(new PaymentDecided($payment->organiser_id, $payment->id, 'accepted', Payment::CREDITS,
                     credits: $credits, balance: $this->ledger->balance($payment->organiser_id)));
             } else {
@@ -30,6 +38,19 @@ final class DecidePayment
                 event(new PaymentDecided($payment->organiser_id, $payment->id, 'accepted', Payment::SUBSCRIPTION, until: $until));
             }
         });
+    }
+
+    /** The organiser who sent this one gets their credits on this one's first accepted pack, once, while certified. */
+    private function payReferrer(string $organiserId, string $adminId): void
+    {
+        $first = Payment::query()->where('organiser_id', $organiserId)->where('kind', Payment::CREDITS)
+            ->where('status', Payment::ACCEPTED)->count() === 1;
+        $referrer = $first ? $this->organisers->referrerOf($organiserId) : null;
+        if ($referrer === null || ! $this->organisers->isCertified($referrer)) {
+            return;
+        }
+        $name = (string) ($this->people->publicProfiles([$organiserId])[$organiserId]['firstName'] ?? '');
+        $this->ledger->grant($referrer, (int) config('billing.referral_credits'), 'referral', null, $name, $adminId, null);
     }
 
     public function reject(string $paymentId, string $reason, string $adminId): void

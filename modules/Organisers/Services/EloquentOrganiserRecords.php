@@ -17,6 +17,11 @@ final class EloquentOrganiserRecords implements OrganiserRecords
         return Organiser::query()->whereKey($userId)->whereNotNull('certified_at')->exists();
     }
 
+    public function referrerOf(string $userId): ?string
+    {
+        return OrganiserApplication::query()->where('user_id', $userId)->value('referred_by');
+    }
+
     public function hasOrganiserAccount(string $userId): bool
     {
         return $this->isCertified($userId) || OrganiserApplication::query()->where('user_id', $userId)

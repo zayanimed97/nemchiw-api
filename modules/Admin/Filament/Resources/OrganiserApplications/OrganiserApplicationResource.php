@@ -38,6 +38,7 @@ final class OrganiserApplicationResource extends Resource
                 TextColumn::make('user_id')->label('User')->copyable(),
                 TextColumn::make('regions')->badge(),
                 TextColumn::make('experience_years')->label('Years'),
+                TextColumn::make('referred_by')->label('Sent by')->copyable()->placeholder('—'),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('duplicates')->label('Duplicates')->badge()->color('warning')
                     ->state(fn (OrganiserApplication $record) => count(app(DuplicateFinder::class)->forApplication($record->id)) ?: null)

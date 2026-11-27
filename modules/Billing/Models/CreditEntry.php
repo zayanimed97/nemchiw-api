@@ -26,7 +26,7 @@ final class CreditEntry extends Model
 {
     use HasUlids;
 
-    public const KINDS = ['trial', 'purchase', 'grant', 'spend', 'refund', 'adjust', 'expire'];
+    public const KINDS = ['trial', 'purchase', 'referral', 'grant', 'spend', 'refund', 'adjust', 'expire'];
 
     public const UPDATED_AT = null;
 

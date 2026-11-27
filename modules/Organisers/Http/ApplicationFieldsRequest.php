@@ -17,6 +17,7 @@ final class ApplicationFieldsRequest extends FormRequest
             'regions.*' => ['string', 'distinct', Rule::in(Governorates::ALL)],
             'experienceYears' => ['required', 'integer', 'between:0,60'],
             'publicPhone' => ['nullable', 'string', 'regex:'.TunisianPhone::PATTERN],
+            'referralCode' => ['nullable', 'string', 'max:20'],
         ];
     }
 }
