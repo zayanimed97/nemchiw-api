@@ -88,8 +88,8 @@ it('keeps the approved version public while an edit waits', function () {
 
 it('replaces a pending version with a newer edit', function () {
     [$trip, [$camper]] = finishedTripWith($this);
-    saveReview($this, $camper, $trip, ['organiser' => ['stars' => 5, 'text' => null]])->assertOk();
-    saveReview($this, $camper, $trip, ['organiser' => ['stars' => 4, 'text' => null]])->assertOk();
+    saveReview($this, $camper, $trip, ['organiser' => ['stars' => 5, 'text' => 'Good']])->assertOk();
+    saveReview($this, $camper, $trip, ['organiser' => ['stars' => 4, 'text' => 'Good, a bit late']])->assertOk();
 
     expect(ReviewVersion::query()->where('status', 'pending')->count())->toBe(1)
         ->and(ReviewVersion::query()->where('status', 'superseded')->count())->toBe(1)

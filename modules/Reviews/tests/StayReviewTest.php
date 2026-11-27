@@ -51,13 +51,21 @@ it('saves a stay review with only the place part', function () {
 
 it('counts an approved stay review in the centre’s rating', function () {
     [$booking, $token] = finishedStay($this);
-    $this->withToken($token)->postJson("/api/v1/bookings/{$booking->id}/review", ['place' => ['stars' => 4]])->assertOk();
+    $this->withToken($token)->postJson("/api/v1/bookings/{$booking->id}/review", ['place' => ['stars' => 4, 'text' => 'Quiet and clean']])->assertOk();
     $version = Review::query()->where('booking_id', $booking->id)->sole()->latest_version_id;
 
     app(DecideReview::class)->approve($version, 'admin-1');
 
     $rating = DB::table('ratings')->where('subject_type', 'centre')->where('subject_id', 'pins-de-tabarka')->first();
     expect($rating->stars_sum)->toBe(4)->and($rating->stars_count)->toBe(1)->and($rating->went)->toBe(6);
+});
+
+it('counts a stars-only stay review at once', function () {
+    [$booking, $token] = finishedStay($this);
+    $this->withToken($token)->postJson("/api/v1/bookings/{$booking->id}/review", ['place' => ['stars' => 4]])->assertOk();
+
+    $rating = DB::table('ratings')->where('subject_type', 'centre')->where('subject_id', 'pins-de-tabarka')->first();
+    expect($rating->stars_count)->toBe(1);
 });
 
 it('closes the review window 7 days after check-out', function () {

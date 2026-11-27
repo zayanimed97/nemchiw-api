@@ -57,7 +57,10 @@ function approvedReview($test, User $user, Trip $trip, ?int $organiserStars, ?in
         'place' => $placeStars === null ? null : ['stars' => $placeStars, 'text' => $text, 'photos' => $photos],
     ])->assertOk();
     $review = Review::query()->where('trip_id', $trip->id)->where('user_id', $user->id)->sole();
-    app(DecideReview::class)->approve($review->latest_version_id, 'admin-1');
+    // Stars-only reviews approve themselves (lean plan L.3).
+    if ($review->fresh()->live_version_id !== $review->latest_version_id) {
+        app(DecideReview::class)->approve($review->latest_version_id, 'admin-1');
+    }
 
     return $review->id;
 }

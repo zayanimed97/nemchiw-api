@@ -14,7 +14,8 @@ final class DecideReview
 {
     public function __construct(private readonly ReviewPhotos $photos, private readonly Recount $recount, private readonly PlaceDirectory $places) {}
 
-    public function approve(string $versionId, string $adminId): void
+    /** `$adminId` null = approved by itself (a stars-only review, lean plan L.3): no push, the app already shows it. */
+    public function approve(string $versionId, ?string $adminId): void
     {
         DB::transaction(function () use ($versionId, $adminId) {
             [$review, $version] = $this->pending($versionId);
@@ -30,7 +31,9 @@ final class DecideReview
                 $this->photos->unpublish($hash);
             }
             $this->recount->review($review->organiser_id, $review->place_kind, $review->place_id, $review->trip_id);
-            event(new ReviewDecided($review->id, $review->user_id, $review->trip_id, 'approved', $this->placeName($review), $review->booking_id));
+            if ($adminId !== null) {
+                event(new ReviewDecided($review->id, $review->user_id, $review->trip_id, 'approved', $this->placeName($review), $review->booking_id));
+            }
         });
     }
 

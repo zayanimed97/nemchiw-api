@@ -18,7 +18,7 @@ use Modules\Trips\Contracts\TripRequests;
  */
 final class SaveReview
 {
-    public function __construct(private readonly TripRequests $trips, private readonly Stays $stays) {}
+    public function __construct(private readonly TripRequests $trips, private readonly Stays $stays, private readonly DecideReview $decide) {}
 
     /**
      * The trip as the camper may review it now, or review_closed.
@@ -99,8 +99,13 @@ final class SaveReview
                 'status' => ReviewVersion::PENDING,
             ]);
             $review->forceFill(['latest_version_id' => $version->id])->save();
+            // Stars alone can't break a rule an admin would catch: they go live at once (lean plan L.3).
+            // They still only come from scanned campers, and a report can remove them.
+            if ($version->organiser_text === null && $version->place_text === null && $version->photos === []) {
+                $this->decide->approve($version->id, null);
+            }
 
-            return $review;
+            return $review->fresh();
         });
     }
 
