@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Billing\Models\Payment;
 use Modules\Billing\Services\CreditLedger;
 use Modules\Billing\Services\EloquentCentreSubscriptions;
+use Modules\Billing\Services\Settings;
 use Modules\Identity\Contracts\People;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Shared\Events\PaymentDecided;
@@ -19,6 +20,7 @@ final class DecidePayment
         private readonly EloquentCentreSubscriptions $subscriptions,
         private readonly OrganiserRecords $organisers,
         private readonly People $people,
+        private readonly Settings $settings,
     ) {}
 
     public function accept(string $paymentId, string $adminId): void
@@ -47,11 +49,12 @@ final class DecidePayment
             ->where('status', Payment::ACCEPTED)->count() === 1;
         // The claim is the once-only guard (two packs accepted at the same moment); the count keeps it to the first pack.
         $referrer = $first ? $this->organisers->claimReferral($organiserId) : null;
-        if ($referrer === null || ! $this->organisers->isCertified($referrer)) {
+        $credits = $this->settings->referralCredits();
+        if ($referrer === null || $credits === 0 || ! $this->organisers->isCertified($referrer)) {
             return;
         }
         $name = (string) ($this->people->publicProfiles([$organiserId])[$organiserId]['firstName'] ?? '');
-        $this->ledger->grant($referrer, (int) config('billing.referral_credits'), 'referral', null, $name, $adminId, null);
+        $this->ledger->grant($referrer, $credits, 'referral', null, $name, $adminId, null);
     }
 
     public function reject(string $paymentId, string $reason, string $adminId): void

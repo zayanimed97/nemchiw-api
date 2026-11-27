@@ -37,3 +37,15 @@ it('lists the recent changes', function () {
 
     expect(Livewire::test(BillingSettings::class)->instance()->getChanges())->toHaveCount(1);
 });
+
+it('sets the referral reward and logs it; 0 turns referrals off', function () {
+    expect(app(Settings::class)->referralCredits())->toBe(4);
+
+    Livewire::test(BillingSettings::class)->callAction(TestAction::make('referral'), data: ['credits' => 6])->assertHasNoFormErrors();
+    expect(app(Settings::class)->referralCredits())->toBe(6);
+    expect(AdminAction::query()->where('action', 'referral_credits.save')->sole()->changes)->toBe(['before' => 4, 'after' => 6]);
+
+    Livewire::test(BillingSettings::class)->callAction(TestAction::make('referral'), data: ['credits' => 0])->assertHasNoFormErrors();
+    expect(app(Settings::class)->referralCredits())->toBe(0);
+    Livewire::test(BillingSettings::class)->callAction(TestAction::make('referral'), data: ['credits' => 51])->assertHasFormErrors(['credits']);
+});

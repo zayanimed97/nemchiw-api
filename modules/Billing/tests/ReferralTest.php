@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Storage;
 use Modules\Billing\Actions\DecidePayment;
 use Modules\Billing\Models\CreditEntry;
 use Modules\Billing\Models\Payment;
+use Modules\Billing\Services\Settings;
 use Modules\Billing\Support\Reference;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Organisers\Models\Organiser;
@@ -95,4 +96,25 @@ it('claims a referral once, even if two packs are accepted at the same moment', 
     expect($records->claimReferral($sami->id))->toBe($this->momen->id)
         ->and($records->claimReferral($sami->id))->toBeNull()
         ->and(OrganiserApplication::query()->where('user_id', $sami->id)->value('referral_paid_at'))->not->toBeNull();
+});
+
+it('gives what the team set, and tells the app', function () {
+    app(Settings::class)->saveReferralCredits(6);
+    $sami = referredOrganiser($this);
+    $this->withToken(tokenFor($this->momen))->getJson('/api/v1/me/credits')->assertJsonPath('referralCredits', 6);
+
+    buyPack($this, $sami, creditPack(2)->id)->assertOk();
+    acceptLatestPayment();
+
+    expect(CreditEntry::query()->where('kind', 'referral')->sole()->delta)->toBe(6);
+});
+
+it('gives nothing while referrals are off', function () {
+    app(Settings::class)->saveReferralCredits(0);
+    $sami = referredOrganiser($this);
+
+    buyPack($this, $sami, creditPack(2)->id)->assertOk();
+    acceptLatestPayment();
+
+    expect(CreditEntry::query()->where('kind', 'referral')->count())->toBe(0);
 });

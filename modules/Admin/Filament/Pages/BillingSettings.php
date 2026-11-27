@@ -56,6 +56,29 @@ final class BillingSettings extends Page
             });
     }
 
+    public function getReferralCredits(): int
+    {
+        return app(Settings::class)->referralCredits();
+    }
+
+    public function referralAction(): Action
+    {
+        return Action::make('referral')
+            ->label('Edit referral reward')
+            ->fillForm(fn () => ['credits' => $this->getReferralCredits()])
+            ->schema([
+                TextInput::make('credits')->label('Credits to the organiser who sent a new one')->required()->integer()->minValue(0)->maxValue(50)
+                    ->helperText("Given when the new organiser's first pack is accepted. 0 turns referrals off; the app then hides the code."),
+            ])
+            ->action(function (array $data) {
+                $result = app(Settings::class)->saveReferralCredits((int) $data['credits']);
+                AdminAction::query()->create([
+                    'admin_id' => auth('admin')->id(), 'action' => 'referral_credits.save', 'target_kind' => 'billing_settings',
+                    'target_id' => '1', 'changes' => $result,
+                ]);
+            });
+    }
+
     /** @return array<int, string> months => price in TND */
     public function getSubscriptionPrices(): array
     {

@@ -20,6 +20,12 @@
         <div style="margin-top:1rem">{{ $this->subscriptionPricesAction }}</div>
     </x-filament::section>
     <x-filament::section>
+        <x-slot name="heading">Referral reward</x-slot>
+        <x-slot name="description">Credits to an organiser who brings another, on the new one's first accepted pack.</x-slot>
+        <p>{{ $this->getReferralCredits() === 0 ? 'Off' : $this->getReferralCredits().' credits' }}</p>
+        <div style="margin-top:1rem">{{ $this->referralAction }}</div>
+    </x-filament::section>
+    <x-filament::section>
         <x-slot name="heading">Changes</x-slot>
         @forelse ($this->getChanges() as $c)
             <div>{{ $c['at'] }} · RIB {{ $c['changes']['after']['rib'] ?? '—' }} · {{ $c['changes']['after']['holderName'] ?? '—' }}</div>

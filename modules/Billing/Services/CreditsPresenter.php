@@ -62,6 +62,7 @@ final class CreditsPresenter
             'packs' => CreditPack::query()->where('active', true)->orderBy('position')->orderBy('credits')->get()
                 ->map(fn (CreditPack $p) => ['id' => $p->id, 'credits' => $p->credits, 'priceMillimes' => $p->price_millimes])->all(),
             'reference' => Reference::forUser($userId),
+            'referralCredits' => $this->settings->referralCredits(),
             'account' => $settings['rib'] !== null && $settings['holderName'] !== null
                 ? ['rib' => $settings['rib'], 'holderName' => $settings['holderName']] : null,
             'serverTime' => Iso::format($now),
