@@ -43,6 +43,7 @@ final class HostedRequests
                 'size' => $r->members->count(),
                 'members' => $r->members->map(fn (TripRequestMember $m) => $profiles[$m->user_id] ?? null)->filter()->values()->all(),
             ],
+            'vehicleSeats' => $r->vehicle_seats,
             'totalTnd' => $trip->price_tnd > 0 ? $trip->price_tnd * max(1, $r->members->count()) : null,
             'history' => $this->history($r->leader_id),
             'members' => $r->members->map(fn (TripRequestMember $m) => [

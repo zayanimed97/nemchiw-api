@@ -5,6 +5,7 @@ namespace Modules\Trips\Actions;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Modules\Bookings\Contracts\Stays;
 use Modules\Identity\Contracts\People;
 use Modules\Organisers\Contracts\OrganiserRecords;
@@ -16,6 +17,7 @@ use Modules\Trips\Models\Trip;
 use Modules\Trips\Models\TripRequest;
 use Modules\Trips\Models\TripRequestMember;
 use Modules\Trips\Support\RequestStatus;
+use Modules\Trips\Support\Transport;
 use Modules\Trips\Support\TripStatus;
 
 /**
@@ -26,9 +28,9 @@ final class RequestTransitions
 {
     public function __construct(private readonly People $people, private readonly OrganiserRecords $records) {}
 
-    public function ask(Trip $trip, string $userId, ?string $note): TripRequest
+    public function ask(Trip $trip, string $userId, ?string $note, ?int $vehicleSeats = null): TripRequest
     {
-        return $this->locked($trip, function (Trip $trip) use ($userId, $note) {
+        return $this->locked($trip, function (Trip $trip) use ($userId, $note, $vehicleSeats) {
             $this->assertTakingRequests($trip);
             if ($trip->organiser_id === $userId) {
                 throw new ApiException(ApiErrorCode::OwnTrip, 'You organise this trip');
@@ -46,8 +48,10 @@ final class RequestTransitions
             if ($this->blockingRequests($trip->id, [$userId])->exists()) {
                 throw new ApiException(ApiErrorCode::AlreadyRequested, 'You already asked to join this trip');
             }
+            $seats = $this->vehicleSeatsFor($trip, 1, $vehicleSeats);
+            $this->assertVehicleFits($trip, $seats);
             $request = TripRequest::query()->create([
-                'trip_id' => $trip->id, 'leader_id' => $userId, 'note' => $note, 'status' => RequestStatus::PENDING,
+                'trip_id' => $trip->id, 'leader_id' => $userId, 'note' => $note, 'status' => RequestStatus::PENDING, 'vehicle_seats' => $seats,
             ]);
             TripRequestMember::query()->create(['request_id' => $request->id, 'user_id' => $userId]);
             event(new RequestChanged($request->id, $trip->id, $userId, $trip->organiser_id, 'asked', 'camper', $note));
@@ -61,15 +65,15 @@ final class RequestTransitions
      * (inside `forAsk`, which locks person then party), trip closed, someone not ready, no
      * seats for everyone. The trip row is locked last.
      */
-    public function askAsParty(Trip $trip, string $leaderId, string $partyId, ?string $note): TripRequest
+    public function askAsParty(Trip $trip, string $leaderId, string $partyId, ?string $note, ?int $vehicleSeats = null): TripRequest
     {
-        return DB::transaction(function () use ($trip, $leaderId, $partyId, $note) {
+        return DB::transaction(function () use ($trip, $leaderId, $partyId, $note, $vehicleSeats) {
             if (app(Stays::class)->partyBusy($partyId)) {
                 throw new ApiException(ApiErrorCode::PartyBusy, 'The party has a centre booking open');
             }
             $roster = app(PartyRoster::class)->forAsk($partyId, $leaderId, $trip->id); // lazy: Parties depends on Trips
 
-            return $this->locked($trip, function (Trip $trip) use ($roster, $leaderId, $partyId, $note) {
+            return $this->locked($trip, function (Trip $trip) use ($roster, $leaderId, $partyId, $note, $vehicleSeats) {
                 $this->assertTakingRequests($trip);
                 $memberIds = $roster['memberIds'];
                 $taken = $this->blockingRequests($trip->id, $memberIds)->exists();
@@ -79,8 +83,11 @@ final class RequestTransitions
                 if ($trip->joinedCount() + count($memberIds) > $trip->seats) {
                     throw new ApiException(ApiErrorCode::TripFull, 'The trip does not have seats for the whole party');
                 }
+                $seats = $this->vehicleSeatsFor($trip, count($memberIds), $vehicleSeats);
+                $this->assertVehicleFits($trip, $seats);
                 $request = TripRequest::query()->create([
                     'trip_id' => $trip->id, 'leader_id' => $leaderId, 'note' => $note, 'status' => RequestStatus::PENDING, 'party_id' => $partyId,
+                    'vehicle_seats' => $seats,
                 ]);
                 foreach ($memberIds as $memberId) {
                     TripRequestMember::query()->create(['request_id' => $request->id, 'user_id' => $memberId]);
@@ -93,10 +100,43 @@ final class RequestTransitions
         });
     }
 
+    /** On site: none. Together: everyone rides. Both: the camper says how many of their people ride. */
+    private function vehicleSeatsFor(Trip $trip, int $people, ?int $asked): int
+    {
+        $seats = match ($trip->transport) {
+            Transport::TOGETHER => $asked ?? $people,
+            Transport::BOTH => $asked ?? 0,
+            default => $asked ?? 0,
+        };
+        $allowed = match ($trip->transport) {
+            Transport::TOGETHER => $seats === $people,
+            Transport::BOTH => $seats >= 0 && $seats <= $people,
+            default => $seats === 0,
+        };
+        if (! $allowed) {
+            throw ValidationException::withMessages(['vehicleSeats' => 'That many people can\'t ride in the vehicle on this trip']);
+        }
+
+        return $seats;
+    }
+
+    /** Called with the trip row locked: seats held from accept never go over what the vehicle holds. */
+    private function assertVehicleFits(Trip $trip, int $seats): void
+    {
+        if ($seats === 0) {
+            return;
+        }
+        $left = max(0, $trip->vehicleSeats() - $trip->vehicleSeatsHeld());
+        if ($seats > $left) {
+            throw new ApiException(ApiErrorCode::VehicleFull, 'Not enough seats left in the vehicle', details: ['left' => $left]);
+        }
+    }
+
     public function accept(TripRequest $request, string $actorId): TripRequest
     {
         return $this->onRequest($request, $actorId, 'organiser', [RequestStatus::PENDING], function (TripRequest $request, Trip $trip) {
             $this->assertOpen($trip);
+            $this->assertVehicleFits($trip, $request->vehicle_seats);
             $request->forceFill([
                 'status' => RequestStatus::ACCEPTED,
                 'accepted_at' => now(),
@@ -157,7 +197,12 @@ final class RequestTransitions
             if ($removed === 0) {
                 return;
             }
-            if (! TripRequestMember::query()->where('request_id', $request->id)->exists()) {
+            $left = TripRequestMember::query()->where('request_id', $request->id)->count();
+            if ($request->vehicle_seats > $left) {
+                // The seat of someone who left comes back; nobody else is moved into the vehicle.
+                $request->forceFill(['vehicle_seats' => $left])->save();
+            }
+            if ($left === 0) {
                 $request->forceFill(['withdrawn_from' => $request->status])->save();
                 $this->end($request, RequestStatus::WITHDRAWN, 'camper');
 

@@ -20,13 +20,13 @@ final class TripRequestsController
 
     public function store(Request $request, string $id): JsonResponse
     {
-        $data = $request->validate(['note' => ['nullable', 'string', 'max:500'], 'partyId' => ['nullable', 'string', 'regex:/^[0-9A-Za-z]{26}$/']]);
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:500'], 'partyId' => ['nullable', 'string', 'regex:/^[0-9A-Za-z]{26}$/'], 'vehicleSeats' => ['sometimes', 'integer', 'min:0', 'max:255']]);
         $userId = $this->userId($request);
         $trip = Trip::query()->findOrFail($id);
         if (isset($data['partyId'])) {
-            $this->transitions->askAsParty($trip, $userId, strtolower($data['partyId']), $data['note'] ?? null);
+            $this->transitions->askAsParty($trip, $userId, strtolower($data['partyId']), $data['note'] ?? null, $data['vehicleSeats'] ?? null);
         } else {
-            $this->transitions->ask($trip, $userId, $data['note'] ?? null);
+            $this->transitions->ask($trip, $userId, $data['note'] ?? null, $data['vehicleSeats'] ?? null);
         }
 
         return new JsonResponse($this->presenter->detail($trip->fresh(), $userId), 201);

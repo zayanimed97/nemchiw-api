@@ -1,6 +1,10 @@
 <?php
 
+use Modules\Identity\Models\User;
 use Modules\Spots\Models\Spot;
+use Modules\Trips\Actions\RequestTransitions;
+use Modules\Trips\Models\TripRequest;
+use Modules\Trips\Models\TripVehicle;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Tests\Factories\TripFactory;
 use Modules\Trips\Tests\Factories\TripRequestFactory;
@@ -96,4 +100,95 @@ it('allows any change before the first accept', function () {
 
     $this->withToken(tokenFor($momen))->postJson("/api/v1/trips/{$trip->id}", ['transport' => 'on_site', 'vehicles' => [], 'driversMeetupUrl' => null, 'driversMeetupAt' => null])
         ->assertOk()->assertJsonPath('transport', 'on_site')->assertJsonPath('vehicles', [])->assertJsonPath('driversMeetup', null);
+});
+
+function askFor($test, $user, Trip $trip, array $body = [])
+{
+    app('auth')->forgetGuards();
+
+    return $test->withToken(tokenFor($user))->postJson("/api/v1/trips/{$trip->id}/requests", $body);
+}
+
+function acceptAs($test, Trip $trip, TripRequest $request)
+{
+    app('auth')->forgetGuards();
+
+    return $test->withToken(tokenFor(User::find($trip->organiser_id)))->postJson("/api/v1/requests/{$request->id}/accept");
+}
+
+it('takes the vehicle seats a solo camper asks for', function () {
+    $trip = TripFactory::new()->withVehicle('louage', 8, 'both')->create();
+    askFor($this, tripReady(), $trip, ['vehicleSeats' => 1])->assertCreated()->assertJsonPath('myRequest.vehicleSeats', 1);
+    askFor($this, tripReady(), $trip, ['vehicleSeats' => 2])->assertStatus(422)->assertJsonValidationErrors('vehicleSeats');
+    askFor($this, tripReady(), TripFactory::new()->create(), ['vehicleSeats' => 1])->assertStatus(422)->assertJsonValidationErrors('vehicleSeats');
+});
+
+it('seats everyone on a together trip', function () {
+    $trip = TripFactory::new()->withVehicle('minibus', 8, 'together')->create();
+    askFor($this, tripReady(), $trip)->assertCreated()->assertJsonPath('myRequest.vehicleSeats', 1);
+    askFor($this, tripReady(), $trip, ['vehicleSeats' => 0])->assertStatus(422)->assertJsonValidationErrors('vehicleSeats');
+});
+
+it('holds seats at accept and refuses what no longer fits', function () {
+    $trip = TripFactory::new()->withVehicle('louage', 4, 'both')->create();
+    $a = TripRequestFactory::new()->forTrip($trip)->withMembers(3)->seats(3)->create();
+    $b = TripRequestFactory::new()->forTrip($trip)->seats(1)->create();
+    $c = TripRequestFactory::new()->forTrip($trip)->withMembers(2)->seats(2)->create();
+
+    acceptAs($this, $trip, $a)->assertOk()->assertJsonPath('vehicleSeatsHeld', 3);
+    acceptAs($this, $trip, $b)->assertOk()->assertJsonPath('vehicleSeatsHeld', 4);
+    acceptAs($this, $trip, $c)->assertStatus(409)->assertJsonPath('code', 'vehicle_full')->assertJsonPath('details.left', 0);
+    expect($c->fresh()->status)->toBe('pending');
+
+    app(RequestTransitions::class)->withdraw($b->fresh(), $b->leader_id);
+    expect($trip->fresh()->vehicleSeatsHeld())->toBe(3);
+});
+
+it('refuses an ask the vehicle cannot take right now', function () {
+    $trip = TripFactory::new()->withVehicle('louage', 2, 'both')->create();
+    TripRequestFactory::new()->accepted()->forTrip($trip)->withMembers(2)->seats(2)->create();
+
+    askFor($this, tripReady(), $trip, ['vehicleSeats' => 1])->assertStatus(409)->assertJsonPath('code', 'vehicle_full')->assertJsonPath('details.left', 0);
+    askFor($this, tripReady(), $trip, ['vehicleSeats' => 0])->assertCreated()->assertJsonPath('myRequest.vehicleSeats', 0);
+});
+
+it('refuses a together party bigger than the seats left', function () {
+    [$leader, $party, , $trip] = readyPartyOf($this, 4);
+    TripVehicle::query()->create(['trip_id' => $trip->id, 'position' => 0, 'type' => 'louage', 'seats' => 8]);
+    $trip->forceFill(['transport' => 'together'])->save();
+    TripRequestFactory::new()->accepted()->forTrip($trip)->withMembers(5)->seats(5)->create();
+
+    askAsParty($this, $leader, $party, $trip)->assertStatus(409)->assertJsonPath('code', 'vehicle_full')->assertJsonPath('details.left', 3);
+});
+
+it('lets a party leader say how many ride', function () {
+    [$leader, $party, , $trip] = readyPartyOf($this, 4);
+    TripVehicle::query()->create(['trip_id' => $trip->id, 'position' => 0, 'type' => 'louage', 'seats' => 8]);
+    $trip->forceFill(['transport' => 'both', 'drivers_meetup_url' => 'https://maps.app.goo.gl/car', 'drivers_meetup_at' => $trip->starts_at])->save();
+
+    partyAs($this, $leader)->postJson("/api/v1/trips/{$trip->id}/requests", ['partyId' => $party->id, 'vehicleSeats' => 6])
+        ->assertStatus(422)->assertJsonValidationErrors('vehicleSeats');
+    partyAs($this, $leader)->postJson("/api/v1/trips/{$trip->id}/requests", ['partyId' => $party->id, 'vehicleSeats' => 3])
+        ->assertCreated()->assertJsonPath('myRequest.vehicleSeats', 3);
+});
+
+it("gives back a leaving member's seat", function () {
+    $trip = TripFactory::new()->withVehicle('louage', 8, 'both')->create();
+    $all = TripRequestFactory::new()->accepted()->forTrip($trip)->withMembers(3)->seats(3)->create();
+    $one = TripRequestFactory::new()->accepted()->forTrip($trip)->withMembers(3)->seats(1)->create();
+    $leave = fn (TripRequest $r) => app(RequestTransitions::class)->removeMember($r->id, $r->members()->where('user_id', '!=', $r->leader_id)->value('user_id'), 'x');
+
+    $leave($all);
+    $leave($one);
+
+    expect($all->fresh()->vehicle_seats)->toBe(2)->and($one->fresh()->vehicle_seats)->toBe(1);
+});
+
+it('shows each hosted request how many need a seat', function () {
+    $trip = TripFactory::new()->withVehicle('louage', 8, 'both')->create();
+    TripRequestFactory::new()->forTrip($trip)->withMembers(2)->seats(1)->create();
+    $this->app['auth']->forgetGuards();
+
+    $this->withToken(tokenFor(User::find($trip->organiser_id)))->getJson('/api/v1/me/trips')
+        ->assertJsonPath('hosting.0.requests.0.vehicleSeats', 1);
 });
