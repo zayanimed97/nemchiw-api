@@ -11,19 +11,22 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Billing\Services\CreditLedger;
+use Modules\Billing\Services\TripCost;
 use Modules\Media\Services\PhotoStore;
 use Modules\Media\Services\PlacePhotoStore;
 use Modules\Media\Services\ReceiptPhotoStore;
 use Modules\Media\Services\ReviewPhotoStore;
 use Modules\Reviews\Actions\Recount;
 use Modules\Shared\Places\PlaceDirectory;
+use Modules\Trips\Models\TripSeries;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 use RuntimeException;
 
 /**
  * A year of believable activity for the sales video and demos: places with real photos, 120
- * campers, 8 organisers, 6 partner centres, trips, chats, reviews, invoices and stays.
+ * campers, 8 organisers, 6 partner centres, trips, chats, reviews, credits and stays.
  *
  * Local only, on an empty database:
  *   php artisan migrate:fresh --seed --seeder="Database\Seeders\DemoSeeder"
@@ -81,7 +84,7 @@ final class DemoSeeder extends Seeder
         $this->places();
 
         $this->command?->info('People…');
-        DB::table('billing_settings')->insert(['fee_bps' => 1000, 'rib' => '08 006 0123456789012 34', 'holder_name' => 'Nemchiw SARL', 'created_at' => $this->utc($this->now), 'updated_at' => $this->utc($this->now)]);
+        DB::table('billing_settings')->insert(['rib' => '08 006 0123456789012 34', 'holder_name' => 'Nemchiw SARL', 'created_at' => $this->utc($this->now), 'updated_at' => $this->utc($this->now)]);
         $organisers = $this->organisers();
         $this->campersCreate(120);
 
@@ -93,13 +96,14 @@ final class DemoSeeder extends Seeder
             $this->communityHikes();
             $this->friends($organisers[0]['id']);
         });
+        TripSeries::backfill(); // one series per trip, as the S.3a migration did for older trips
 
         $this->command?->info('Centres and stays…');
         DB::transaction(fn () => $this->centresAndStays());
 
-        $this->command?->info('Invoices, counters and ratings…');
+        $this->command?->info('Credits, counters and ratings…');
         DB::transaction(function () {
-            $this->invoices();
+            $this->credits();
             $this->counters();
             $this->ratings();
         });
@@ -465,13 +469,6 @@ final class DemoSeeder extends Seeder
         }
         // Money, friends and reviews for everyone who was scanned.
         foreach ($group as $m) {
-            if ($trip['price'] !== null) {
-                DB::table('billing_lines')->insert([
-                    'organiser_id' => $o['id'], 'trip_id' => $trip['id'], 'request_id' => $requestId, 'user_id' => $m,
-                    'price_tnd' => $trip['price'], 'fee_bps' => 1000, 'fee_millimes' => $trip['price'] * 100,
-                    'month' => $joined->format('Y-m'), 'scanned_at' => $this->utc($joined),
-                ]);
-            }
             $this->review($o['id'], $trip, $m);
         }
         if (count($group) > 1) {
@@ -695,43 +692,48 @@ final class DemoSeeder extends Seeder
             DB::table('conversation_reads')->insert(['conversation_id' => $convId, 'user_id' => $reader, 'last_read_id' => $last]);
         }
         if ($joined) {
-            DB::table('billing_lines')->insert([
-                'organiser_id' => $manager, 'trip_id' => null, 'request_id' => null, 'booking_id' => $bookingId, 'user_id' => $leader,
-                'price_tnd' => $total, 'fee_bps' => 1000, 'fee_millimes' => $total * 100, 'month' => $joined->format('Y-m'), 'scanned_at' => $this->utc($joined),
-            ]);
             $this->review(null, ['id' => null, 'key' => "centre:{$c['id']}", 'end' => $out], $leader, $bookingId);
         }
     }
 
     // ---------------------------------------------------------------- money, counters, ratings
 
-    private function invoices(): void
+    /**
+     * Credits (replaced the monthly commission): every organiser had the trial, then bought a
+     * pack by transfer that the team accepted; each upcoming trip has spent its cost. Centres
+     * hold a year's subscription.
+     */
+    private function credits(): void
     {
         $receipts = app(ReceiptPhotoStore::class);
-        $current = $this->now->format('Y-m');
-        $groups = DB::table('billing_lines')->where('month', '<', $current)
-            ->selectRaw('organiser_id, month, count(*) as campers, sum(fee_millimes) as total')
-            ->groupBy('organiser_id', 'month')->orderBy('month')->get();
-        foreach ($groups as $g) {
-            $issued = CarbonImmutable::parse("{$g->month}-01", self::TZ)->addMonth()->setTime(9, 0);
-            $due = $issued->setDay(8)->setTime(0, 0);
-            $paid = $issued->addDays($this->rng->getInt(1, 6))->setTime($this->rng->getInt(9, 20), $this->rng->getInt(0, 59));
-            $invoiceId = $this->ulid($issued);
-            DB::table('billing_invoices')->insert([
-                'id' => $invoiceId, 'organiser_id' => $g->organiser_id, 'month' => $g->month, 'campers' => $g->campers,
-                'total_millimes' => $g->total, 'status' => 'paid', 'reference' => 'NMW-'.$g->month.'-'.strtoupper(Str::random(6)),
-                'due_at' => $this->utc($due), 'paid_at' => $this->utc($paid->addHours(4)), 'paid_by' => 'payment',
-                'created_at' => $this->utc($issued), 'updated_at' => $this->utc($paid->addHours(4)),
-            ]);
-            DB::table('billing_lines')->where('organiser_id', $g->organiser_id)->where('month', $g->month)->update(['invoice_id' => $invoiceId]);
-            $paymentId = $this->ulid($paid);
-            DB::table('billing_payments')->insert([
-                'id' => $paymentId, 'organiser_id' => $g->organiser_id, 'amount_millimes' => $g->total,
-                'receipt_hash' => $receipts->store($this->receipt($g->total, $paid)), 'status' => 'accepted',
-                'decided_at' => $this->utc($paid->addHours(4)), 'created_at' => $this->utc($paid), 'updated_at' => $this->utc($paid->addHours(4)),
-            ]);
-            DB::table('billing_payment_invoice')->insert(['payment_id' => $paymentId, 'invoice_id' => $invoiceId]);
-            $this->count('invoices');
+        $ledger = app(CreditLedger::class);
+        $pack = DB::table('credit_packs')->where('active', true)->orderByDesc('credits')->first();
+        foreach (DB::table('organisers')->get() as $org) {
+            $certified = CarbonImmutable::parse($org->certified_at, 'UTC');
+            $ledger->grant($org->user_id, 10, 'trial', null, null, null, null);
+            DB::table('organisers')->where('user_id', $org->user_id)->update(['trial_granted_at' => $this->utc($certified)]);
+            if ($pack !== null) {
+                $paid = $this->now->subDays($this->rng->getInt(5, 40))->setTime($this->rng->getInt(9, 20), $this->rng->getInt(0, 59));
+                $paymentId = $this->ulid($paid);
+                DB::table('billing_payments')->insert([
+                    'id' => $paymentId, 'organiser_id' => $org->user_id, 'kind' => 'credits', 'pack_id' => $pack->id, 'credits' => $pack->credits,
+                    'price_millimes' => $pack->price_millimes, 'reference' => 'NMW-'.strtoupper(substr($org->user_id, -6)),
+                    'receipt_hash' => $receipts->store($this->receipt($pack->price_millimes, $paid)), 'status' => 'accepted',
+                    'decided_at' => $this->utc($paid->addHours(4)), 'created_at' => $this->utc($paid), 'updated_at' => $this->utc($paid->addHours(4)),
+                ]);
+                $ledger->grant($org->user_id, $pack->credits, 'purchase', $paid->addMonths(12), null, null, $paymentId);
+                $this->count('credit purchases');
+            }
+            foreach (DB::table('trips')->where('organiser_id', $org->user_id)->where('status', 'published')->get() as $trip) {
+                $cost = app(TripCost::class)->quote(CarbonImmutable::parse($trip->starts_at, 'UTC'), CarbonImmutable::parse($trip->ends_at, 'UTC'))['credits'];
+                if ($ledger->balance($org->user_id) >= $cost) {
+                    $ledger->spend($org->user_id, $trip->id, $cost, $trip->title);
+                    DB::table('trips')->where('id', $trip->id)->update(['credits_spent' => $cost]);
+                }
+            }
+        }
+        foreach (DB::table('centre_members')->pluck('centre_id') as $centreId) {
+            DB::table('centre_subscriptions')->insert(['centre_id' => $centreId, 'until' => $this->now->addYear()->format('Y-m-d'), 'created_at' => $this->utc($this->now), 'updated_at' => $this->utc($this->now)]);
         }
     }
 
