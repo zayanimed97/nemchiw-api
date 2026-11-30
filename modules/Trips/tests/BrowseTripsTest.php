@@ -64,3 +64,50 @@ it('hides drafts from everyone but their organiser', function () {
     $this->getJson("/api/v1/trips/{$trip->id}")->assertNotFound();
     $this->withToken(tokenFor(User::find($trip->organiser_id)))->getJson("/api/v1/trips/{$trip->id}")->assertOk();
 });
+
+/** A trip with these activities and hikes of these difficulties (one a day). */
+function findable(string $title, array $activities = [], array $difficulties = []): \Modules\Trips\Models\Trip
+{
+    $trip = TripFactory::new()->create(['title' => $title, 'activities' => $activities,
+        'starts_at' => '2026-10-16 06:00', 'ends_at' => '2026-10-19 18:00']);
+    foreach (array_values($difficulties) as $i => $difficulty) {
+        \Modules\Trips\Models\TripHike::query()->create(['trip_id' => $trip->id, 'series_hike_id' => (string) \Illuminate\Support\Str::ulid(),
+            'day' => $i + 1, 'starts_at' => $trip->starts_at->addDays($i)->addHour(), 'ends_at' => $trip->starts_at->addDays($i)->addHours(4),
+            'difficulty' => $difficulty]);
+    }
+
+    return $trip;
+}
+
+function titlesFor($test, string $query): array
+{
+    return array_column($test->getJson('/api/v1/trips?'.$query)->assertOk()->json('data'), 'title');
+}
+
+it('adds activities up', function () {
+    findable('Both', ['swimming', 'stargazing']);
+    findable('Swim only', ['swimming']);
+
+    expect(titlesFor($this, 'activities[]=swimming&activities[]=stargazing'))->toBe(['Both']);
+});
+
+it('means a hike by hiking', function () {
+    findable('With a hike', ['swimming'], ['easy']);
+    findable('No hike', ['swimming']);
+
+    expect(titlesFor($this, 'activities[]=hiking&activities[]=swimming'))->toBe(['With a hike']);
+});
+
+it('matches any hike at a picked difficulty', function () {
+    findable('Easy and hard', [], ['easy', 'hard']);
+    findable('Moderate', [], ['moderate']);
+    findable('Expert', [], ['expert']);
+
+    expect(titlesFor($this, 'difficulty[]=hard&difficulty[]=moderate'))->toEqualCanonicalizing(['Easy and hard', 'Moderate']);
+});
+
+it('never matches a hike without a difficulty', function () {
+    findable('Unset', [], [null]);
+
+    expect(titlesFor($this, 'difficulty[]=easy&difficulty[]=moderate&difficulty[]=hard&difficulty[]=expert'))->toBe([]);
+});

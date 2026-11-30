@@ -12,6 +12,8 @@ use Modules\Trips\Actions\SaveTrip;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Services\TripPresenter;
 use Modules\Trips\Services\TripWeatherChecks;
+use Modules\Trips\Models\SeriesHike;
+use Modules\Trips\Models\TripHike;
 use Modules\Trips\Support\TripKind;
 use Modules\Trips\Support\TripStatus;
 
@@ -26,6 +28,10 @@ final class TripsController
             'from' => ['sometimes', 'date'],
             'to' => ['sometimes', 'date'],
             'womenOnly' => ['sometimes', 'boolean'],
+            'activities' => ['sometimes', 'array', 'max:9'],
+            'activities.*' => ['distinct', Rule::in(['hiking', ...TripHike::ACTIVITIES])],
+            'difficulty' => ['sometimes', 'array', 'max:4'],
+            'difficulty.*' => ['distinct', Rule::in(SeriesHike::DIFFICULTIES)],
             'cursor' => ['sometimes', 'string'],
         ]);
         $size = (int) config('trips.page_size');
@@ -37,6 +43,13 @@ final class TripsController
             ->when($filters['from'] ?? null, fn ($q, $from) => $q->where('starts_at', '>=', CarbonImmutable::parse($from)->utc()))
             ->when($filters['to'] ?? null, fn ($q, $to) => $q->where('starts_at', '<', CarbonImmutable::parse($to)->utc()))
             ->when($request->boolean('womenOnly'), fn ($q) => $q->where('women_only', true))
+            // Activities add up (a trip with every one picked; hiking = it has a hike); levels widen (any hike at one).
+            ->when($filters['activities'] ?? [], function ($q, array $activities) {
+                foreach ($activities as $activity) {
+                    $activity === 'hiking' ? $q->whereHas('hikes') : $q->whereJsonContains('activities', $activity);
+                }
+            })
+            ->when($filters['difficulty'] ?? [], fn ($q, array $levels) => $q->whereHas('hikes', fn ($h) => $h->whereIn('difficulty', $levels)))
             ->when($after, fn ($q, $after) => $q->where(fn ($q) => $q->where('starts_at', '>', $after[0])
                 ->orWhere(fn ($q) => $q->where('starts_at', $after[0])->where('id', '>', $after[1]))))
             ->orderBy('starts_at')->orderBy('id')
