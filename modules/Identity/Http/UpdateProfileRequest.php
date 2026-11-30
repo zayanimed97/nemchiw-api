@@ -12,6 +12,23 @@ use Modules\Shared\Support\TunisianPhone;
 /** PATCH /me: any subset of the editable fields. Unknown keys are dropped. */
 final class UpdateProfileRequest extends FormRequest
 {
+    /**
+     * A name in Latin letters can pick up an invisible Arabic vowel mark from a keyboard
+     * switch ("Yos\u{064D}ri"), which then never matches a search. Drop such marks unless
+     * the name has Arabic letters.
+     */
+    protected function prepareForValidation(): void
+    {
+        $clean = fn (mixed $name) => is_string($name) && ! preg_match('/[\x{0621}-\x{064A}]/u', $name)
+            ? trim((string) preg_replace('/[\x{064B}-\x{065F}\x{0670}]/u', '', $name))
+            : $name;
+        foreach (['firstName', 'lastName'] as $key) {
+            if ($this->has($key)) {
+                $this->merge([$key => $clean($this->input($key))]);
+            }
+        }
+    }
+
     public function rules(): array
     {
         return [

@@ -16,6 +16,7 @@ use Modules\Billing\Models\CreditEntry;
 use Modules\Billing\Services\CreditLedger;
 use Modules\Identity\Contracts\Accounts;
 use Modules\Identity\Models\User;
+use Modules\Organisers\Models\OrganiserApplication;
 use Modules\Reports\Models\Report;
 use Modules\Reviews\Contracts\LeaderFlags;
 use Modules\Shared\Errors\ApiException;
@@ -34,6 +35,12 @@ final class UserResource extends Resource
         return false;
     }
 
+    /** Approved applications: the people certified as organisers, with the name they organise under. */
+    private static function organiserApplications(): Builder
+    {
+        return OrganiserApplication::query()->where('status', 'approved');
+    }
+
     public static function table(Table $table): Table
     {
         $log = fn (string $action, User $user, ?array $changes = null) => AdminAction::query()->create([
@@ -44,6 +51,10 @@ final class UserResource extends Resource
             ->columns([
                 TextColumn::make('first_name')->label('First name')->searchable(),
                 TextColumn::make('id')->copyable()->searchable(),
+                TextColumn::make('organiser_name')->label('Organiser')->badge()->placeholder('—')
+                    ->state(fn (User $user) => self::organiserApplications()->where('user_id', $user->id)->value('name'))
+                    ->searchable(query: fn (Builder $query, string $search) => $query->orWhereIn('id',
+                        self::organiserApplications()->where('name', 'like', '%'.$search.'%')->select('user_id'))),
                 TextColumn::make('reports_received')->label('Reported')
                     ->state(fn (User $user) => Report::query()->where('target_type', 'user')->where('target_id', $user->id)->count()),
                 TextColumn::make('reports_filed')->label('Reports filed')
@@ -57,10 +68,16 @@ final class UserResource extends Resource
                 TextColumn::make('created_at')->since()->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
-            ->filters([TernaryFilter::make('banned')->queries(
-                true: fn (Builder $q) => $q->whereNotNull('banned_at'),
-                false: fn (Builder $q) => $q->whereNull('banned_at'),
-            )])
+            ->filters([
+                TernaryFilter::make('banned')->queries(
+                    true: fn (Builder $q) => $q->whereNotNull('banned_at'),
+                    false: fn (Builder $q) => $q->whereNull('banned_at'),
+                ),
+                TernaryFilter::make('organisers')->label('Certified organisers')->queries(
+                    true: fn (Builder $q) => $q->whereIn('id', self::organiserApplications()->select('user_id')),
+                    false: fn (Builder $q) => $q->whereNotIn('id', self::organiserApplications()->select('user_id')),
+                ),
+            ])
             ->recordActions([
                 Action::make('ban')->color('danger')->visible(fn (User $user) => $user->banned_at === null)
                     ->schema([Textarea::make('reason')->required()->maxLength(500)])

@@ -8,6 +8,7 @@ use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Admin\Models\AdminAction;
 use Modules\Identity\Models\User;
 use Modules\Organisers\Actions\DecideApplication;
@@ -45,11 +46,16 @@ final class OrganiserApplicationResource extends Resource
                     ->placeholder('None'),
                 TextColumn::make('submitted_at')->since()->sortable(),
             ])
-            ->defaultSort('submitted_at')
+            // Every status shows (a decided application must stay findable): waiting ones first,
+            // oldest first, then the rest, newest first.
+            ->defaultSort(fn (Builder $query) => $query
+                ->orderByRaw("case when status = 'submitted' then 0 else 1 end")
+                ->orderByRaw("case when status = 'submitted' then submitted_at end asc")
+                ->orderByDesc('submitted_at'))
             ->filters([SelectFilter::make('status')->options(array_combine(
                 ['draft', 'submitted', 'approved', 'rejected', 'revoked'],
                 ['draft', 'submitted', 'approved', 'rejected', 'revoked'],
-            ))->default('submitted')])
+            ))])
             ->recordActions([
                 Action::make('documents')
                     ->modalHeading('Documents')

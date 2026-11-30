@@ -74,3 +74,8 @@ it('counts characters, not bytes, for Arabic names', function () {
     $this->postJson('/api/v1/me', ['firstName' => str_repeat('س', 40)])->assertOk();
     $this->postJson('/api/v1/me', ['firstName' => str_repeat('س', 41)])->assertStatus(422);
 });
+
+it('drops a stray Arabic vowel mark from a name written in Latin letters, and keeps it in Arabic names', function () {
+    $this->postJson('/api/v1/me', ['firstName' => "Yos\u{064D}ri", 'lastName' => 'بِن علي'])
+        ->assertOk()->assertJson(['firstName' => 'Yosri', 'lastName' => 'بِن علي']);
+});

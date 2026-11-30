@@ -70,3 +70,12 @@ it('keeps documents from anyone who is not an admin', function () {
     $this->get("/admin/documents/{$document->id}")->assertRedirect();
     $this->withToken(tokenFor(tripReady()))->get("/admin/documents/{$document->id}")->assertRedirect();
 });
+
+it('keeps decided applications in the list, submitted ones first', function () {
+    $approved = submittedApplication();
+    $approved->forceFill(['status' => 'approved', 'decided_at' => now()])->save();
+    $waiting = submittedApplication();
+
+    Livewire::test(ListOrganiserApplications::class)
+        ->assertCanSeeTableRecords([$waiting, $approved], inOrder: true);
+});
