@@ -15,22 +15,30 @@ final class TripSeries extends Model
 
     protected $fillable = [
         'organiser_id', 'kind', 'destination_kind', 'destination_id', 'destination', 'title', 'description',
-        'contact_name', 'contact_phone', 'contact_locale',
+        'contact_name', 'contact_phone', 'contact_locale', 'activities',
     ];
+
+    protected $attributes = ['activities' => '[]'];
 
     /** The columns a series shares with its dates, the same names on both tables. */
     public const SHARED = ['kind', 'destination_kind', 'destination_id', 'destination', 'title', 'description',
-        'contact_name', 'contact_phone', 'contact_locale'];
+        'contact_name', 'contact_phone', 'contact_locale', 'activities'];
 
     protected function casts(): array
     {
-        return ['destination' => 'array'];
+        return ['destination' => 'array', 'activities' => 'array'];
     }
 
     /** @return HasMany<Trip, $this> */
     public function dates(): HasMany
     {
         return $this->hasMany(Trip::class, 'series_id');
+    }
+
+    /** @return HasMany<SeriesHike, $this> */
+    public function hikes(): HasMany
+    {
+        return $this->hasMany(SeriesHike::class, 'series_id')->orderBy('day');
     }
 
     /** A series from what a trip holds today. */

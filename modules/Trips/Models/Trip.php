@@ -18,13 +18,16 @@ final class Trip extends Model
         'organiser_id', 'kind', 'title', 'description', 'destination_kind', 'destination_id', 'destination',
         'meetup_url', 'meetup_at', 'transport', 'drivers_meetup_url', 'drivers_meetup_at', 'starts_at', 'ends_at', 'seats', 'price_tnd', 'women_only', 'verified_only', 'status', 'cancelled_at',
         'contact_name', 'contact_phone', 'contact_locale', 'series_id', 'note',
-        'first_accepted_at', 'credits_spent', 'cancel_reason', 'cancelled_by',
+        'first_accepted_at', 'credits_spent', 'cancel_reason', 'cancelled_by', 'activities',
     ];
+
+    protected $attributes = ['activities' => '[]'];
 
     protected function casts(): array
     {
         return [
             'destination' => 'array',
+            'activities' => 'array',
             'meetup_at' => 'datetime',
             'drivers_meetup_at' => 'datetime',
             'starts_at' => 'datetime',
@@ -50,6 +53,12 @@ final class Trip extends Model
     public function vehicles(): HasMany
     {
         return $this->hasMany(TripVehicle::class)->orderBy('position');
+    }
+
+    /** @return HasMany<TripHike, $this> at most one a day, in day order */
+    public function hikes(): HasMany
+    {
+        return $this->hasMany(TripHike::class)->orderBy('day');
     }
 
     /** Seats for campers across the vehicles; 0 when everyone meets on site. */

@@ -20,7 +20,7 @@ final class TripRoute extends Model
     protected $dateFormat = 'Y-m-d H:i:s.v';
 
     protected $fillable = [
-        'series_id', 'organiser_id', 'status', 'points', 'meeting_points', 'length_m', 'climb_m', 'recorded_at',
+        'series_id', 'series_hike_id', 'organiser_id', 'status', 'points', 'meeting_points', 'length_m', 'climb_m', 'recorded_at',
         'corridor_hash', 'corridor_for', 'reviewed_by', 'reject_reason',
     ];
 
