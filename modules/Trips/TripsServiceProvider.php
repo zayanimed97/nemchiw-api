@@ -13,6 +13,7 @@ use Modules\Shared\Places\PlaceModerated;
 use Modules\Shared\Providers\ModuleServiceProvider;
 use Modules\Trips\Actions\Tick;
 use Modules\Trips\Console\CutCorridorsCommand;
+use Modules\Trips\Console\WakeHikesCommand;
 use Modules\Trips\Contracts\TripRequests;
 use Modules\Trips\Listeners\EndTripsOnBan;
 use Modules\Trips\Listeners\SettleDraftTrips;
@@ -42,9 +43,10 @@ class TripsServiceProvider extends ModuleServiceProvider
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->call(fn () => app(Tick::class)())->hourly()->name('trips:tick')->withoutOverlapping(10);
             $schedule->command('routes:corridors')->everyFiveMinutes()->withoutOverlapping(30);
+            $schedule->command('hikes:wake')->everyFiveMinutes()->withoutOverlapping(10);
         });
         if ($this->app->runningInConsole()) {
-            $this->commands([CutCorridorsCommand::class]);
+            $this->commands([CutCorridorsCommand::class, WakeHikesCommand::class]);
         }
     }
 }

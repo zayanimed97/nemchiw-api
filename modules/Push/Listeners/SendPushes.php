@@ -24,6 +24,7 @@ use Modules\Shared\Events\ReviewInviteDue;
 use Modules\Shared\Events\SafetyEventStored;
 use Modules\Shared\Events\SafetyNudgeDue;
 use Modules\Shared\Events\SafetyRosterChanged;
+use Modules\Shared\Events\HikeWindowOpening;
 use Modules\Shared\Events\SafetyRoundRequested;
 use Modules\Shared\Events\StayReminderDue;
 use Modules\Shared\Events\StayReviewInviteDue;
@@ -327,6 +328,15 @@ final class SendPushes
     {
         $this->sender->send(array_map(
             fn (string $userId) => new Notice($userId, 'safety_round', data: ['type' => 'safety_round', 'networkId' => $event->networkId], silent: true),
+            $event->userIds,
+        ));
+    }
+
+    /** A hike starts soon: these phones refresh their safety list (which starts the path), without a banner. */
+    public function hikeWindow(HikeWindowOpening $event): void
+    {
+        $this->sender->send(array_map(
+            fn (string $userId) => new Notice($userId, 'hike_window', data: ['type' => 'hike_window', 'tripId' => $event->tripId], silent: true),
             $event->userIds,
         ));
     }
