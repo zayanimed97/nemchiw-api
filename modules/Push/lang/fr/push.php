@@ -70,7 +70,7 @@ return [
     'danger_solved' => 'Danger résolu pour :name',
     'lost_raised' => ':name est perdu',
     'lost_raised_female' => ':name est perdue',
-    'lost_raised_body' => 'Ouvrez « Avec vous » pour voir où chercher d\'abord.',
+    'lost_raised_body' => 'Ouvrez « Sécurité du groupe » pour voir où chercher d\'abord.',
     'lost_found' => ':raiser a retrouvé :name',
     'safety_nudge' => 'Ouvrez Nemchiw pour que votre groupe ait de vos nouvelles',
     'outing_started' => ':name a lancé une sortie pour le :day',
