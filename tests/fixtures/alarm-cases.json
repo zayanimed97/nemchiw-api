@@ -16,6 +16,7 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -53,6 +54,7 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -90,6 +92,9 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [
+            "b2b2b2b2b2b2b2b2"
+          ],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -127,6 +132,9 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [
+            "b2b2b2b2b2b2b2b2"
+          ],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -164,6 +172,7 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -201,6 +210,7 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -247,6 +257,7 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -311,6 +322,7 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -385,6 +397,7 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -450,6 +463,7 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -487,6 +501,7 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -533,6 +548,7 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -545,6 +561,7 @@
         },
         {
           "id": "b2b2b2b2b2b2b2b2",
+          "aliases": [],
           "target": 5,
           "raisedBy": 3,
           "raisedAt": 1200,
@@ -582,6 +599,7 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -594,6 +612,7 @@
         },
         {
           "id": "b2b2b2b2b2b2b2b2",
+          "aliases": [],
           "target": 6,
           "raisedBy": 2,
           "raisedAt": 1001,
@@ -631,6 +650,7 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -692,6 +712,9 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [
+            "b2b2b2b2b2b2b2b2"
+          ],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -747,6 +770,7 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
@@ -811,12 +835,163 @@
       "expected": [
         {
           "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [],
           "target": 5,
           "raisedBy": 2,
           "raisedAt": 1000,
           "confirmedBy": null,
           "confirmedAt": null,
           "requests": [],
+          "solvedBy": null,
+          "solvedAt": null,
+          "note": null
+        }
+      ]
+    },
+    {
+      "name": "requests and the solve that point at a folded raise reach the alarm",
+      "events": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 0,
+          "target": 1,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "b2b2b2b2b2b2b2b2",
+          "kind": 1,
+          "author": 2,
+          "target": 1,
+          "ref": "0000000000000000",
+          "at": 1010,
+          "text": null
+        },
+        {
+          "id": "c3c3c3c3c3c3c3c3",
+          "kind": 3,
+          "author": 2,
+          "target": 1,
+          "ref": "b2b2b2b2b2b2b2b2",
+          "at": 1020,
+          "text": "Bandages"
+        },
+        {
+          "id": "d4d4d4d4d4d4d4d4",
+          "kind": 4,
+          "author": 1,
+          "target": 1,
+          "ref": "c3c3c3c3c3c3c3c3",
+          "at": 1030,
+          "text": null
+        },
+        {
+          "id": "e5e5e5e5e5e5e5e5",
+          "kind": 6,
+          "author": 2,
+          "target": 1,
+          "ref": "b2b2b2b2b2b2b2b2",
+          "at": 1040,
+          "text": "Fixed"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [
+            "b2b2b2b2b2b2b2b2"
+          ],
+          "target": 1,
+          "raisedBy": 0,
+          "raisedAt": 1000,
+          "confirmedBy": 2,
+          "confirmedAt": 1010,
+          "requests": [
+            {
+              "id": "c3c3c3c3c3c3c3c3",
+              "author": 2,
+              "text": "Bandages",
+              "at": 1020,
+              "takers": [
+                1
+              ]
+            }
+          ],
+          "solvedBy": 2,
+          "solvedAt": 1040,
+          "note": "Fixed"
+        }
+      ]
+    },
+    {
+      "name": "a raise heard late, earlier than the alarm a phone knew, becomes its name and keeps what pointed at the other",
+      "events": [
+        {
+          "id": "f6f6f6f6f6f6f6f6",
+          "kind": 1,
+          "author": 2,
+          "target": 1,
+          "ref": "0000000000000000",
+          "at": 1010,
+          "text": null
+        },
+        {
+          "id": "c3c3c3c3c3c3c3c3",
+          "kind": 3,
+          "author": 2,
+          "target": 1,
+          "ref": "f6f6f6f6f6f6f6f6",
+          "at": 1020,
+          "text": "Water"
+        },
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "kind": 1,
+          "author": 0,
+          "target": 1,
+          "ref": "0000000000000000",
+          "at": 1000,
+          "text": null
+        },
+        {
+          "id": "d4d4d4d4d4d4d4d4",
+          "kind": 3,
+          "author": 0,
+          "target": 1,
+          "ref": "a1a1a1a1a1a1a1a1",
+          "at": 1005,
+          "text": "Smokes"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a1a1a1a1a1a1a1a1",
+          "aliases": [
+            "f6f6f6f6f6f6f6f6"
+          ],
+          "target": 1,
+          "raisedBy": 0,
+          "raisedAt": 1000,
+          "confirmedBy": 2,
+          "confirmedAt": 1010,
+          "requests": [
+            {
+              "id": "d4d4d4d4d4d4d4d4",
+              "author": 0,
+              "text": "Smokes",
+              "at": 1005,
+              "takers": []
+            },
+            {
+              "id": "c3c3c3c3c3c3c3c3",
+              "author": 2,
+              "text": "Water",
+              "at": 1020,
+              "takers": []
+            }
+          ],
           "solvedBy": null,
           "solvedAt": null,
           "note": null

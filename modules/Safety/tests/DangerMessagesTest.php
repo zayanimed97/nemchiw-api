@@ -134,3 +134,21 @@ it('tells the same people when danger raised for yourself is solved', function (
 
     expect(collect(dangerSent('solved'))->pluck('phone')->sort()->values()->all())->toBe(['+21697000000', '+21698000000']);
 });
+
+it('tells the family once when a raise heard late becomes the alarm, and still tells them it is solved', function () {
+    [$network, $organiser, [, $yasmine]] = dangerTrip($this);
+    $start = now()->getTimestamp();
+
+    // Yasmine raises at +2 min, Amira confirms: the family hears. The organiser's earlier raise (+0)
+    // only reaches the server later and becomes the alarm's name.
+    press($network, $yasmine->id, 2, ['id' => ALARM, 'kind' => 1, 'target' => 1, 'at' => $start + 120]);
+    press($network, $organiser->id, 0, ['id' => 'aaaaaaaaaaaaaaaa', 'kind' => 2, 'target' => 1, 'ref' => ALARM, 'at' => $start + 130]);
+    expect(dangerSent('danger'))->toHaveCount(1);
+    press($network, $organiser->id, 0, ['id' => 'eeeeeeeeeeeeeeee', 'kind' => 1, 'target' => 1, 'at' => $start]);
+    expect(dangerSent('danger'))->toHaveCount(1);
+
+    // Solved by a phone that knew the alarm by Yasmine's raise.
+    $this->travel(10)->minutes();
+    press($network, $yasmine->id, 2, ['id' => 'cccccccccccccccc', 'kind' => 6, 'target' => 1, 'ref' => ALARM]);
+    expect(collect(dangerSent('solved'))->pluck('phone')->sort()->values()->all())->toBe(['+21697000000', '+21698000000']);
+});

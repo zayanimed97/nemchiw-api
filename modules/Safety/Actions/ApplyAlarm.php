@@ -42,7 +42,9 @@ final class ApplyAlarm
             if ($target === null || ($alarm['confirmedBy'] === null && ! $self)) {
                 continue; // nobody outside hears of an alarm one person raised for someone else
             }
-            $toldDanger = $this->noticed($alarm['id'], 'danger');
+            // A late raise can become the alarm's name: notices given under any of its names count.
+            $names = [$alarm['id'], ...$alarm['aliases']];
+            $toldDanger = $this->noticed($names, 'danger');
             if (! $toldDanger && $alarm['solvedAt'] === null && $this->claim($alarm['id'], 'danger')) {
                 $state ??= NetworkState::load($network, CarbonImmutable::now());
                 foreach ($this->recipients($network, $target) as [$phone, $template]) {
@@ -55,7 +57,7 @@ final class ApplyAlarm
 
                 continue;
             }
-            if ($toldDanger && $alarm['solvedAt'] !== null && $this->claim($alarm['id'], 'solved')) {
+            if ($toldDanger && $alarm['solvedAt'] !== null && ! $this->noticed($names, 'solved') && $this->claim($alarm['id'], 'solved')) {
                 $state ??= NetworkState::load($network, CarbonImmutable::now());
                 foreach ($this->recipients($network, $target) as [$phone]) {
                     $locale = SafetyRecipient::localeOf($phone);
@@ -86,9 +88,10 @@ final class ApplyAlarm
         return array_values($out);
     }
 
-    private function noticed(string $alarmId, string $kind): bool
+    /** @param  list<string>  $alarmIds  the alarm's names */
+    private function noticed(array $alarmIds, string $kind): bool
     {
-        return DB::table('safety_alarm_notices')->where(['alarm_id' => $alarmId, 'kind' => $kind])->exists();
+        return DB::table('safety_alarm_notices')->whereIn('alarm_id', $alarmIds)->where('kind', $kind)->exists();
     }
 
     /** Takes the notice; false when another upload took it first. */
