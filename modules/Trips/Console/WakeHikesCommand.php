@@ -11,12 +11,13 @@ use Modules\Trips\Support\RequestStatus;
 use Modules\Trips\Support\TripStatus;
 
 /**
- * Every 5 minutes: a hike starting within 75 minutes wakes its phones once, so each hiker's path
- * starts an hour before even if nobody opens Nemchiw that morning (day 2 of a camping weekend).
+ * Every 5 minutes: a hike whose window has opened (it starts within the hour) wakes its phones
+ * once, so each hiker's path starts even if nobody opens Nemchiw that morning (day 2 of a camping
+ * weekend). Sent earlier, the phone would find no open window and record nothing (review C1).
  */
 final class WakeHikesCommand extends Command
 {
-    public const AHEAD_MINUTES = 75;
+    public const AHEAD_MINUTES = 60;
 
     protected $signature = 'hikes:wake';
 

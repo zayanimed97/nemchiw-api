@@ -23,10 +23,10 @@ function hikeSoon(int $inMinutes, array $trip = []): array
     return [$t, $hike, $joined];
 }
 
-it('wakes the phones once, 75 minutes ahead', function () {
+it('wakes the phones once, inside the hour before the hike (its window)', function () {
     Event::fake([HikeWindowOpening::class]);
-    [$trip, $hike, $joined] = hikeSoon(70);
-    hikeSoon(90); // too early still
+    [$trip, $hike, $joined] = hikeSoon(58);
+    hikeSoon(65); // the window hasn't opened: the phone would find nothing to record
 
     $this->artisan('hikes:wake')->assertSuccessful();
     $this->artisan('hikes:wake')->assertSuccessful();
