@@ -29,6 +29,7 @@ final class SeriesController
             'tripContact.name' => ['required_with:tripContact', 'string', 'max:60'],
             'tripContact.phone' => ['required_with:tripContact', 'string', 'regex:'.TunisianPhone::PATTERN],
             'tripContact.locale' => ['required_with:tripContact', Rule::in(['ar', 'fr', 'en'])],
+            ...SaveTripRequest::hikeRules(),
         ]);
         $series = TripSeries::query()->findOrFail($id);
 

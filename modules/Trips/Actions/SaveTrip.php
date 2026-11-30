@@ -38,6 +38,7 @@ final class SaveTrip
         private readonly PlaceDirectory $places,
         private readonly TripCredits $credits,
         private readonly TripWeatherChecks $weather,
+        private readonly SaveHikes $hikes,
     ) {}
 
     /** @param array<string, mixed> $data validated SaveTripRequest data */
@@ -69,6 +70,7 @@ final class SaveTrip
             ]));
             $trip->forceFill(['series_id' => ($series ?? TripSeries::fromTrip($trip))->id])->save();
             $this->saveVehicles($trip, $data);
+            $this->hikes->forDate($trip, $data['hikes'] ?? null, true);
             if (in_array($trip->kind, TripKind::CERTIFIED, true)) {
                 // Publishing spends; short of credits, nothing is created (the transaction rolls back).
                 $cost = $this->cost($trip);
@@ -97,6 +99,7 @@ final class SaveTrip
             'kind' => $series->kind,
             'title' => $series->title,
             'description' => $series->description,
+            'activities' => $series->activities ?? [],
             'destination' => ['kind' => $series->destination_kind, 'id' => $series->destination_id],
             'tripContact' => $series->contact_phone === null ? null
                 : ['name' => $series->contact_name, 'phone' => $series->contact_phone, 'locale' => $series->contact_locale ?? 'ar'],
@@ -181,6 +184,9 @@ final class SaveTrip
             $kindChanged = array_key_exists('kind', $data) && $this->changes($trip, 'kind', $data['kind']);
             $trip->fill($columns)->save();
             $this->saveVehicles($trip, $data);
+            if (array_key_exists('hikes', $data) || $datesMoved || $kindChanged) {
+                $this->hikes->forDate($trip, $data['hikes'] ?? null, false);
+            }
             if (($datesMoved || $kindChanged) && $trip->credits_spent !== null) {
                 // Before anyone is accepted the cost follows the dates: more spends, less gives back.
                 $cost = $this->cost($trip);
@@ -371,7 +377,8 @@ final class SaveTrip
         $map = ['kind' => 'kind', 'title' => 'title', 'description' => 'description', 'meetupUrl' => 'meetup_url',
             'meetupAt' => 'meetup_at', 'startsAt' => 'starts_at', 'endsAt' => 'ends_at', 'seats' => 'seats',
             'priceTnd' => 'price_tnd', 'womenOnly' => 'women_only', 'verifiedOnly' => 'verified_only',
-            'transport' => 'transport', 'driversMeetupUrl' => 'drivers_meetup_url', 'driversMeetupAt' => 'drivers_meetup_at'];
+            'transport' => 'transport', 'driversMeetupUrl' => 'drivers_meetup_url', 'driversMeetupAt' => 'drivers_meetup_at',
+            'activities' => 'activities'];
         $columns = [];
         if (array_key_exists('tripContact', $data)) {
             $contact = $data['tripContact'];

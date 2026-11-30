@@ -12,6 +12,7 @@ use Modules\Chat\Listeners\FollowBooking;
 use Modules\Chat\Listeners\FollowParty;
 use Modules\Chat\Listeners\FollowRequest;
 use Modules\Chat\Listeners\ForgetSender;
+use Modules\Chat\Listeners\NoteHikeMoved;
 use Modules\Chat\Listeners\NoteTripEdit;
 use Modules\Chat\Listeners\OpenConversation;
 use Modules\Chat\Listeners\OpenStayConversation;
@@ -22,6 +23,7 @@ use Modules\Chat\Services\EloquentConversationDirectory;
 use Modules\Identity\Events\AccountDeleting;
 use Modules\Shared\Events\BookingChanged;
 use Modules\Shared\Events\RequestChanged;
+use Modules\Shared\Events\HikeMoved;
 use Modules\Shared\Events\TripEdited;
 use Modules\Shared\Events\TripFinished;
 use Modules\Shared\Providers\ModuleServiceProvider;
@@ -61,6 +63,7 @@ class ChatServiceProvider extends ModuleServiceProvider
         Event::listen(BookingChanged::class, OpenStayConversation::class);
         Event::listen(BookingChanged::class, FollowBooking::class);
         Event::listen(TripEdited::class, NoteTripEdit::class);
+        Event::listen(HikeMoved::class, NoteHikeMoved::class);
         Event::listen(TripFinished::class, CloseFinishedTrip::class);
         Event::listen(AccountDeleting::class, ForgetSender::class);
 

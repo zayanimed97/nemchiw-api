@@ -15,7 +15,7 @@ use Modules\Trips\Support\TripStatus;
  */
 final class SaveSeries
 {
-    public function __construct(private readonly SaveTrip $trips) {}
+    public function __construct(private readonly SaveTrip $trips, private readonly SaveHikes $hikes) {}
 
     /** @param array<string, mixed> $data any of kind, title, description, destination, tripContact */
     public function update(TripSeries $series, string $actorId, array $data): TripSeries
@@ -31,11 +31,16 @@ final class SaveSeries
                 ->get()
                 ->reject(fn (Trip $trip) => $trip->hasAccepted());
             $updated = null;
+            $shared = array_diff_key($data, ['hikes' => true]);
             foreach ($followers as $trip) {
-                $updated = $this->trips->update($trip, $actorId, $data);
+                $updated = $this->trips->update($trip, $actorId, $shared);
+            }
+            if (array_key_exists('hikes', $data)) {
+                // The series' hikes, then the same on every follower (hand-moved times stay).
+                $this->hikes->forSeries($series, $data['hikes'], $followers->map(fn (Trip $t) => $t->fresh()));
             }
             $columns = [];
-            foreach (['kind' => 'kind', 'title' => 'title', 'description' => 'description'] as $key => $column) {
+            foreach (['kind' => 'kind', 'title' => 'title', 'description' => 'description', 'activities' => 'activities'] as $key => $column) {
                 if (array_key_exists($key, $data)) {
                     $columns[$column] = $data[$key];
                 }

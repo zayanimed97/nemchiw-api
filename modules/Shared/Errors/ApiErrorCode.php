@@ -29,6 +29,9 @@ enum ApiErrorCode: string
     case TripFull = 'trip_full';
     case VehicleFull = 'vehicle_full';
     case TransportLocked = 'transport_locked';
+    case RouteNotHike = 'route_not_hike';
+    case HikesLocked = 'hikes_locked';
+    case HikeOutsideTrip = 'hike_outside_trip';
     case NotAccepted = 'not_accepted';
     case ConversationClosed = 'conversation_closed';
     case MessageTooLong = 'message_too_long';
@@ -62,7 +65,6 @@ enum ApiErrorCode: string
     case PartyGrew = 'party_grew';
     case ManagerContactMissing = 'manager_contact_missing';
     case RouteInvalid = 'route_invalid';
-    case RouteNotHike = 'route_not_hike';
     case NotEnoughCredits = 'not_enough_credits';
     case CommunityLimit = 'community_limit';
     case PaymentWaiting = 'payment_waiting';
@@ -79,12 +81,12 @@ enum ApiErrorCode: string
             self::Server => 500,
             self::Forbidden, self::NotCentreManager, self::Banned, self::NotLeader, self::NotCertified, self::WomenOnlyRequired, self::VerifiedRequired => 403,
             self::NotTripReady, self::ReviewClosed, self::OwnTrip, self::SelfFriend, self::MessageTooLong, self::PhotoInvalid => 422,
-            self::AlreadyRequested, self::TripLocked, self::TripNotOpen, self::TripFull, self::VehicleFull, self::TransportLocked, self::NotAccepted, self::ConversationClosed,
+            self::AlreadyRequested, self::TripLocked, self::TripNotOpen, self::TripFull, self::VehicleFull, self::TransportLocked, self::HikesLocked, self::NotAccepted, self::ConversationClosed,
             self::AlreadyInParty, self::PartyFull, self::PartyLocked, self::PartyNotReady, self::AlreadyFriends, self::ReviewRemoved, self::NothingOwed,
             self::OrganiserAccount, self::AlreadyManaging, self::CentreHasManager, self::CentreManager,
             self::NotBookable, self::TooLateForToday, self::AlreadyBooked, self::NoRoom, self::PartyBusy, self::ScanWindowOver,
             self::CentreClosed, self::PartyGrew, self::ManagerContactMissing, self::PaymentWaiting => 409,
-            self::GroupDoesNotFit, self::MorePlacesThanPeople, self::RouteInvalid, self::RouteNotHike, self::CommunityLimit => 422,
+            self::GroupDoesNotFit, self::MorePlacesThanPeople, self::RouteInvalid, self::RouteNotHike, self::HikeOutsideTrip, self::CommunityLimit => 422,
             self::NotEnoughCredits => 402,
         };
     }
