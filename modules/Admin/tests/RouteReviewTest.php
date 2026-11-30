@@ -18,10 +18,11 @@ function pendingRoute(): TripRoute
 {
     $trip = TripFactory::new()->create(['kind' => 'hike_community', 'price_tnd' => null]);
     TripSeries::backfill();
+    \Modules\Trips\Models\TripHike::backfill();
     $trip->refresh();
 
     return TripRoute::query()->create([
-        'series_id' => $trip->series_id, 'organiser_id' => $trip->organiser_id, 'status' => 'pending',
+        'series_id' => $trip->series_id, 'series_hike_id' => \Modules\Trips\Models\SeriesHike::query()->where('series_id', $trip->series_id)->value('id'), 'organiser_id' => $trip->organiser_id, 'status' => 'pending',
         'points' => [[10.13, 36.40, null], [10.13, 36.4045, null]], 'meeting_points' => [],
         'length_m' => 500, 'climb_m' => 0, 'recorded_at' => now(),
     ]);

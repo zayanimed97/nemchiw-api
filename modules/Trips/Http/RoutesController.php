@@ -6,7 +6,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Modules\Trips\Actions\PublishRoute;
-use Modules\Trips\Models\TripSeries;
+use Modules\Trips\Models\SeriesHike;
 use Modules\Trips\Services\TripPresenter;
 
 final class RoutesController
@@ -28,7 +28,7 @@ final class RoutesController
             'meetingPoints.*.checkedAt' => ['present', 'nullable', 'date'],
             'recordedAt' => ['required', 'date'],
         ]);
-        $route = $publish(TripSeries::query()->findOrFail($id), $request->user()->id, $data);
+        $route = $publish(SeriesHike::query()->findOrFail($id), $request->user()->id, $data);
 
         return new JsonResponse(['route' => $presenter->routeSummary($route), 'status' => $route->status], 201);
     }

@@ -33,6 +33,9 @@ final class TripResource extends Resource
                 TextColumn::make('starts_at')->dateTime()->sortable(),
                 TextColumn::make('seats'),
                 TextColumn::make('price_tnd')->label('TND'),
+                TextColumn::make('hikes')->label('Hikes')->state(fn ($record) => $record->hikes()->get()
+                    ->map(fn ($h) => 'Day '.$h->day.' '.$h->starts_at->setTimezone('Africa/Tunis')->format('H:i').' '.($h->difficulty ?? '—'))
+                    ->implode(', ') ?: '—'),
                 TextColumn::make('status')->badge(),
             ])
             ->defaultSort('starts_at', 'desc')

@@ -19,6 +19,7 @@ use Modules\Media\Services\ReceiptPhotoStore;
 use Modules\Media\Services\ReviewPhotoStore;
 use Modules\Reviews\Actions\Recount;
 use Modules\Shared\Places\PlaceDirectory;
+use Modules\Trips\Models\TripHike;
 use Modules\Trips\Models\TripSeries;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -97,6 +98,12 @@ final class DemoSeeder extends Seeder
             $this->friends($organisers[0]['id']);
         });
         TripSeries::backfill(); // one series per trip, as the S.3a migration did for older trips
+        TripHike::backfill(); // each hike trip its one hike, as the hikes migration did
+        // Illustrative: hikes are moderate unless said otherwise; camping weekends offer stargazing.
+        DB::table('series_hikes')->update(['difficulty' => 'moderate']);
+        DB::table('trip_hikes')->update(['difficulty' => 'moderate']);
+        DB::table('trips')->where('kind', 'camping')->update(['activities' => json_encode(['stargazing'])]);
+        DB::table('trip_series')->where('kind', 'camping')->update(['activities' => json_encode(['stargazing'])]);
 
         $this->command?->info('Centres and stays…');
         DB::transaction(fn () => $this->centresAndStays());

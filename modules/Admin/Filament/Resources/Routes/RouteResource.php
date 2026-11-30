@@ -10,6 +10,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Modules\Admin\Models\AdminAction;
 use Modules\Trips\Actions\PublishRoute;
+use Modules\Trips\Models\SeriesHike;
 use Modules\Trips\Models\TripRoute;
 
 /** Community hosts' routes wait here before they go live; certified organisers' are live at once. */
@@ -32,6 +33,7 @@ final class RouteResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('series_id')->label('Trip')->copyable(),
+                TextColumn::make('series_hike_id')->label('Hike')->state(fn (TripRoute $record) => ($day = SeriesHike::query()->whereKey($record->series_hike_id)->value('day')) === null ? '—' : 'Day '.$day),
                 TextColumn::make('organiser_id')->label('Host')->copyable(),
                 TextColumn::make('length_m')->label('Length (m)'),
                 TextColumn::make('climb_m')->label('Climb (m)'),

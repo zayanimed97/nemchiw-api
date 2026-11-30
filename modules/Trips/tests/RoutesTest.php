@@ -62,9 +62,12 @@ function pointsEvery(float $km, int $everyM): array
     return $out;
 }
 
-function publish(User $host, string $seriesId, array $points, array $meetingPoints)
+/** Publishes the route of the trip's first hike. */
+function publish(User $host, array $trip, array $points, array $meetingPoints)
 {
-    return test()->withToken(tokenFor($host))->postJson("/api/v1/series/{$seriesId}/route", [
+    $hikeId = $trip['hikes'][0]['seriesHikeId'];
+
+    return test()->withToken(tokenFor($host))->postJson("/api/v1/hikes/{$hikeId}/route", [
         'points' => $points, 'meetingPoints' => $meetingPoints, 'recordedAt' => '2026-11-03T08:00:00.000Z',
     ]);
 }
@@ -75,12 +78,12 @@ it('makes a certified organiser\'s route live on every date', function () {
     $b = hikeFor($momen, ['seriesId' => $a['series']['id'], 'meetupAt' => '2026-11-21T05:30:00.000Z',
         'startsAt' => '2026-11-21T06:00:00.000Z', 'endsAt' => '2026-11-21T13:00:00.000Z']);
 
-    publish($momen, $a['series']['id'], northLine(2), pointsEvery(2, 400))
+    publish($momen, $a, northLine(2), pointsEvery(2, 400))
         ->assertCreated()->assertJsonPath('status', 'live')->assertJsonPath('route.meetingPoints', 6);
 
     foreach ([$a['id'], $b['id']] as $id) {
-        $this->getJson("/api/v1/trips/{$id}")->assertJsonPath('route.status', 'live')
-            ->assertJsonPath('route.lengthM', 2000)->assertJsonPath('route.climbM', 200);
+        $this->getJson("/api/v1/trips/{$id}")->assertJsonPath('hikes.0.route.status', 'live')
+            ->assertJsonPath('hikes.0.route.lengthM', 2000)->assertJsonPath('hikes.0.route.climbM', 200);
     }
 });
 
@@ -88,9 +91,9 @@ it('keeps a community host\'s route waiting for the admin', function () {
     $host = routeHost(certified: false);
     $a = hikeFor($host, ['kind' => 'hike_community']);
 
-    publish($host, $a['series']['id'], northLine(1), pointsEvery(1, 500))->assertCreated()->assertJsonPath('status', 'pending');
+    publish($host, $a, northLine(1), pointsEvery(1, 500))->assertCreated()->assertJsonPath('status', 'pending');
 
-    $this->getJson("/api/v1/trips/{$a['id']}")->assertJsonPath('route', null);
+    $this->getJson("/api/v1/trips/{$a['id']}")->assertJsonPath('hikes.0.route', null);
 });
 
 it('refuses a jump of more than a kilometre', function () {
@@ -99,7 +102,7 @@ it('refuses a jump of more than a kilometre', function () {
     $points = northLine(1);
     $points[] = [10.13, 36.40 + 2200 / M_PER_DEG_LAT, 400];
 
-    publish($momen, $a['series']['id'], $points, pointsEvery(1, 500))->assertStatus(422)->assertJsonPath('code', 'route_invalid');
+    publish($momen, $a, $points, pointsEvery(1, 500))->assertStatus(422)->assertJsonPath('code', 'route_invalid');
 });
 
 it('refuses a meeting point off the line', function () {
@@ -108,66 +111,84 @@ it('refuses a meeting point off the line', function () {
     $mps = pointsEvery(1, 500);
     $mps[1]['lng'] = 10.13 + 0.001; // about 90 m east
 
-    publish($momen, $a['series']['id'], northLine(1), $mps)->assertStatus(422)->assertJsonPath('code', 'route_invalid');
+    publish($momen, $a, northLine(1), $mps)->assertStatus(422)->assertJsonPath('code', 'route_invalid');
 });
 
 it('refuses a route with a stretch over 500 m without a meeting point', function () {
     $momen = routeHost();
     $a = hikeFor($momen);
 
-    publish($momen, $a['series']['id'], northLine(3), pointsEvery(3, 3000))->assertStatus(422)->assertJsonPath('code', 'route_invalid');
+    publish($momen, $a, northLine(3), pointsEvery(3, 3000))->assertStatus(422)->assertJsonPath('code', 'route_invalid');
 });
 
-it('takes routes for hikes only', function () {
+it('takes a route for a hike inside a camping trip', function () {
     $momen = routeHost();
     $a = hikeFor($momen, ['kind' => 'camping', 'destination' => ['kind' => 'spot', 'id' => 'ain-draham'],
-        'endsAt' => '2026-11-16T13:00:00.000Z', 'priceTnd' => 120]);
+        'endsAt' => '2026-11-16T13:00:00.000Z', 'priceTnd' => 120,
+        'hikes' => [['day' => 2, 'startsTime' => '09:00', 'endsTime' => '13:00', 'difficulty' => 'moderate']]]);
 
-    publish($momen, $a['series']['id'], northLine(1), pointsEvery(1, 500))->assertStatus(422)->assertJsonPath('code', 'route_not_hike');
+    publish($momen, $a, northLine(1), pointsEvery(1, 500))->assertCreated()->assertJsonPath('status', 'live');
+    $this->getJson("/api/v1/trips/{$a['id']}")->assertJsonPath('hikes.0.day', 2)->assertJsonPath('hikes.0.route.status', 'live')
+        ->assertJsonPath('hikes.0.distanceM', 1000);
+});
+
+it('replaces only the same hike\'s live route', function () {
+    $momen = routeHost();
+    $a = hikeFor($momen, ['kind' => 'camping', 'destination' => ['kind' => 'spot', 'id' => 'ain-draham'],
+        'endsAt' => '2026-11-16T13:00:00.000Z', 'priceTnd' => 120, 'hikes' => [
+            ['day' => 1, 'startsTime' => '08:00', 'endsTime' => '11:00', 'difficulty' => 'easy'],
+            ['day' => 2, 'startsTime' => '09:00', 'endsTime' => '13:00', 'difficulty' => 'moderate'],
+        ]]);
+    publish($momen, $a, northLine(1), pointsEvery(1, 500))->assertCreated();
+    $second = ['hikes' => [$a['hikes'][1]]];
+    publish($momen, $second, northLine(2), pointsEvery(2, 500))->assertCreated();
+
+    $this->getJson("/api/v1/trips/{$a['id']}")->assertJsonPath('hikes.0.route.status', 'live')
+        ->assertJsonPath('hikes.1.route.status', 'live')->assertJsonPath('hikes.1.route.lengthM', 2000);
 });
 
 it('only takes a route from the organiser', function () {
     $a = hikeFor(routeHost());
 
-    publish(routeHost(), $a['series']['id'], northLine(1), pointsEvery(1, 500))->assertStatus(403);
+    publish(routeHost(), $a, northLine(1), pointsEvery(1, 500))->assertStatus(403);
 });
 
 it('gives the route detail to accepted campers and the organiser, not to someone still asking', function () {
     $momen = routeHost();
     $a = hikeFor($momen);
-    publish($momen, $a['series']['id'], northLine(1), pointsEvery(1, 500))->assertCreated();
+    publish($momen, $a, northLine(1), pointsEvery(1, 500))->assertCreated();
     $accepted = TripRequestFactory::new()->create(['trip_id' => $a['id'], 'status' => 'accepted']);
     $pending = TripRequestFactory::new()->create(['trip_id' => $a['id'], 'status' => 'pending']);
 
     $going = fn ($request) => $this->withToken(tokenFor(User::find($request->leader_id)))->getJson('/api/v1/me/trips')->json('going.0');
 
-    expect($going($accepted)['routeDetail']['meetingPoints'])->toHaveCount(3)
-        ->and($going($accepted)['routeDetail']['points'])->toHaveCount(11)
-        ->and($going($pending)['routeDetail'])->toBeNull();
-    $this->withToken(tokenFor($momen))->getJson('/api/v1/me/trips')->assertJsonPath('hosting.0.trip.routeDetail.id', TripRoute::query()->sole()->id);
+    expect($going($accepted)['hikes'][0]['routeDetail']['meetingPoints'])->toHaveCount(3)
+        ->and($going($accepted)['hikes'][0]['routeDetail']['points'])->toHaveCount(11)
+        ->and($going($pending)['hikes'][0]['routeDetail'])->toBeNull();
+    $this->withToken(tokenFor($momen))->getJson('/api/v1/me/trips')->assertJsonPath('hosting.0.trip.hikes.0.routeDetail.id', TripRoute::query()->sole()->id);
 });
 
 it('replaces the live route when a new one is published', function () {
     $momen = routeHost();
     $a = hikeFor($momen);
-    publish($momen, $a['series']['id'], northLine(1), pointsEvery(1, 500));
-    publish($momen, $a['series']['id'], northLine(2), pointsEvery(2, 500));
+    publish($momen, $a, northLine(1), pointsEvery(1, 500));
+    publish($momen, $a, northLine(2), pointsEvery(2, 500));
 
     expect(TripRoute::query()->where('status', 'live')->count())->toBe(1)
         ->and(TripRoute::query()->where('status', 'replaced')->count())->toBe(1);
-    $this->getJson("/api/v1/trips/{$a['id']}")->assertJsonPath('route.lengthM', 2000);
-    $this->withToken(tokenFor($momen))->getJson('/api/v1/me/series')->assertJsonPath('data.0.route.lengthM', 2000);
+    $this->getJson("/api/v1/trips/{$a['id']}")->assertJsonPath('hikes.0.route.lengthM', 2000);
+    $this->withToken(tokenFor($momen))->getJson('/api/v1/me/series')->assertJsonPath('data.0.hikes.0.route.lengthM', 2000);
 });
 
 it('keeps serving the previous corridor until a re-recorded route has its own', function () {
     $momen = routeHost();
     $a = hikeFor($momen);
-    publish($momen, $a['series']['id'], northLine(1), pointsEvery(1, 500));
+    publish($momen, $a, northLine(1), pointsEvery(1, 500));
     TripRoute::query()->sole()->forceFill(['corridor_hash' => str_repeat('a', 64)])->save();
-    publish($momen, $a['series']['id'], northLine(2), pointsEvery(2, 500));
+    publish($momen, $a, northLine(2), pointsEvery(2, 500));
 
     $this->withToken(tokenFor($momen))->getJson('/api/v1/me/trips')
-        ->assertJsonPath('hosting.0.trip.routeDetail.corridorUrl', url('/media/corridors/'.str_repeat('a', 64).'.pmtiles'));
+        ->assertJsonPath('hosting.0.trip.hikes.0.routeDetail.corridorUrl', url('/media/corridors/'.str_repeat('a', 64).'.pmtiles'));
 });
 
 it('sends the route line only for dates within a week', function () {
@@ -175,20 +196,20 @@ it('sends the route line only for dates within a week', function () {
     $a = hikeFor($momen);
     hikeFor($momen, ['seriesId' => $a['series']['id'], 'meetupAt' => '2026-12-05T05:30:00.000Z',
         'startsAt' => '2026-12-05T06:00:00.000Z', 'endsAt' => '2026-12-05T13:00:00.000Z']);
-    publish($momen, $a['series']['id'], northLine(1), pointsEvery(1, 500));
+    publish($momen, $a, northLine(1), pointsEvery(1, 500));
 
     $hosting = collect($this->withToken(tokenFor($momen))->getJson('/api/v1/me/trips')->json('hosting'));
 
-    expect($hosting->firstWhere('trip.startsAt', '2026-11-14T06:00:00.000Z')['trip']['routeDetail'])->not->toBeNull()
-        ->and($hosting->firstWhere('trip.startsAt', '2026-12-05T06:00:00.000Z')['trip']['routeDetail'])->toBeNull()
-        ->and($hosting->firstWhere('trip.startsAt', '2026-12-05T06:00:00.000Z')['trip']['route']['status'])->toBe('live');
+    expect($hosting->firstWhere('trip.startsAt', '2026-11-14T06:00:00.000Z')['trip']['hikes'][0]['routeDetail'])->not->toBeNull()
+        ->and($hosting->firstWhere('trip.startsAt', '2026-12-05T06:00:00.000Z')['trip']['hikes'][0]['routeDetail'])->toBeNull()
+        ->and($hosting->firstWhere('trip.startsAt', '2026-12-05T06:00:00.000Z')['trip']['hikes'][0]['route']['status'])->toBe('live');
 });
 
 it('retires an older pending route when a newer one is published', function () {
     $host = routeHost(certified: false);
     $a = hikeFor($host, ['kind' => 'hike_community']);
-    publish($host, $a['series']['id'], northLine(1), pointsEvery(1, 500));
-    publish($host, $a['series']['id'], northLine(2), pointsEvery(2, 500));
+    publish($host, $a, northLine(1), pointsEvery(1, 500));
+    publish($host, $a, northLine(2), pointsEvery(2, 500));
 
     expect(TripRoute::query()->where('status', 'pending')->count())->toBe(1)
         ->and(TripRoute::query()->where('status', 'pending')->sole()->length_m)->toBe(2000);

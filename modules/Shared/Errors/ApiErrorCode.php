@@ -29,7 +29,6 @@ enum ApiErrorCode: string
     case TripFull = 'trip_full';
     case VehicleFull = 'vehicle_full';
     case TransportLocked = 'transport_locked';
-    case RouteNotHike = 'route_not_hike';
     case HikesLocked = 'hikes_locked';
     case HikeOutsideTrip = 'hike_outside_trip';
     case NotAccepted = 'not_accepted';
@@ -86,7 +85,7 @@ enum ApiErrorCode: string
             self::OrganiserAccount, self::AlreadyManaging, self::CentreHasManager, self::CentreManager,
             self::NotBookable, self::TooLateForToday, self::AlreadyBooked, self::NoRoom, self::PartyBusy, self::ScanWindowOver,
             self::CentreClosed, self::PartyGrew, self::ManagerContactMissing, self::PaymentWaiting => 409,
-            self::GroupDoesNotFit, self::MorePlacesThanPeople, self::RouteInvalid, self::RouteNotHike, self::HikeOutsideTrip, self::CommunityLimit => 422,
+            self::GroupDoesNotFit, self::MorePlacesThanPeople, self::RouteInvalid, self::HikeOutsideTrip, self::CommunityLimit => 422,
             self::NotEnoughCredits => 402,
         };
     }

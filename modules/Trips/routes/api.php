@@ -30,7 +30,7 @@ Route::middleware('auth:sanctum')->group(function () use ($ulid) {
     Route::get('me/trips', MyTripsController::class);
     Route::get('me/series', [SeriesController::class, 'mine']);
     Route::match(['post', 'patch'], 'series/{id}', [SeriesController::class, 'update'])->where('id', $ulid);
-    Route::post('series/{id}/route', [RoutesController::class, 'store'])->where('id', $ulid)->middleware('throttle:20,1');
+    Route::post('hikes/{id}/route', [RoutesController::class, 'store'])->where('id', $ulid)->middleware('throttle:20,1');
     Route::post('places/{kind}', [PlacesController::class, 'store'])->where('kind', 'spot|trail')->middleware('throttle:place-submissions');
     Route::post('places/{kind}/{id}/photos', [PlacesController::class, 'photo'])
         ->where(['kind' => 'spot|trail', 'id' => '[a-z0-9-]{1,64}'])

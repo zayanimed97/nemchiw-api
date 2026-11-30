@@ -17,9 +17,10 @@ function liveRoute(): TripRoute
 {
     $trip = TripFactory::new()->create(['kind' => 'hike_pro']);
     TripSeries::backfill();
+    \Modules\Trips\Models\TripHike::backfill();
 
     return TripRoute::query()->create([
-        'series_id' => $trip->fresh()->series_id, 'organiser_id' => $trip->organiser_id, 'status' => 'live',
+        'series_id' => $trip->fresh()->series_id, 'series_hike_id' => \Modules\Trips\Models\SeriesHike::query()->where('series_id', $trip->fresh()->series_id)->value('id'), 'organiser_id' => $trip->organiser_id, 'status' => 'live',
         'points' => [[10.13, 36.40, null], [10.13, 36.41, null], [10.14, 36.42, null]], 'meeting_points' => [],
         'length_m' => 2300, 'climb_m' => 0, 'recorded_at' => now(),
     ]);

@@ -7,13 +7,13 @@ use Illuminate\Support\Facades\DB;
 use Modules\Organisers\Contracts\OrganiserRecords;
 use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
+use Modules\Trips\Models\SeriesHike;
 use Modules\Trips\Models\TripRoute;
 use Modules\Trips\Models\TripSeries;
 use Modules\Trips\Support\RouteGeometry;
-use Modules\Trips\Support\TripKind;
 
 /**
- * A route recorded on the phone, for every date of a series. The phone simplified it and placed
+ * A route recorded on the phone, for one hike of a series and every date it's on. The phone simplified it and placed
  * the meeting points (so the preview works offline); the server checks the shape and the
  * meeting-point rule, recomputes length and climb, and makes it live (certified organiser) or
  * puts it in the admin's queue (community host).
@@ -23,23 +23,22 @@ final class PublishRoute
     public function __construct(private readonly OrganiserRecords $records) {}
 
     /** @param array{points: list<array>, meetingPoints: list<array<string, mixed>>, recordedAt: string} $data */
-    public function __invoke(TripSeries $series, string $actorId, array $data): TripRoute
+    public function __invoke(SeriesHike $hike, string $actorId, array $data): TripRoute
     {
+        $series = TripSeries::query()->findOrFail($hike->series_id);
         if ($series->organiser_id !== $actorId) {
             throw new ApiException(ApiErrorCode::Forbidden, 'Only the organiser can record this route');
-        }
-        if (! in_array($series->kind, [TripKind::HIKE_PRO, TripKind::HIKE_COMMUNITY], true)) {
-            throw new ApiException(ApiErrorCode::RouteNotHike, 'Routes are for hikes');
         }
         $points = array_map(fn (array $p) => [(float) $p[0], (float) $p[1], isset($p[2]) ? (float) $p[2] : null], $data['points']);
         $this->check($points, $data['meetingPoints']);
 
-        return DB::transaction(function () use ($series, $actorId, $data, $points) {
+        return DB::transaction(function () use ($series, $hike, $actorId, $data, $points) {
             // A newer recording supersedes any still waiting for the admin, so an older one can't be approved over it.
-            TripRoute::query()->where('series_id', $series->id)->where('status', TripRoute::PENDING)
+            TripRoute::query()->where('series_hike_id', $hike->id)->where('status', TripRoute::PENDING)
                 ->update(['status' => TripRoute::REPLACED]);
             $route = TripRoute::query()->create([
                 'series_id' => $series->id,
+                'series_hike_id' => $hike->id,
                 'organiser_id' => $actorId,
                 'status' => TripRoute::PENDING,
                 'points' => $points,
@@ -56,10 +55,10 @@ final class PublishRoute
         });
     }
 
-    /** The route becomes the series' live one; the previous live route retires. */
+    /** The route becomes its hike's live one; the previous live route retires. */
     public static function goLive(TripRoute $route, ?string $adminId = null): void
     {
-        TripRoute::query()->where('series_id', $route->series_id)->where('status', TripRoute::LIVE)
+        TripRoute::query()->where('series_hike_id', $route->series_hike_id)->where('status', TripRoute::LIVE)
             ->where('id', '!=', $route->id)->update(['status' => TripRoute::REPLACED]);
         $route->forceFill(['status' => TripRoute::LIVE, 'reviewed_by' => $adminId ?? $route->reviewed_by])->save();
     }

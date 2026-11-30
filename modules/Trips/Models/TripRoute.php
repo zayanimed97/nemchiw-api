@@ -30,8 +30,8 @@ final class TripRoute extends Model
             'length_m' => 'integer', 'climb_m' => 'integer'];
     }
 
-    public static function liveFor(?string $seriesId): ?self
+    public static function liveFor(?string $seriesHikeId): ?self
     {
-        return $seriesId === null ? null : self::query()->where('series_id', $seriesId)->where('status', self::LIVE)->first();
+        return $seriesHikeId === null ? null : self::query()->where('series_hike_id', $seriesHikeId)->where('status', self::LIVE)->first();
     }
 }

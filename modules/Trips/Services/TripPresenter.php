@@ -12,6 +12,8 @@ use Modules\Trips\Models\Trip;
 use Modules\Trips\Models\TripReport;
 use Modules\Trips\Models\TripRequest;
 use Modules\Trips\Models\TripRequestMember;
+use Modules\Trips\Models\SeriesHike;
+use Modules\Trips\Models\TripHike;
 use Modules\Trips\Models\TripRoute;
 use Modules\Trips\Models\TripSeries;
 use Modules\Trips\Models\TripVehicle;
@@ -34,7 +36,8 @@ final class TripPresenter
         $organisers = $this->organisers($trips->pluck('organiser_id')->unique()->values()->all());
         $taken = $this->seatsTaken($trips->pluck('id')->all());
         $held = $this->vehicleSeatsHeld($trips->pluck('id')->all());
-        (new EloquentCollection($trips->all()))->loadMissing('vehicles');
+        (new EloquentCollection($trips->all()))->loadMissing(['vehicles', 'hikes']);
+        $this->loadLiveRoutes($trips->flatMap(fn (Trip $t) => $t->hikes->pluck('series_hike_id'))->unique()->values()->all());
 
         return $trips->map(fn (Trip $trip) => $this->summary($trip, $organisers[$trip->organiser_id], $taken[$trip->id] ?? 0, $held[$trip->id] ?? 0))->values()->all();
     }
@@ -67,13 +70,17 @@ final class TripPresenter
                 : null,
             'myRequest' => $mine === null ? null : $this->myRequest($mine, $viewerId),
             'note' => $trip->note,
-            'route' => $this->routeSummary($this->liveRoute($trip->series_id)),
-            // The line and its meeting points: for the organiser and campers who were accepted, to keep
-            // offline. Only for dates starting within a week, so a weekly hike doesn't send it 20 times.
-            'routeDetail' => ($isOrganiser || in_array($status, [RequestStatus::ACCEPTED, RequestStatus::JOINED], true))
-                && $trip->starts_at->lessThanOrEqualTo(now()->addDays(self::ROUTE_DETAIL_DAYS))
-                ? $this->routeDetail($this->liveRoute($trip->series_id))
-                : null,
+            // Each hike with its route. The line and its meeting points: for the organiser and campers who were
+            // accepted, to keep offline. Only for dates starting within a week, so a weekly hike doesn't send it 20 times.
+            'hikes' => (function () use ($trip, $isOrganiser, $status) {
+                $detail = ($isOrganiser || in_array($status, [RequestStatus::ACCEPTED, RequestStatus::JOINED], true))
+                    && $trip->starts_at->lessThanOrEqualTo(now()->addDays(self::ROUTE_DETAIL_DAYS));
+
+                return $trip->hikes->map(fn (TripHike $h) => $this->hikeSummary($h) + [
+                    'route' => $this->routeSummary($this->liveRoute($h->series_hike_id)),
+                    'routeDetail' => $detail ? $this->routeDetail($this->liveRoute($h->series_hike_id)) : null,
+                ])->values()->all();
+            })(),
             'series' => $trip->series_id === null ? null : [
                 'id' => $trip->series_id,
                 'dates' => Trip::query()->where('series_id', $trip->series_id)->where('id', '!=', $trip->id)
@@ -96,16 +103,46 @@ final class TripPresenter
 
     private const ROUTE_DETAIL_DAYS = 7;
 
-    /** @var array<string, TripRoute|null> live route per series, for one response */
+    /** @var array<string, TripRoute|null> live route per series hike, for one response */
     private array $liveRoutes = [];
 
-    private function liveRoute(?string $seriesId): ?TripRoute
+    private function liveRoute(?string $seriesHikeId): ?TripRoute
     {
-        if ($seriesId === null) {
+        if ($seriesHikeId === null) {
             return null;
         }
+        if (! array_key_exists($seriesHikeId, $this->liveRoutes)) {
+            $this->liveRoutes[$seriesHikeId] = TripRoute::liveFor($seriesHikeId);
+        }
 
-        return $this->liveRoutes[$seriesId] ??= TripRoute::liveFor($seriesId);
+        return $this->liveRoutes[$seriesHikeId];
+    }
+
+    /** @param list<string> $seriesHikeIds one query for a page of trips */
+    private function loadLiveRoutes(array $seriesHikeIds): void
+    {
+        $missing = array_values(array_filter($seriesHikeIds, fn (string $id) => ! array_key_exists($id, $this->liveRoutes)));
+        if ($missing === []) {
+            return;
+        }
+        $live = TripRoute::query()->whereIn('series_hike_id', $missing)->where('status', TripRoute::LIVE)->get()->keyBy('series_hike_id');
+        foreach ($missing as $id) {
+            $this->liveRoutes[$id] = $live->get($id);
+        }
+    }
+
+    /** A hike as Find and the trip page show it: the route's length and climb once live, else the estimates. @return array<string, mixed> */
+    private function hikeSummary(TripHike $hike): array
+    {
+        $route = $this->liveRoute($hike->series_hike_id);
+
+        return [
+            'id' => $hike->id, 'seriesHikeId' => $hike->series_hike_id, 'day' => $hike->day,
+            'startsAt' => Iso::format($hike->starts_at), 'endsAt' => Iso::format($hike->ends_at),
+            'difficulty' => $hike->difficulty,
+            'distanceM' => $route?->length_m ?? $hike->distance_m,
+            'climbM' => $route?->climb_m ?? $hike->climb_m,
+        ];
     }
 
     /** @return array{id: string, lengthM: int, climbM: int, meetingPoints: int, status: string}|null */
@@ -125,7 +162,7 @@ final class TripPresenter
     /** A re-recorded route has no corridor until the next cut: the series' last one stands in meanwhile. */
     private function previousCorridor(TripRoute $route): ?string
     {
-        return TripRoute::query()->where('series_id', $route->series_id)->whereNotNull('corridor_hash')
+        return TripRoute::query()->where('series_hike_id', $route->series_hike_id)->whereNotNull('corridor_hash')
             ->latest('created_at')->value('corridor_hash');
     }
 
@@ -141,8 +178,14 @@ final class TripPresenter
             'title' => $series->title,
             'description' => $series->description,
             'destination' => array_merge(['kind' => $series->destination_kind, 'id' => $series->destination_id], $series->destination),
-            'route' => $this->routeSummary(TripRoute::liveFor($series->id)
-                ?? TripRoute::query()->where('series_id', $series->id)->latest('created_at')->first()),
+            'activities' => $series->activities ?? [],
+            // Each hike with its live route, or the latest one (pending, rejected) so the organiser sees where it stands.
+            'hikes' => $series->hikes()->get()->map(fn (SeriesHike $h) => [
+                'id' => $h->id, 'day' => $h->day, 'startsTime' => $h->starts_time, 'endsTime' => $h->ends_time,
+                'difficulty' => $h->difficulty,
+                'route' => $this->routeSummary(TripRoute::liveFor($h->id)
+                    ?? TripRoute::query()->where('series_hike_id', $h->id)->latest('created_at')->first()),
+            ])->values()->all(),
             'dates' => $dates->map(fn (Trip $t) => [
                 'tripId' => $t->id, 'startsAt' => Iso::format($t->starts_at), 'seats' => $t->seats,
                 'seatsTaken' => $taken[$t->id] ?? 0, 'status' => $t->status,
@@ -201,6 +244,8 @@ final class TripPresenter
             'transport' => $trip->transport ?? Transport::ON_SITE,
             'vehicles' => $trip->vehicles->map(fn (TripVehicle $v) => ['type' => $v->type, 'seats' => $v->seats])->values()->all(),
             'vehicleSeatsHeld' => $held,
+            'activities' => $trip->activities ?? [],
+            'hikes' => $trip->hikes->map(fn (TripHike $h) => $this->hikeSummary($h))->values()->all(),
             'status' => $trip->status,
             'organiser' => $organiser,
         ];
