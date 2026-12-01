@@ -91,7 +91,7 @@ it('tells the group someone is lost, says who found them, and sends the path sil
 
     [$lost, $path, $found] = safetyPushes($momen);
     expect($lost)->toMatchArray([
-        'title' => 'Amira is lost', 'body' => 'Open With you to see where to look first.',
+        'title' => 'Amira is lost', 'body' => 'Open Group safety to see where to look first.',
         'priority' => 'high', 'interruptionLevel' => 'time-sensitive', 'channelId' => 'danger',
         'data' => ['type' => 'safety_event', 'networkId' => 'net1', 'event' => 'ZXZlbnQ=', 'kind' => '7'],
     ])
