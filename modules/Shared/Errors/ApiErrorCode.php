@@ -29,6 +29,12 @@ enum ApiErrorCode: string
     case TripFull = 'trip_full';
     case VehicleFull = 'vehicle_full';
     case TransportLocked = 'transport_locked';
+    case ChangePending = 'change_pending';
+    case CarFull = 'car_full';
+    case CarHasRiders = 'car_has_riders';
+    case AlreadyInCar = 'already_in_car';
+    case NotDriving = 'not_driving';
+    case NotOnTrip = 'not_on_trip';
     case HikesLocked = 'hikes_locked';
     case HikeOutsideTrip = 'hike_outside_trip';
     case NotAccepted = 'not_accepted';
@@ -78,13 +84,14 @@ enum ApiErrorCode: string
             self::PhoneTaken => 409,
             self::ProviderUnavailable => 503,
             self::Server => 500,
-            self::Forbidden, self::NotCentreManager, self::Banned, self::NotLeader, self::NotCertified, self::WomenOnlyRequired, self::VerifiedRequired => 403,
-            self::NotTripReady, self::ReviewClosed, self::OwnTrip, self::SelfFriend, self::MessageTooLong, self::PhotoInvalid => 422,
+            self::NotOnTrip, self::Forbidden, self::NotCentreManager, self::Banned, self::NotLeader, self::NotCertified, self::WomenOnlyRequired, self::VerifiedRequired => 403,
+            self::NotDriving, self::NotTripReady, self::ReviewClosed, self::OwnTrip, self::SelfFriend, self::MessageTooLong, self::PhotoInvalid => 422,
             self::AlreadyRequested, self::TripLocked, self::TripNotOpen, self::TripFull, self::VehicleFull, self::TransportLocked, self::HikesLocked, self::NotAccepted, self::ConversationClosed,
             self::AlreadyInParty, self::PartyFull, self::PartyLocked, self::PartyNotReady, self::AlreadyFriends, self::ReviewRemoved, self::NothingOwed,
             self::OrganiserAccount, self::AlreadyManaging, self::CentreHasManager, self::CentreManager,
             self::NotBookable, self::TooLateForToday, self::AlreadyBooked, self::NoRoom, self::PartyBusy, self::ScanWindowOver,
-            self::CentreClosed, self::PartyGrew, self::ManagerContactMissing, self::PaymentWaiting => 409,
+            self::CentreClosed, self::PartyGrew, self::ManagerContactMissing, self::PaymentWaiting,
+            self::ChangePending, self::CarFull, self::CarHasRiders, self::AlreadyInCar => 409,
             self::GroupDoesNotFit, self::MorePlacesThanPeople, self::RouteInvalid, self::HikeOutsideTrip, self::CommunityLimit => 422,
             self::NotEnoughCredits => 402,
         };

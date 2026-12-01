@@ -2,6 +2,7 @@
 
 namespace Modules\Trips\Http;
 
+use Modules\Trips\Actions\ChangeTransport;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Shared\Errors\ApiErrorCode;
@@ -38,6 +39,25 @@ final class TripRequestsController
         $userId = $this->userId($request);
         $tripRequest = TripRequest::query()->findOrFail($id);
         $this->transitions->{$action}($tripRequest, $userId);
+
+        return new JsonResponse($this->presenter->detail($tripRequest->trip()->firstOrFail(), $userId));
+    }
+
+    /** POST /requests/{id}/transport {vehicleSeats}: fewer at once, more by the organiser's yes once accepted. */
+    public function changeTransport(Request $request, string $id, ChangeTransport $transport): JsonResponse
+    {
+        $data = $request->validate(['vehicleSeats' => ['required', 'integer', 'min:0', 'max:20']]);
+        $userId = $this->userId($request);
+        $tripRequest = $transport->change(TripRequest::query()->findOrFail($id), $userId, (int) $data['vehicleSeats']);
+
+        return new JsonResponse($this->presenter->detail($tripRequest->trip()->firstOrFail(), $userId));
+    }
+
+    /** POST /requests/{id}/transport/{accept|decline|cancel}: the organiser answers, the camper takes it back. */
+    public function decideTransport(Request $request, string $id, string $action, ChangeTransport $transport): JsonResponse
+    {
+        $userId = $this->userId($request);
+        $tripRequest = $transport->{$action}(TripRequest::query()->findOrFail($id), $userId);
 
         return new JsonResponse($this->presenter->detail($tripRequest->trip()->firstOrFail(), $userId));
     }

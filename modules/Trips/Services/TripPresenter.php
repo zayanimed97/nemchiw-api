@@ -200,6 +200,7 @@ final class TripPresenter
             'id' => $request->id,
             'status' => $request->status,
             'vehicleSeats' => $request->vehicle_seats,
+            'pendingVehicleSeats' => $request->pending_vehicle_seats,
             'note' => $request->note,
             'createdAt' => Iso::format($request->created_at),
             'acceptedAt' => $request->accepted_at === null ? null : Iso::format($request->accepted_at),

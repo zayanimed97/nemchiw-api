@@ -24,6 +24,9 @@ final class TripRequest extends Model
             'accepted_at' => 'datetime',
             'joined_at' => 'datetime',
             'ended_at' => 'datetime',
+            'vehicle_seats' => 'integer',
+            'pending_vehicle_seats' => 'integer',
+            'pending_vehicle_at' => 'datetime',
         ];
     }
 

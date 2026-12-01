@@ -97,6 +97,10 @@ final class SendPushes
             'declined' => $toCamper('declined'),
             'cancelled' => $toCamper('cancelled'),
             'scanned' => [...$toCamper('joined_you'), $toOrganiser('joined')],
+            'transport_changed' => $event->by === 'camper' ? [$toOrganiser('transport_changed', 'transport_changed_body')] : [],
+            'transport_asked' => [$toOrganiser('transport_asked', 'transport_asked_body')],
+            'transport_accepted' => $toCamper('transport_accepted', 'transport_accepted_body', ['name' => $organiser]),
+            'transport_declined' => $toCamper('transport_declined', 'transport_declined_body', ['name' => $organiser]),
             // The organiser's own words as the text; a cancel by the system or the team says so plainly.
             'trip_cancelled' => ($trip['cancelReason'] ?? null) !== null
                 ? array_map(fn (string $id) => new Notice($id, 'trip_cancelled', $params, rawBody: $trip['cancelReason'], data: $data, thread: $conversationId), $members)

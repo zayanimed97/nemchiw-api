@@ -30,6 +30,7 @@ final class Tick
             ->each(fn (Trip $trip) => $this->routes->run($trip));
 
         $started = Trip::query()->where('starts_at', '<=', now());
+        ChangeTransport::lapseStarted();
 
         TripRequest::query()
             ->whereIn('status', [RequestStatus::PENDING, RequestStatus::ACCEPTED])

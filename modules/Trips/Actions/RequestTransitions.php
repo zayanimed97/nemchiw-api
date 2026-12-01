@@ -121,9 +121,9 @@ final class RequestTransitions
     }
 
     /** Called with the trip row locked: seats held from accept never go over what the vehicle holds. */
-    private function assertVehicleFits(Trip $trip, int $seats): void
+    public function assertVehicleFits(Trip $trip, int $seats): void
     {
-        if ($seats === 0) {
+        if ($seats <= 0) {
             return;
         }
         $left = max(0, $trip->vehicleSeats() - $trip->vehicleSeatsHeld());

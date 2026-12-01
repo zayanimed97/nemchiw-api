@@ -25,6 +25,9 @@ Route::middleware('auth:sanctum')->group(function () use ($ulid) {
     Route::get('trips/{id}/cancel-preview', [TripRequestsController::class, 'cancelPreview'])->where('id', $ulid);
     Route::post('requests/{id}/scan', [TripRequestsController::class, 'scan'])->where('id', $ulid);
     Route::post('requests/{id}/reports', ReportsController::class)->where('id', $ulid);
+    Route::post('requests/{id}/transport', [TripRequestsController::class, 'changeTransport'])->where('id', $ulid);
+    Route::post('requests/{id}/transport/{action}', [TripRequestsController::class, 'decideTransport'])
+        ->where(['id' => $ulid, 'action' => 'accept|decline|cancel']);
     Route::post('requests/{id}/{action}', [TripRequestsController::class, 'transition'])
         ->where(['id' => $ulid, 'action' => 'accept|decline|withdraw|cancel']);
     Route::get('me/trips', MyTripsController::class);
