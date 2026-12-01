@@ -40,6 +40,9 @@ final class FollowRequest
         if ($actorId !== null) {
             $params['name'] = (string) ($this->people->publicProfiles([$actorId])[$actorId]['firstName'] ?? '');
         }
+        if (str_starts_with($event->change, 'transport_')) {
+            $params['seats'] = (int) $event->note; // how many of the request's people ride the vehicle
+        }
         if ($event->change === 'trip_cancelled') {
             // Campers who already paid sort it out with the organiser here: open a week more.
             $trip = $this->requests->trip($event->tripId);

@@ -62,6 +62,8 @@ it('lowers vehicle seats at once', function () {
         ->assertJsonPath('vehicleSeatsHeld', 0);
     expect(lineKeys($amira))->toBe(['transport_changed'])
         ->and(pushTitlesTo($this->momen->id))->toHaveCount(1);
+    $line = Message::query()->where('system_key', 'transport_changed')->sole();
+    expect($line->system_params['seats'])->toBe(0);
 });
 
 it('asks the organiser for more seats', function () {
