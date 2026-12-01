@@ -2,6 +2,8 @@
 
 namespace Modules\Chat;
 
+use Modules\Chat\Listeners\FollowCar;
+use Modules\Shared\Events\CarChanged;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -65,6 +67,7 @@ class ChatServiceProvider extends ModuleServiceProvider
         Event::listen(TripEdited::class, NoteTripEdit::class);
         Event::listen(HikeMoved::class, NoteHikeMoved::class);
         Event::listen(TripFinished::class, CloseFinishedTrip::class);
+        Event::listen(CarChanged::class, FollowCar::class);
         Event::listen(AccountDeleting::class, ForgetSender::class);
 
         RateLimiter::for('chat-messages', fn (Request $request) => Limit::perMinute((int) config('chat.messages_per_minute'))

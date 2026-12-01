@@ -9,6 +9,8 @@ interface ConversationDirectory
 
     public function idForBooking(string $bookingId): ?string;
 
+    public function idForCar(string $carId): ?string;
+
     /** True while the person has this conversation open on their phone. */
     public function isViewing(string $conversationId, string $userId): bool;
 }

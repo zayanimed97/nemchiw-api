@@ -57,9 +57,11 @@ final class RideCascade
 
     public static function takeDown(TripCar $car, string $by): void
     {
-        $car->forceFill(['removed_at' => now()])->save();
+        // One instant for both, so the people whose ride ended with the car can be told.
+        $at = now()->startOfSecond();
+        $car->forceFill(['removed_at' => $at])->save();
         TripRide::query()->where('car_id', $car->id)->whereIn('status', RideStatus::LIVE)
-            ->update(['status' => RideStatus::ENDED, 'decided_at' => now()]);
+            ->update(['status' => RideStatus::ENDED, 'decided_at' => $at]);
         self::changed($car, 'removed', null, $by);
     }
 

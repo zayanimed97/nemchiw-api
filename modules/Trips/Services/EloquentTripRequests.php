@@ -2,6 +2,9 @@
 
 namespace Modules\Trips\Services;
 
+use Modules\Trips\Models\TripCar;
+use Modules\Trips\Models\TripRide;
+use Modules\Trips\Support\RideStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Identity\Contracts\People;
@@ -17,6 +20,37 @@ use Modules\Trips\Support\TripStatus;
 final class EloquentTripRequests implements TripRequests
 {
     public function __construct(private readonly RequestTransitions $transitions, private readonly People $people) {}
+
+    public function car(string $carId): ?array
+    {
+        $car = TripCar::query()->find($carId);
+        if ($car === null) {
+            return null;
+        }
+        $rides = TripRide::query()->where('car_id', $car->id)->get();
+
+        return [
+            'carId' => $car->id,
+            'tripId' => $car->trip_id,
+            'driverId' => $car->driver_id,
+            'requestId' => $car->request_id,
+            'seats' => $car->seats,
+            'removed' => $car->removed_at !== null,
+            'riderRequestIds' => $rides->where('status', RideStatus::ACCEPTED)->pluck('request_id')->values()->all(),
+            'endedByRemoval' => $car->removed_at === null ? [] : $rides
+                ->filter(fn (TripRide $r) => $r->status === RideStatus::ENDED && $r->decided_at?->equalTo($car->removed_at))
+                ->pluck('request_id')->values()->all(),
+        ];
+    }
+
+    public function ride(string $rideId): ?array
+    {
+        $ride = TripRide::query()->find($rideId);
+
+        return $ride === null ? null : [
+            'rideId' => $ride->id, 'carId' => $ride->car_id, 'requestId' => $ride->request_id, 'seats' => $ride->seats, 'status' => $ride->status,
+        ];
+    }
 
     public function context(array $requestIds): array
     {

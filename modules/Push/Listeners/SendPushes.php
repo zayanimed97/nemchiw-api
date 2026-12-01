@@ -11,6 +11,7 @@ use Modules\Push\Services\Notice;
 use Modules\Push\Services\PushSender;
 use Modules\Shared\Events\ApplicationDecided;
 use Modules\Shared\Events\BookingChanged;
+use Modules\Shared\Events\CarChanged;
 use Modules\Shared\Events\CreditsExpiring;
 use Modules\Shared\Events\FriendRequestChanged;
 use Modules\Shared\Events\NoticeIssued;
@@ -106,6 +107,45 @@ final class SendPushes
                 ? array_map(fn (string $id) => new Notice($id, 'trip_cancelled', $params, rawBody: $trip['cancelReason'], data: $data, thread: $conversationId), $members)
                 : $toCamper('trip_cancelled', 'trip_cancelled_system_body'),
             default => [], // lapsed, closed: the trip started, or the reporter hears through ReportResolved
+        };
+        $this->sender->send($notices);
+    }
+
+    /** Carpools: the driver hears asks and departures, riders hear the answer and the car going. */
+    public function carChanged(CarChanged $event): void
+    {
+        $trip = $this->requests->trip($event->tripId);
+        $car = $this->requests->car($event->carId);
+        if ($trip === null || $car === null) {
+            return;
+        }
+        $rider = $event->requestId === null ? null : ($this->requests->context([$event->requestId])[$event->requestId] ?? null);
+        $names = $this->people->publicProfiles(array_values(array_filter([$event->driverId, $rider['leaderId'] ?? null])));
+        $driverName = (string) ($names[$event->driverId]['firstName'] ?? '');
+        $riderName = (string) ($names[$rider['leaderId'] ?? '']['firstName'] ?? '');
+        $toTrip = ['type' => 'trip', 'tripId' => $event->tripId];
+        $chatId = $this->conversations->idForCar($event->carId);
+        $toChat = $chatId === null ? $toTrip : ['type' => 'message', 'conversationId' => $chatId];
+        $everyone = fn (array $requestIds) => array_values(array_unique(array_merge(...array_map(
+            fn (array $c) => $c['memberIds'], array_values($this->requests->context($requestIds)),
+        ) ?: [[]])));
+        $riders = fn (string $title, array $data) => array_map(
+            fn (string $id) => new Notice($id, $title, ['name' => $driverName, 'trip' => $trip['title']], data: $data),
+            $rider === null ? [] : $rider['memberIds'],
+        );
+        $seats = (int) ($event->rideId === null ? 0 : ($this->requests->ride($event->rideId)['seats'] ?? 0));
+
+        $notices = match ($event->change) {
+            'asked' => [new Notice($event->driverId, $seats === 1 ? 'ride_asked_one' : 'ride_asked', ['name' => $riderName, 'seats' => (string) $seats, 'trip' => $trip['title']], data: $toTrip)],
+            'accepted' => $riders('ride_accepted', $toChat),
+            'declined' => $riders('ride_declined', $toTrip),
+            'rider_removed' => $riders('ride_removed', $toTrip),
+            'left' => [new Notice($event->driverId, 'ride_left', ['name' => $riderName, 'trip' => $trip['title']], data: $toChat)],
+            'removed' => $event->by === 'driver' ? array_map(
+                fn (string $id) => new Notice($id, 'ride_cancelled', ['name' => $driverName, 'trip' => $trip['title']], data: $toTrip),
+                $everyone($car['endedByRemoval']),
+            ) : [],
+            default => [],
         };
         $this->sender->send($notices);
     }

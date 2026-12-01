@@ -15,6 +15,17 @@ interface TripRequests
      */
     public function context(array $requestIds): array;
 
+    /**
+     * A car on a trip. `riderRequestIds`: requests with an accepted ride now; `endedByRemoval`: requests whose
+     * ride ended when the car was taken down (empty while it stands).
+     *
+     * @return array{carId: string, tripId: string, driverId: string, requestId: string, seats: int, removed: bool, riderRequestIds: list<string>, endedByRemoval: list<string>}|null
+     */
+    public function car(string $carId): ?array;
+
+    /** @return array{rideId: string, carId: string, requestId: string, seats: int, status: string}|null */
+    public function ride(string $rideId): ?array;
+
     /** `joined` is the people holding a seat now; free seats = seats - joined.
      *
      * @return array{tripId: string, title: string, kind: string, organiserId: string, startsAt: string, endsAt: string, meetupAt: string, status: string, seats: int, joined: int, womenOnly: bool, verifiedOnly: bool, place: string, placeKind: string, placeId: string, latitude: ?float, longitude: ?float, placeNames: array<string, string>, contact: ?array{name: string, phone: string, locale: string}, cancelReason: ?string, cancelledBy: ?string}|null

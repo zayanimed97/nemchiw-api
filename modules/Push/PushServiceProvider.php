@@ -7,6 +7,7 @@ use Modules\Chat\Events\MessagePosted;
 use Modules\Push\Listeners\SendPushes;
 use Modules\Shared\Events\ApplicationDecided;
 use Modules\Shared\Events\BookingChanged;
+use Modules\Shared\Events\CarChanged;
 use Modules\Shared\Events\CreditsExpiring;
 use Modules\Shared\Events\FriendRequestChanged;
 use Modules\Shared\Events\NoticeIssued;
@@ -44,6 +45,7 @@ class PushServiceProvider extends ModuleServiceProvider
         Event::listen(RequestChanged::class, [SendPushes::class, 'requestChanged']);
         Event::listen(TripReminderDue::class, [SendPushes::class, 'reminder']);
         Event::listen(BookingChanged::class, [SendPushes::class, 'bookingChanged']);
+        Event::listen(CarChanged::class, [SendPushes::class, 'carChanged']);
         Event::listen(StayReminderDue::class, [SendPushes::class, 'stayReminder']);
         Event::listen(StayReviewInviteDue::class, [SendPushes::class, 'stayReviewInvite']);
         Event::listen(ApplicationDecided::class, [SendPushes::class, 'application']);

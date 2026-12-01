@@ -54,6 +54,16 @@ function fakeTripRequests(): object
             return null;
         }
 
+        public function car(string $carId): ?array
+        {
+            return null;
+        }
+
+        public function ride(string $rideId): ?array
+        {
+            return null;
+        }
+
         public function requestsOfTrip(string $tripId, array $statuses): array
         {
             return [];

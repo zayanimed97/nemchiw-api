@@ -8,6 +8,11 @@ use Modules\Chat\Models\ConversationRead;
 
 final class EloquentConversationDirectory implements ConversationDirectory
 {
+    public function idForCar(string $carId): ?string
+    {
+        return Conversation::query()->where('car_id', $carId)->value('id');
+    }
+
     public function idForRequest(string $requestId): ?string
     {
         return Conversation::query()->where('request_id', $requestId)->value('id');

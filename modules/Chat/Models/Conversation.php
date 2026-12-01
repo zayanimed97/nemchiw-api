@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * @property string $id
  * @property string|null $request_id
+ * @property string|null $car_id
  * @property string|null $trip_id
  * @property string|null $camper_id
  * @property string|null $organiser_id
@@ -26,7 +27,7 @@ class Conversation extends Model
 
     protected $dateFormat = 'Y-m-d H:i:s.v';
 
-    protected $fillable = ['request_id', 'booking_id', 'trip_id', 'camper_id', 'organiser_id', 'trip_title', 'trip_kind', 'trip_starts_at', 'last_message_at', 'closes_at'];
+    protected $fillable = ['request_id', 'booking_id', 'car_id', 'trip_id', 'camper_id', 'organiser_id', 'trip_title', 'trip_kind', 'trip_starts_at', 'last_message_at', 'closes_at'];
 
     protected function casts(): array
     {
@@ -40,10 +41,11 @@ class Conversation extends Model
             ->where('conversation_id', $this->id)->where('user_id', $userId)->exists();
     }
 
-    /** Only the leader (camper) and the organiser write. */
+    /** The leader (camper) and the organiser write; in a car's chat, also each rider party's leader. */
     public function canWrite(string $userId): bool
     {
-        return $userId === $this->camper_id || $userId === $this->organiser_id;
+        return $userId === $this->camper_id || $userId === $this->organiser_id || ($this->car_id !== null && DB::table('conversation_readers')
+            ->where('conversation_id', $this->id)->where('user_id', $userId)->where('can_write', true)->exists());
     }
 
     /** @return list<string> */

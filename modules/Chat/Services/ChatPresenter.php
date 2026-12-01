@@ -46,7 +46,8 @@ final class ChatPresenter
 
     private function isParty(Conversation $c): bool
     {
-        return $c->request_id !== null && ($this->requests->context([$c->request_id])[$c->request_id]['partyId'] ?? null) !== null;
+        // A car's chat has several writers too: each message says who wrote it.
+        return $c->car_id !== null || $c->request_id !== null && ($this->requests->context([$c->request_id])[$c->request_id]['partyId'] ?? null) !== null;
     }
 
     /** @return array<string, mixed> */
@@ -75,7 +76,10 @@ final class ChatPresenter
     {
         $context = $this->requests->context($rows->pluck('request_id')->filter()->values()->all());
         $stayStatuses = $this->stays->statusesOf($rows->pluck('booking_id')->filter()->values()->all());
-        $others = $rows->flatMap(fn (Conversation $c) => [$this->other($c, $viewerId), $c->camper_id, $c->organiser_id])->filter()->unique()->values()->all();
+        $carPeople = $rows->filter(fn (Conversation $c) => $c->car_id !== null)
+            ->mapWithKeys(fn (Conversation $c) => [$c->id => $c->participantIds()]);
+        $others = $rows->flatMap(fn (Conversation $c) => [$this->other($c, $viewerId), $c->camper_id, $c->organiser_id])
+            ->merge($carPeople->flatten())->filter()->unique()->values()->all();
         $profiles = $this->people->publicProfiles($others);
         $lastIds = Message::query()->whereIn('conversation_id', $rows->modelKeys())
             ->groupBy('conversation_id')->select('conversation_id', DB::raw('max(id) as id'))->pluck('id');
@@ -92,15 +96,22 @@ final class ChatPresenter
             'requestId' => $c->request_id,
             'tripId' => $c->trip_id,
             'bookingId' => $c->booking_id,
+            'carId' => $c->car_id,
+            // A car's chat: the driver and everyone who sees it (names and photos only).
+            'car' => $c->car_id === null ? null : [
+                'driver' => $profiles[$c->camper_id ?? ''] ?? null,
+                'people' => collect($carPeople[$c->id] ?? [])->map(fn (string $id) => $profiles[$id] ?? null)->filter()->values()->all(),
+            ],
             'trip' => ['title' => $c->trip_title, 'kind' => $c->trip_kind, 'startsAt' => Iso::format($c->trip_starts_at)],
             'role' => $viewerId === $c->organiser_id ? 'organiser' : ($viewerId === $c->camper_id ? 'camper' : 'member'),
             'party' => $party($c),
             'other' => $profiles[$this->other($c, $viewerId) ?? ''] ?? null,
             // A stay's conversation has no trip request: the booking's status stands in (same words).
             // Null only once the request or booking is gone, which the app reads as a deleted account.
-            'requestStatus' => $c->booking_id !== null
+            // A car's chat has no request of its own: open as long as the car (closesAt says when it closed).
+            'requestStatus' => $c->car_id !== null ? 'accepted' : ($c->booking_id !== null
                 ? ($stayStatuses[$c->booking_id] ?? null)
-                : ($context[$c->request_id ?? '']['requestStatus'] ?? null),
+                : ($context[$c->request_id ?? '']['requestStatus'] ?? null)),
             'closesAt' => $c->closes_at === null ? null : Iso::format($c->closes_at),
             'lastMessage' => isset($last[$c->id]) ? $this->message($last[$c->id]) : null,
             'unread' => $unread[$c->id] ?? 0,
@@ -108,9 +119,12 @@ final class ChatPresenter
         ])->values()->all();
     }
 
-    /** The organiser for the camper side and for readers; the camper for the organiser. */
+    /** The organiser for the camper side and for readers; the camper for the organiser; the driver in a car. */
     private function other(Conversation $c, string $viewerId): ?string
     {
+        if ($c->car_id !== null) {
+            return $c->camper_id;
+        }
         return $viewerId === $c->organiser_id ? $c->camper_id : $c->organiser_id;
     }
 

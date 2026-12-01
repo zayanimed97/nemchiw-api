@@ -19,6 +19,11 @@ final class CloseFinishedTrip
             return;
         }
         $joined = array_column($this->requests->requestsOfTrip($event->tripId, ['joined']), 'requestId');
+        // Car chats close with the trip's own chats.
+        Conversation::query()->where('trip_id', $event->tripId)->whereNotNull('car_id')->whereNull('closes_at')->update([
+            'closes_at' => CarbonImmutable::parse($trip['endsAt'])->addDays((int) config('chat.joined_open_days')),
+            'updated_at' => now()->format('Y-m-d H:i:s.v'),
+        ]);
         Conversation::query()->whereIn('request_id', $joined)->update([
             'closes_at' => CarbonImmutable::parse($trip['endsAt'])->addDays((int) config('chat.joined_open_days')),
             'updated_at' => now()->format('Y-m-d H:i:s.v'),
