@@ -103,7 +103,9 @@ final class ChatPresenter
                 'people' => collect($carPeople[$c->id] ?? [])->map(fn (string $id) => $profiles[$id] ?? null)->filter()->values()->all(),
             ],
             'trip' => ['title' => $c->trip_title, 'kind' => $c->trip_kind, 'startsAt' => Iso::format($c->trip_starts_at)],
-            'role' => $viewerId === $c->organiser_id ? 'organiser' : ($viewerId === $c->camper_id ? 'camper' : 'member'),
+            // In a car's chat everyone who writes (driver, each rider party's leader) is a camper; the rest read.
+            'role' => $c->car_id !== null ? ($c->canWrite($viewerId) ? 'camper' : 'member')
+                : ($viewerId === $c->organiser_id ? 'organiser' : ($viewerId === $c->camper_id ? 'camper' : 'member')),
             'party' => $party($c),
             'other' => $profiles[$this->other($c, $viewerId) ?? ''] ?? null,
             // A stay's conversation has no trip request: the booking's status stands in (same words).

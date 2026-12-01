@@ -66,7 +66,8 @@ it('opens one chat at the first accept, where driver and rider leader write', fu
     $car = collect($feed)->firstWhere('carId', $this->carId);
     expect($car['trip']['kind'])->toBe('car')
         ->and($car['car']['driver']['firstName'])->toBe('Anas')
-        ->and($car['requestStatus'])->toBe('accepted');
+        ->and($car['requestStatus'])->toBe('accepted')
+        ->and($car['role'])->toBe('camper');
     expect(Message::query()->where('conversation_id', $c->id)->where('kind', 'system')->pluck('system_key')->all())->toBe(['car_joined']);
 });
 
@@ -76,6 +77,8 @@ it('lets a rider party read and only its leader write', function () {
     $c = Conversation::query()->where('car_id', $this->carId)->sole();
     $member = $this->amira->members()->where('user_id', '!=', $this->amira->leader_id)->value('user_id');
     as_($member)->getJson("/api/v1/conversations/{$c->id}/messages")->assertOk();
+    $feed = collect(as_($member)->getJson('/api/v1/me/conversations')->json('data'))->firstWhere('carId', $this->carId);
+    expect($feed['role'])->toBe('member');
     sayIn($c->id, $member)->assertStatus(403);
     sayIn($c->id, $this->amira->leader_id)->assertCreated();
 });
