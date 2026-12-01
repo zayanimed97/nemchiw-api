@@ -62,11 +62,11 @@ final class TripPresenter
             'cancelledBy' => $trip->cancelled_by,
             'description' => $trip->description,
             'meetup' => $isOrganiser || in_array($status, [RequestStatus::ACCEPTED, RequestStatus::JOINED], true)
-                ? ['url' => $trip->meetup_url, 'at' => Iso::format($trip->meetup_at)]
+                ? ['url' => $trip->meetup_url, 'at' => Iso::format($trip->meetup_at), ...$this->point($trip->meetup_lat, $trip->meetup_lng)]
                 : null,
             'driversMeetup' => $trip->drivers_meetup_url !== null
                 && ($isOrganiser || in_array($status, [RequestStatus::ACCEPTED, RequestStatus::JOINED], true))
-                ? ['url' => $trip->drivers_meetup_url, 'at' => Iso::format($trip->drivers_meetup_at)]
+                ? ['url' => $trip->drivers_meetup_url, 'at' => Iso::format($trip->drivers_meetup_at), ...$this->point($trip->drivers_meetup_lat, $trip->drivers_meetup_lng)]
                 : null,
             'myRequest' => $mine === null ? null : $this->myRequest($mine, $viewerId),
             'note' => $trip->note,
@@ -244,6 +244,7 @@ final class TripPresenter
             'transport' => $trip->transport ?? Transport::ON_SITE,
             'vehicles' => $trip->vehicles->map(fn (TripVehicle $v) => ['type' => $v->type, 'seats' => $v->seats])->values()->all(),
             'vehicleSeatsHeld' => $held,
+            'getThere' => $this->getThere($trip),
             'activities' => $trip->activities ?? [],
             'hikes' => $trip->hikes->map(fn (TripHike $h) => $this->hikeSummary($h))->values()->all(),
             'status' => $trip->status,
@@ -268,6 +269,29 @@ final class TripPresenter
     }
 
     /** @param list<string> $tripIds @return array<string, int> vehicle seats held from accept, per trip */
+    /** @return array{lat: float|null, lng: float|null} */
+    private function point(mixed $lat, mixed $lng): array
+    {
+        return ['lat' => $lat === null ? null : (float) $lat, 'lng' => $lng === null ? null : (float) $lng];
+    }
+
+    /**
+     * Road distance and drive time to the camp from each meeting point that has one, the departure first.
+     *
+     * @return list<array{from: string, km: int, minutes: int, estimated: bool}>
+     */
+    private function getThere(Trip $trip): array
+    {
+        $lines = [];
+        foreach (['meetup' => 'meetup_route', 'drivers' => 'drivers_route'] as $from => $prefix) {
+            if ($trip->{"{$prefix}_km"} !== null) {
+                $lines[] = ['from' => $from, 'km' => (int) $trip->{"{$prefix}_km"}, 'minutes' => (int) $trip->{"{$prefix}_min"}, 'estimated' => (bool) $trip->route_estimated];
+            }
+        }
+
+        return $lines;
+    }
+
     private function vehicleSeatsHeld(array $tripIds): array
     {
         return TripRequest::query()->whereIn('trip_id', $tripIds)

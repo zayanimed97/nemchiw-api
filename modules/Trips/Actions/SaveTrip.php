@@ -25,6 +25,8 @@ use Modules\Trips\Support\Transport;
 use Modules\Trips\Support\TripKind;
 use Modules\Trips\Support\TripStatus;
 
+use function Illuminate\Support\defer;
+
 final class SaveTrip
 {
     private const LOCKED = ['kind', 'startsAt', 'endsAt', 'priceTnd', 'destination'];
@@ -39,6 +41,7 @@ final class SaveTrip
         private readonly TripCredits $credits,
         private readonly TripWeatherChecks $weather,
         private readonly SaveHikes $hikes,
+        private readonly RouteMeetups $routes,
     ) {}
 
     /** @param array<string, mixed> $data validated SaveTripRequest data */
@@ -81,8 +84,15 @@ final class SaveTrip
             return $trip;
         });
         $this->weather->snapshot($trip, 'create');
+        $this->routeLater($trip);
 
         return $trip;
+    }
+
+    /** Distance from the meeting points, after the answer is sent: links and the route service never slow a save. */
+    private function routeLater(Trip $trip): void
+    {
+        defer(fn () => $this->routes->run($trip->fresh() ?? $trip));
     }
 
     private function cost(Trip $trip): int
@@ -117,7 +127,8 @@ final class SaveTrip
         }
 
         $datesMoved = false;
-        $trip = DB::transaction(function () use ($trip, $actorId, $data, &$datesMoved) {
+        $reroute = false;
+        $trip = DB::transaction(function () use ($trip, $actorId, $data, &$datesMoved, &$reroute) {
             $trip = Trip::query()->lockForUpdate()->findOrFail($trip->id);
             if ($trip->first_accepted_at !== null) {
                 foreach (['startsAt', 'endsAt'] as $field) {
@@ -182,6 +193,12 @@ final class SaveTrip
             $datesMoved = (array_key_exists('startsAt', $data) && $this->changes($trip, 'startsAt', $data['startsAt']))
                 || (array_key_exists('endsAt', $data) && $this->changes($trip, 'endsAt', $data['endsAt']));
             $kindChanged = array_key_exists('kind', $data) && $this->changes($trip, 'kind', $data['kind']);
+            $reroute = (array_key_exists('meetupUrl', $data) && $this->changes($trip, 'meetupUrl', $data['meetupUrl']))
+                || (array_key_exists('driversMeetupUrl', $data) && ($data['driversMeetupUrl'] ?? null) !== $trip->drivers_meetup_url)
+                || array_key_exists('destination_id', $columns) && $columns['destination_id'] !== $trip->getOriginal('destination_id');
+            if ($reroute) {
+                $trip->forceFill(RouteMeetups::reset());
+            }
             $trip->fill($columns)->save();
             $this->saveVehicles($trip, $data);
             if (array_key_exists('hikes', $data) || $datesMoved || $kindChanged) {
@@ -204,6 +221,9 @@ final class SaveTrip
         });
         if ($datesMoved) {
             $this->weather->snapshot($trip, 'date_change');
+        }
+        if ($reroute) {
+            $this->routeLater($trip);
         }
 
         return $trip;

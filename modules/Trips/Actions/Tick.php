@@ -18,10 +18,17 @@ final class Tick
         private readonly RequestTransitions $transitions,
         private readonly OrganiserRecords $records,
         private readonly CancelTrip $cancel,
+        private readonly RouteMeetups $routes,
     ) {}
 
     public function __invoke(): void
     {
+        // Distances the route service couldn't give yet: tried again, the third time as an estimate.
+        Trip::query()->where('status', TripStatus::PUBLISHED)->where('starts_at', '>', now())
+            ->whereNull('routed_at')->where('route_attempts', '<', RouteMeetups::MAX_ATTEMPTS)
+            ->where(fn ($q) => $q->whereNotNull('meetup_lat')->orWhereNotNull('drivers_meetup_lat'))
+            ->each(fn (Trip $trip) => $this->routes->run($trip));
+
         $started = Trip::query()->where('starts_at', '<=', now());
 
         TripRequest::query()

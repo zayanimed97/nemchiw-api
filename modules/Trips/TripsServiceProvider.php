@@ -2,6 +2,8 @@
 
 namespace Modules\Trips;
 
+use Modules\Trips\Contracts\RoadRoutes;
+use Modules\Trips\Services\OpenRouteServiceRoutes;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
@@ -32,6 +34,7 @@ class TripsServiceProvider extends ModuleServiceProvider
         parent::register();
         $this->app->singleton(CampCounts::class, TripCampCounts::class);
         $this->app->singleton(TripRequests::class, EloquentTripRequests::class);
+        $this->app->singleton(RoadRoutes::class, OpenRouteServiceRoutes::class);
     }
 
     public function boot(): void

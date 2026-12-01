@@ -19,6 +19,8 @@ final class Trip extends Model
         'meetup_url', 'meetup_at', 'transport', 'drivers_meetup_url', 'drivers_meetup_at', 'starts_at', 'ends_at', 'seats', 'price_tnd', 'women_only', 'verified_only', 'status', 'cancelled_at',
         'contact_name', 'contact_phone', 'contact_locale', 'series_id', 'note',
         'first_accepted_at', 'credits_spent', 'cancel_reason', 'cancelled_by', 'activities',
+        'meetup_lat', 'meetup_lng', 'drivers_meetup_lat', 'drivers_meetup_lng', 'meetup_route_km', 'meetup_route_min',
+        'drivers_route_km', 'drivers_route_min', 'route_estimated', 'routed_at', 'route_attempts',
     ];
 
     protected $attributes = ['activities' => '[]'];
@@ -40,6 +42,9 @@ final class Trip extends Model
             'price_tnd' => 'integer',
             'women_only' => 'boolean',
             'verified_only' => 'boolean',
+            'route_estimated' => 'boolean',
+            'route_attempts' => 'integer',
+            'routed_at' => 'datetime',
         ];
     }
 

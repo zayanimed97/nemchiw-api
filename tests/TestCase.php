@@ -3,6 +3,7 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
 use Modules\Weather\Contracts\PlaceWeather;
 use Modules\Weather\Contracts\WeatherUnavailable;
 
@@ -13,6 +14,8 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         config(['parties.contact_key' => 'test-key']);
+        // Nothing leaves the suite: a test that needs an outside service fakes it (meeting-point links, routes).
+        Http::preventStrayRequests();
         // No forecast unless a test asks for one: nothing reaches Open-Meteo from the suite.
         $this->app->instance(PlaceWeather::class, new class implements PlaceWeather
         {

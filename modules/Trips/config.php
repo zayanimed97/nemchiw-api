@@ -1,6 +1,8 @@
 <?php
 
 return [
+    // OpenRouteService (free plan): road distance from the meeting points to the camp. Empty = estimates only.
+    'ors_key' => env('ORS_API_KEY', ''),
     'page_size' => 20,
     // Private camper details stay visible to the organiser this many days after the trip ends.
     'details_days' => 14,
