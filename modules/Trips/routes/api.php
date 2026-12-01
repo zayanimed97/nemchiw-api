@@ -1,5 +1,6 @@
 <?php
 
+use Modules\Trips\Http\CarsController;
 use Illuminate\Support\Facades\Route;
 use Modules\Shared\Http\LimitBodySize;
 use Modules\Trips\Http\MyTripsController;
@@ -30,6 +31,12 @@ Route::middleware('auth:sanctum')->group(function () use ($ulid) {
         ->where(['id' => $ulid, 'action' => 'accept|decline|cancel']);
     Route::post('requests/{id}/{action}', [TripRequestsController::class, 'transition'])
         ->where(['id' => $ulid, 'action' => 'accept|decline|withdraw|cancel']);
+    Route::post('trips/{id}/cars', [CarsController::class, 'store'])->where('id', $ulid);
+    Route::post('cars/{id}', [CarsController::class, 'update'])->where('id', $ulid);
+    Route::post('cars/{id}/remove', [CarsController::class, 'remove'])->where('id', $ulid);
+    Route::post('cars/{id}/rides', [CarsController::class, 'ask'])->where('id', $ulid);
+    Route::post('rides/{id}/{action}', [CarsController::class, 'ride'])
+        ->where(['id' => $ulid, 'action' => 'accept|decline|withdraw|leave|remove']);
     Route::get('me/trips', MyTripsController::class);
     Route::get('me/series', [SeriesController::class, 'mine']);
     Route::match(['post', 'patch'], 'series/{id}', [SeriesController::class, 'update'])->where('id', $ulid);

@@ -30,6 +30,12 @@ final class TripRequest extends Model
         ];
     }
 
+    /** Seats this request's people hold in other campers' cars (accepted rides). */
+    public function rideSeats(): int
+    {
+        return (int) TripRide::query()->where('request_id', $this->id)->where('status', \Modules\Trips\Support\RideStatus::ACCEPTED)->sum('seats');
+    }
+
     /** @return BelongsTo<Trip, $this> */
     public function trip(): BelongsTo
     {

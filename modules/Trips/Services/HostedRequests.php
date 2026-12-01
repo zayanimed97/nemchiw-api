@@ -7,7 +7,10 @@ use Modules\Identity\Contracts\People;
 use Modules\Shared\Support\Iso;
 use Modules\Trips\Models\Trip;
 use Modules\Trips\Models\TripRequest;
+use Modules\Trips\Models\TripCar;
 use Modules\Trips\Models\TripRequestMember;
+use Modules\Trips\Models\TripRide;
+use Modules\Trips\Support\RideStatus;
 use Modules\Trips\Support\RequestStatus;
 
 /** The organiser's view of the people asking to join a trip. */
@@ -27,6 +30,10 @@ final class HostedRequests
         $detailsOpen = now()->lessThan($trip->ends_at->copy()->addDays((int) config('trips.details_days')));
         $scanned = fn (TripRequest $r) => $r->members->whereNotNull('scanned_at')
             ->sortBy(fn (TripRequestMember $m) => $m->user_id === $r->leader_id ? 0 : 1)->pluck('user_id')->values()->all();
+        $cars = TripCar::query()->where('trip_id', $trip->id)->whereNull('removed_at')->get();
+        $rides = TripRide::query()->whereIn('car_id', $cars->modelKeys())->where('status', RideStatus::ACCEPTED)->orderBy('decided_at')->get()->groupBy('request_id');
+        $drivers = $this->people->publicProfiles($cars->pluck('driver_id')->unique()->values()->all());
+        $carsById = $cars->keyBy('id');
         $details = $this->people->participantDetailsFor($requests
             ->filter(fn (TripRequest $r) => $r->status === RequestStatus::JOINED && $detailsOpen)
             ->flatMap($scanned)->unique()->values()->all());
@@ -45,6 +52,13 @@ final class HostedRequests
             ],
             'vehicleSeats' => $r->vehicle_seats,
             'pendingVehicleSeats' => $r->pending_vehicle_seats,
+            // How its people travel besides the vehicle: seats in other campers' cars, and the car one of them drives.
+            'rides' => ($rides[$r->id] ?? collect())->map(fn (TripRide $ride) => [
+                'carId' => $ride->car_id,
+                'driverName' => (string) ($drivers[$carsById[$ride->car_id]->driver_id]['firstName'] ?? ''),
+                'seats' => $ride->seats,
+            ])->values()->all(),
+            'drives' => ($car = $cars->firstWhere('request_id', $r->id)) === null ? null : ['seats' => $car->seats, 'seatsLeft' => $car->seatsLeft()],
             'totalTnd' => $trip->price_tnd > 0 ? $trip->price_tnd * max(1, $r->members->count()) : null,
             'history' => $this->history($r->leader_id),
             'members' => $r->members->map(fn (TripRequestMember $m) => [

@@ -2,6 +2,9 @@
 
 namespace Modules\Trips\Services;
 
+use Modules\Trips\Models\TripCar;
+use Modules\Trips\Models\TripRide;
+use Modules\Trips\Support\RideStatus;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Modules\Identity\Contracts\People;
@@ -54,7 +57,11 @@ final class TripPresenter
             'name' => $trip->contact_name, 'phone' => $trip->contact_phone, 'locale' => $trip->contact_locale ?? 'ar',
         ]] : [];
 
-        return array_merge($summary, $organiserOnly, [
+        $onTrip = $isOrganiser || in_array($status, [RequestStatus::ACCEPTED, RequestStatus::JOINED], true);
+        // Carpools: for the organiser and people accepted on the trip only (kept offline with my trips).
+        $carpool = $onTrip && $viewerId !== null ? ['cars' => $this->cars($trip, $viewerId, $mine)] : [];
+
+        return array_merge($summary, $organiserOnly, $carpool, [
             'creditsSpent' => $isOrganiser ? $trip->credits_spent : null,
             'datesLocked' => $trip->first_accepted_at !== null,
             // The organiser's own words: for the organiser and the people who had a request only.
@@ -201,6 +208,7 @@ final class TripPresenter
             'status' => $request->status,
             'vehicleSeats' => $request->vehicle_seats,
             'pendingVehicleSeats' => $request->pending_vehicle_seats,
+            'rideSeats' => $request->rideSeats(),
             'note' => $request->note,
             'createdAt' => Iso::format($request->created_at),
             'acceptedAt' => $request->accepted_at === null ? null : Iso::format($request->accepted_at),
@@ -270,6 +278,49 @@ final class TripPresenter
     }
 
     /** @param list<string> $tripIds @return array<string, int> vehicle seats held from accept, per trip */
+    /**
+     * The trip's cars. The driver sees every live ask and rider in their car; others see only their
+     * own request's latest ride in each car.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function cars(Trip $trip, string $viewerId, ?TripRequest $mine): array
+    {
+        $cars = TripCar::query()->where('trip_id', $trip->id)->whereNull('removed_at')->orderBy('created_at')->orderBy('id')->get();
+        if ($cars->isEmpty()) {
+            return [];
+        }
+        $rides = TripRide::query()->whereIn('car_id', $cars->modelKeys())->orderByDesc('created_at')->orderByDesc('id')->get();
+        $members = TripRequestMember::query()->whereIn('request_id', $rides->pluck('request_id')->unique()->values()->all())->get()->groupBy('request_id');
+        $profiles = $this->people->publicProfiles(array_values(array_unique([...$cars->pluck('driver_id')->all(), ...$members->flatten()->pluck('user_id')->all()])));
+        $view = fn (TripRide $ride) => [
+            'id' => $ride->id,
+            'requestId' => $ride->request_id,
+            'seats' => $ride->seats,
+            'status' => $ride->status,
+            'people' => ($members[$ride->request_id] ?? collect())->map(fn (TripRequestMember $m) => $profiles[$m->user_id] ?? null)->filter()->values()->all(),
+        ];
+
+        return $cars->map(function (TripCar $car) use ($rides, $viewerId, $mine, $profiles, $view) {
+            $inCar = $rides->where('car_id', $car->id);
+            $held = (int) $inCar->where('status', RideStatus::ACCEPTED)->sum('seats');
+            $shown = $car->driver_id === $viewerId
+                ? $inCar->whereIn('status', RideStatus::LIVE)->sortBy('created_at')
+                : $inCar->where('request_id', $mine?->id)->take(1);
+
+            return [
+                'id' => $car->id,
+                'driver' => $profiles[$car->driver_id] ?? null,
+                'seats' => $car->seats,
+                'seatsLeft' => max(0, $car->seats - $held),
+                'leavingFrom' => $car->leaving_from,
+                'leavesAt' => $car->leaves_at === null ? null : Iso::format($car->leaves_at),
+                'mine' => $car->driver_id === $viewerId,
+                'rides' => $shown->map($view)->values()->all(),
+            ];
+        })->values()->all();
+    }
+
     /** @return array{lat: float|null, lng: float|null} */
     private function point(mixed $lat, mixed $lng): array
     {
