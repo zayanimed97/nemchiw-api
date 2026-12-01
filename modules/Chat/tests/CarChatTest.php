@@ -125,3 +125,23 @@ it('tells the right people about rides', function () {
     as_($this->anas->leader_id)->postJson("/api/v1/cars/{$this->carId}/remove");
     expect(collect(carPushes($this->khalil->leader_id))->pluck(0)->last())->toBe("Anas's car is cancelled · Ain Draham weekend");
 });
+
+it("tells riders when the driver's request ends, but not when the whole trip is cancelled", function () {
+    $ride = rideFor($this->khalil, $this->carId);
+    as_($this->anas->leader_id)->postJson("/api/v1/rides/{$ride}/accept")->assertOk();
+    as_($this->anas->leader_id)->postJson("/api/v1/requests/{$this->anas->id}/withdraw")->assertOk();
+    expect(collect(carPushes($this->khalil->leader_id))->pluck(0)->last())->toBe("Anas's car is cancelled · Ain Draham weekend");
+});
+
+it('drops someone who leaves a rider party from the car chat', function () {
+    $ride = rideFor($this->amira, $this->carId, 2);
+    as_($this->anas->leader_id)->postJson("/api/v1/rides/{$ride}/accept")->assertOk();
+    $c = Conversation::query()->where('car_id', $this->carId)->sole();
+    $member = $this->amira->members()->where('user_id', '!=', $this->amira->leader_id)->value('user_id');
+    app(\Modules\Trips\Actions\RequestTransitions::class)->removeMember($this->amira->id, $member, $member);
+    as_($member)->getJson("/api/v1/conversations/{$c->id}/messages")->assertStatus(403);
+
+    // The leader leaving takes their write rights with them.
+    app(\Modules\Trips\Actions\RequestTransitions::class)->removeMember($this->amira->id, $this->amira->leader_id, $this->amira->leader_id);
+    sayIn($c->id, $this->amira->leader_id)->assertStatus(403);
+});

@@ -141,7 +141,8 @@ final class SendPushes
             'declined' => $riders('ride_declined', $toTrip),
             'rider_removed' => $riders('ride_removed', $toTrip),
             'left' => [new Notice($event->driverId, 'ride_left', ['name' => $riderName, 'trip' => $trip['title']], data: $toChat)],
-            'removed' => $event->by === 'driver' ? array_map(
+            // Riders hear their car went, however it went, except when the whole trip was cancelled (they hear that).
+            'removed' => $event->by !== 'trip' ? array_map(
                 fn (string $id) => new Notice($id, 'ride_cancelled', ['name' => $driverName, 'trip' => $trip['title']], data: $toTrip),
                 $everyone($car['endedByRemoval']),
             ) : [],

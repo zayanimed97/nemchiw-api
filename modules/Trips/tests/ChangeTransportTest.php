@@ -139,3 +139,9 @@ it('lets only the leader change and only the organiser decide', function () {
     changeAs($this, $amira->leader_id, $amira, '', ['vehicleSeats' => 1])->assertOk();
     changeAs($this, $amira->leader_id, $amira, '/accept')->assertStatus(403);
 });
+
+it('lowers a pending request even when the vehicle filled meanwhile', function () {
+    $amira = rideRequest($this->trip, 'pending', 3, 3);
+    TripRequestFactory::new()->accepted()->forTrip($this->trip)->withMembers(8)->seats(8)->create();
+    changeAs($this, $amira->leader_id, $amira, '', ['vehicleSeats' => 1])->assertOk()->assertJsonPath('myRequest.vehicleSeats', 1);
+});

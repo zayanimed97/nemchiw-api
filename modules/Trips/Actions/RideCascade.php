@@ -16,12 +16,13 @@ use Modules\Trips\Support\RideStatus;
  */
 final class RideCascade
 {
-    public static function endFor(TripRequest $request): void
+    /** @param 'system'|'trip' $by  'trip': the whole trip was cancelled, nobody needs a car push */
+    public static function endFor(TripRequest $request, string $by = 'system'): void
     {
         TripRide::query()->where('request_id', $request->id)->whereIn('status', RideStatus::LIVE)->get()
             ->each(fn (TripRide $ride) => self::endRide($ride));
         TripCar::query()->where('request_id', $request->id)->whereNull('removed_at')->get()
-            ->each(fn (TripCar $car) => self::takeDown($car, 'system'));
+            ->each(fn (TripCar $car) => self::takeDown($car, $by));
     }
 
     public static function fitRequest(TripRequest $request): void

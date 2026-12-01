@@ -257,7 +257,8 @@ final class RequestTransitions
     public function end(TripRequest $request, string $status, string $by, ?string $change = null): void
     {
         $request->forceFill(['status' => $status, 'ended_at' => now(), 'ended_by' => $by, 'code_secret' => null, 'pending_vehicle_seats' => null, 'pending_vehicle_at' => null])->save();
-        RideCascade::endFor($request);
+        // A trip cancel tells everyone itself; any other ending tells the riders their car went.
+        RideCascade::endFor($request, ($change ?? $status) === 'trip_cancelled' ? 'trip' : 'system');
         $organiserId = (string) Trip::query()->whereKey($request->trip_id)->value('organiser_id');
         event(new RequestChanged($request->id, $request->trip_id, $request->leader_id, $organiserId, $change ?? $status, $by));
     }

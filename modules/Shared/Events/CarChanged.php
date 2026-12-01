@@ -7,7 +7,7 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 /**
  * A car on a trip or a ride in it moved. `change`: offered, edited, removed, asked, accepted, declined,
  * withdrawn, left, rider_removed, shrunk, ended. `rideId`/`requestId` name the rider's side when there is one.
- * `by`: driver, rider, system. Dispatched after the transaction commits.
+ * `by`: driver, rider, system, trip (taken down by a trip cancel: no car push). Dispatched after the transaction commits.
  */
 final class CarChanged implements ShouldDispatchAfterCommit
 {

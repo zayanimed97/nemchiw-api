@@ -58,7 +58,11 @@ final class HostedRequests
                 'driverName' => (string) ($drivers[$carsById[$ride->car_id]->driver_id]['firstName'] ?? ''),
                 'seats' => $ride->seats,
             ])->values()->all(),
-            'drives' => ($car = $cars->firstWhere('request_id', $r->id)) === null ? null : ['seats' => $car->seats, 'seatsLeft' => $car->seatsLeft()],
+            // A party may have several drivers: their cars add up.
+            'drives' => ($own = $cars->where('request_id', $r->id))->isEmpty() ? null : [
+                'seats' => (int) $own->sum('seats'),
+                'seatsLeft' => (int) $own->sum(fn (TripCar $car) => $car->seatsLeft()),
+            ],
             'totalTnd' => $trip->price_tnd > 0 ? $trip->price_tnd * max(1, $r->members->count()) : null,
             'history' => $this->history($r->leader_id),
             'members' => $r->members->map(fn (TripRequestMember $m) => [

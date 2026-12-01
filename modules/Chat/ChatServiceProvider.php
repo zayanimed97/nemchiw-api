@@ -68,6 +68,7 @@ class ChatServiceProvider extends ModuleServiceProvider
         Event::listen(HikeMoved::class, NoteHikeMoved::class);
         Event::listen(TripFinished::class, CloseFinishedTrip::class);
         Event::listen(CarChanged::class, FollowCar::class);
+        Event::listen(RequestChanged::class, [FollowCar::class, 'requestChanged']);
         Event::listen(AccountDeleting::class, ForgetSender::class);
 
         RateLimiter::for('chat-messages', fn (Request $request) => Limit::perMinute((int) config('chat.messages_per_minute'))

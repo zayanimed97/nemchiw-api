@@ -260,3 +260,18 @@ it('removes cars and rides of a banned person', function () {
     app(\Modules\Identity\Contracts\Accounts::class)->ban($this->anas->leader_id, 'Unsafe', 'admin-1');
     expect(TripCar::query()->findOrFail($carId)->removed_at)->not->toBeNull();
 });
+
+it('checks every car of a party before moving it all onto the vehicle', function () {
+    // Amira's party has two drivers; the second car has a rider.
+    $second = $this->amira->members()->where('user_id', '!=', $this->amira->leader_id)->value('user_id');
+    offerCar($this, $this->amira, 2)->assertOk();
+    $secondCar = collect(carpoolAs($this, $second)->postJson("/api/v1/trips/{$this->trip->id}/cars", ['seats' => 2])->assertOk()->json('cars'))->firstWhere('mine', true)['id'];
+    $ride = askSeats($this, $this->khalil, $secondCar)->json('cars.1.rides.0.id') ?? TripRide::query()->where('car_id', $secondCar)->sole()->id;
+    rideAction($this, $second, $ride, 'accept')->assertOk();
+
+    carpoolAs($this, $this->amira->leader_id)->postJson("/api/v1/requests/{$this->amira->id}/transport", ['vehicleSeats' => 5])
+        ->assertStatus(409)->assertJsonPath('code', 'car_has_riders');
+
+    $hosted = collect(carpoolAs($this, $this->momen->id)->getJson('/api/v1/me/trips')->json('hosting.0.requests'))->firstWhere('id', $this->amira->id);
+    expect($hosted['drives'])->toBe(['seats' => 4, 'seatsLeft' => 3]);
+});

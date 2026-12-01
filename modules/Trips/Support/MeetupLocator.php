@@ -27,11 +27,16 @@ final class MeetupLocator
             if (! str_starts_with($url, 'https://')) {
                 return null;
             }
+            $google = self::isGoogle($url);
+            if ($hop > 0 && ! $google) {
+                return null; // a short link that leads off Google says nothing we trust
+            }
             $found = self::parse($url);
             if ($found !== null) {
                 return $found;
             }
-            if ($hop === self::MAX_HOPS) {
+            // Only Google's own links are ever fetched: nothing else reaches the network from here.
+            if (! $google || $hop === self::MAX_HOPS) {
                 return null;
             }
             try {
@@ -63,6 +68,14 @@ final class MeetupLocator
         }
 
         return null;
+    }
+
+    private static function isGoogle(string $url): bool
+    {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        return in_array($host, ['maps.app.goo.gl', 'goo.gl'], true)
+            || preg_match('/(^|\.)google\.[a-z]{2,3}(\.[a-z]{2})?$/', $host) === 1;
     }
 
     public static function inTunisia(float $lat, float $lng): bool

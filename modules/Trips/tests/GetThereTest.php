@@ -125,3 +125,15 @@ it('routes again when the link changes, not otherwise', function () {
     $this->withToken(tokenFor($momen))->postJson("/api/v1/trips/{$id}", ['meetupUrl' => 'https://www.google.com/maps/@36.70,10.20,15z'])->assertOk();
     Http::assertSentCount(2);
 });
+
+it('never fetches links outside Google Maps', function () {
+    Http::fake();
+    expect(app(MeetupLocator::class)->locate('https://example.com/where'))->toBeNull()
+        ->and(app(MeetupLocator::class)->locate('https://169.254.169.254/latest'))->toBeNull();
+    Http::assertNothingSent();
+});
+
+it('stops when a Google short link leads off Google', function () {
+    Http::fake(['maps.app.goo.gl/*' => Http::response('', 302, ['Location' => 'https://evil.example/@36.8,10.1,15z'])]);
+    expect(app(MeetupLocator::class)->locate('https://maps.app.goo.gl/x'))->toBeNull();
+});

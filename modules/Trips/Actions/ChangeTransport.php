@@ -43,8 +43,10 @@ final class ChangeTransport
                 return;
             }
             if ($request->status === RequestStatus::PENDING) {
-                // Nothing is held before the accept: check it fits now, as the ask did.
-                $this->transitions->assertVehicleFits($trip, $seats);
+                // Nothing is held before the accept: more seats must fit now, as the ask did; fewer always go.
+                if ($seats > $current) {
+                    $this->transitions->assertVehicleFits($trip, $seats);
+                }
                 $this->setSeats($request, $trip, $seats, 'camper');
             } elseif ($seats < $current) {
                 $this->setSeats($request, $trip, $seats, 'camper');
@@ -115,8 +117,9 @@ final class ChangeTransport
             throw new ApiException(ApiErrorCode::AlreadyInCar, 'Some of them ride in a car: leave it first');
         }
         if ($seats >= $people) {
-            $car = TripCar::query()->where('request_id', $request->id)->whereNull('removed_at')->first();
-            if ($car !== null && $car->seatsHeld() > 0) {
+            $carried = TripCar::query()->where('request_id', $request->id)->whereNull('removed_at')->get()
+                ->contains(fn (TripCar $car) => $car->seatsHeld() > 0);
+            if ($carried) {
                 throw new ApiException(ApiErrorCode::CarHasRiders, 'People ride in your car: remove them or the car first');
             }
         }

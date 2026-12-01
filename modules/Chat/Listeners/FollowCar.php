@@ -9,6 +9,7 @@ use Modules\Chat\Models\Conversation;
 use Modules\Chat\Services\Conversations;
 use Modules\Identity\Contracts\People;
 use Modules\Shared\Events\CarChanged;
+use Modules\Shared\Events\RequestChanged;
 use Modules\Trips\Contracts\TripRequests;
 
 /**
@@ -23,6 +24,22 @@ final class FollowCar
         private readonly Conversations $conversations,
         private readonly People $people,
     ) {}
+
+    /** Someone who leaves a party, or is removed from it, leaves every car chat of that trip too. */
+    public function requestChanged(RequestChanged $event): void
+    {
+        if (! in_array($event->change, ['member_left', 'member_removed'], true) || $event->note === null) {
+            return;
+        }
+        Conversation::query()->where('trip_id', $event->tripId)->whereNotNull('car_id')->get()
+            ->each(function (Conversation $conversation) use ($event) {
+                $gone = DB::table('conversation_readers')->where('conversation_id', $conversation->id)
+                    ->where('user_id', $event->note)->delete();
+                if ($gone > 0) {
+                    $this->conversations->announce($conversation, 'member.removed', ['userId' => (string) $event->note]);
+                }
+            });
+    }
 
     public function handle(CarChanged $event): void
     {
