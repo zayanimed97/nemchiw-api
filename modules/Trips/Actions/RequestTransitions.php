@@ -210,6 +210,10 @@ final class RequestTransitions
                 // The seat of someone who left comes back; nobody else is moved into the vehicle.
                 $request->forceFill(['vehicle_seats' => $left])->save();
             }
+            RideCascade::takeDownCarOf($trip->id, $userId);
+            if ($left > 0) {
+                RideCascade::fitRequest($request);
+            }
             if ($left === 0) {
                 $request->forceFill(['withdrawn_from' => $request->status])->save();
                 $this->end($request, RequestStatus::WITHDRAWN, 'camper');
@@ -252,7 +256,8 @@ final class RequestTransitions
      */
     public function end(TripRequest $request, string $status, string $by, ?string $change = null): void
     {
-        $request->forceFill(['status' => $status, 'ended_at' => now(), 'ended_by' => $by, 'code_secret' => null])->save();
+        $request->forceFill(['status' => $status, 'ended_at' => now(), 'ended_by' => $by, 'code_secret' => null, 'pending_vehicle_seats' => null, 'pending_vehicle_at' => null])->save();
+        RideCascade::endFor($request);
         $organiserId = (string) Trip::query()->whereKey($request->trip_id)->value('organiser_id');
         event(new RequestChanged($request->id, $request->trip_id, $request->leader_id, $organiserId, $change ?? $status, $by));
     }

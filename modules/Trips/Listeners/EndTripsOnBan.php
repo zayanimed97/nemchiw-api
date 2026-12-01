@@ -2,7 +2,10 @@
 
 namespace Modules\Trips\Listeners;
 
+use Illuminate\Support\Facades\DB;
 use Modules\Shared\Events\UserBanned;
+use Modules\Trips\Actions\RideCascade;
+use Modules\Trips\Models\TripCar;
 use Modules\Trips\Actions\CancelTrip;
 use Modules\Trips\Actions\RequestTransitions;
 use Modules\Trips\Models\Trip;
@@ -29,5 +32,9 @@ final class EndTripsOnBan
             ->whereIn('status', RequestStatus::OPEN)
             ->whereHas('trip', fn ($q) => $q->where('status', TripStatus::PUBLISHED))
             ->each(fn (TripRequest $request) => $this->transitions->end($request, RequestStatus::WITHDRAWN, 'system'));
+
+        // A banned person drives nobody, even inside a party that stays on the trip.
+        TripCar::query()->where('driver_id', $event->userId)->whereNull('removed_at')
+            ->each(fn (TripCar $car) => DB::transaction(fn () => RideCascade::takeDown($car, 'system')));
     }
 }

@@ -9,6 +9,7 @@ use Modules\Shared\Errors\ApiErrorCode;
 use Modules\Shared\Errors\ApiException;
 use Modules\Shared\Events\RequestChanged;
 use Modules\Trips\Models\Trip;
+use Modules\Trips\Models\TripCar;
 use Modules\Trips\Models\TripRequest;
 use Modules\Trips\Support\RequestStatus;
 use Modules\Trips\Support\Transport;
@@ -35,6 +36,9 @@ final class ChangeTransport
                 throw new ApiException(ApiErrorCode::ChangePending, 'A change is already waiting for the organiser');
             }
             $current = (int) $request->vehicle_seats;
+            if ($seats > $current) {
+                $this->assertRoom($request, $seats, $people);
+            }
             if ($seats === $current) {
                 return;
             }
@@ -64,7 +68,14 @@ final class ChangeTransport
             $this->assertOrganiser($trip, $organiserId);
             $pending = $this->pending($request);
             $this->assertChangeable($request, $trip);
+            $people = $request->members()->count();
+            $this->assertRoom($request, $pending, $people);
             $this->transitions->assertVehicleFits($trip, $pending - (int) $request->vehicle_seats);
+            if ($pending >= $people) {
+                // The whole party rides with the organiser now: their car (no riders, checked above) goes quietly.
+                TripCar::query()->where('request_id', $request->id)->whereNull('removed_at')->get()
+                    ->each(fn (TripCar $car) => RideCascade::takeDown($car, 'system'));
+            }
             $request->forceFill(['vehicle_seats' => $pending, 'pending_vehicle_seats' => null, 'pending_vehicle_at' => null])->save();
             $this->changed($request, $trip, 'transport_accepted', 'organiser', $pending);
         });
@@ -95,6 +106,20 @@ final class ChangeTransport
         TripRequest::query()->whereNotNull('pending_vehicle_seats')
             ->whereIn('trip_id', Trip::query()->where('starts_at', '<=', now())->select('id'))
             ->update(['pending_vehicle_seats' => null, 'pending_vehicle_at' => null]);
+    }
+
+    /** Vehicle seats + car seats ≤ people; a party can't all ride the vehicle while its car carries others. */
+    private function assertRoom(TripRequest $request, int $seats, int $people): void
+    {
+        if ($seats + $request->rideSeats() > $people) {
+            throw new ApiException(ApiErrorCode::AlreadyInCar, 'Some of them ride in a car: leave it first');
+        }
+        if ($seats >= $people) {
+            $car = TripCar::query()->where('request_id', $request->id)->whereNull('removed_at')->first();
+            if ($car !== null && $car->seatsHeld() > 0) {
+                throw new ApiException(ApiErrorCode::CarHasRiders, 'People ride in your car: remove them or the car first');
+            }
+        }
     }
 
     private function pending(TripRequest $request): int

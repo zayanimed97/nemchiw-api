@@ -139,10 +139,7 @@ final class Carpool
     /** Called with the trip locked: the car goes, every live ride in it ends. */
     public function takeDown(TripCar $car, string $by): void
     {
-        $car->forceFill(['removed_at' => now()])->save();
-        TripRide::query()->where('car_id', $car->id)->whereIn('status', RideStatus::LIVE)
-            ->update(['status' => RideStatus::ENDED, 'decided_at' => now()]);
-        $this->changed($car, 'removed', null, $by);
+        RideCascade::takeDown($car, $by);
     }
 
     private function decide(TripRide $ride, string $userId, string $who, string $from, string $to, string $change): TripRide
